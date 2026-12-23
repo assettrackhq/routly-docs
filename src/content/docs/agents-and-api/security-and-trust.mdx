@@ -6,7 +6,7 @@ roles:
   - Integrator
   - Everyone
 ---
-An API key lets an agent act as a person in Routly. This page covers the hard boundaries no key crosses, what each role and key action allows, and how Routly records what agents read, change and delete. For creating and revoking keys, see [Make and manage API keys](/agents-and-api/api-keys/); for call shapes, see [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
+An API key lets an agent act as a person in Routly. This page covers the boundaries no key crosses, what each role and key action allows, and how Routly records what agents read and change. To create or revoke keys, see [Make and manage API keys](/agents-and-api/api-keys/); for call shapes, [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
 
 ## What you need
 
@@ -16,7 +16,7 @@ An API key lets an agent act as a person in Routly. This page covers the hard bo
 
 ## What an agent can reach
 
-The endpoint offers 52 tools: 27 reads and 25 writes, each with MCP annotations a client can read before calling. Reads carry `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`; writes carry `readOnlyHint: false` and `openWorldHint: false`, plus whether each is destructive and whether repeating it leaves the same state. Seven writes are annotated `destructiveHint: true`: `delete_alert`, `delete_dashboard`, `delete_saved_report`, `delete_unit_group`, `remove_unit`, `delete_zone_group` and `delete_zone`. `run_report` is annotated a write although it changes nothing; `test_alert` is annotated a read, replaying an alert over past days for one unit and sending nothing. Annotations describe the tool, not what a key may do; a client may ask a person before a destructive call, but the server demands no separate confirmation argument.
+The endpoint offers 52 tools: 27 reads and 25 writes, each with MCP annotations a client can read before calling. Reads carry `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`; writes carry `readOnlyHint: false`, `openWorldHint: false`, plus their destructive and idempotent hints. Seven writes are annotated `destructiveHint: true`: `delete_alert`, `delete_dashboard`, `delete_saved_report`, `delete_unit_group`, `remove_unit`, `delete_zone_group` and `delete_zone`. `run_report` is annotated a write although it changes nothing; `test_alert` is annotated a read, replaying an alert over past days for one unit and sending nothing. Annotations describe the tool, not what a key may do; the server demands no separate confirmation argument.
 
 ## Roles and the ten key actions
 
@@ -35,11 +35,11 @@ A key has no rights of its own. On every call it acts as its owner's current rol
 | `alerts.write` | Saving and deleting alerts | Yes | No | No |
 | `audit.read` | The audit log with `list_audit` | Yes | No | No |
 
-Three actions never reach a key: `keys.write`, `users.write` and `media.delete`. Everything else outside the list is closed too: no key can watch or record live video, download, hold or delete footage, control, configure or switch a unit's outputs, change sensors, read or write drivers, or read, upload or export tachograph files. Footage reaches an agent only as a requested pull or an expiring share link, never as file bytes through a tool.
+Three actions never reach a key: `keys.write`, `users.write` and `media.delete`. Everything else outside the list is closed too: no key can watch or record live video, download, hold or delete footage, control or switch a unit's outputs, change sensors, touch drivers, or read, upload or export tachograph files. Footage reaches an agent only as a requested pull or an expiring share link, never as file bytes.
 
 A key carries its owner's ceiling; there is no per-key switch. For less, use a key owned by a person with a lower role: a Viewer's key carries only `report.run` and `alerts.read`.
 
-There are no resource scopes. A key cannot be limited to one unit, group, zone, report or dashboard; it reaches the whole fleet its role and actions allow. Limit what an agent attempts through instructions and review, not through the key.
+There are no resource scopes: a key cannot be limited to one unit, group, zone, report or dashboard, and reaches the whole fleet its role and actions allow. Limit what an agent attempts through instructions and review, not through the key.
 
 ## Where a key works
 
@@ -49,11 +49,11 @@ A key works at `/v1/mcp` only. Sent elsewhere, it is refused with HTTP 401 `{"er
 
 **HTTP only.** Restrictions apply to HTTP requests. `routly mcp` on the server reads the database directly and ignores them; it cannot be driven from a laptop without the database.
 
-**Behind a proxy.** The address used for restrictions and logs is the connection address, or the forwarded address only through a proxy the install trusts. Until then every request looks like the proxy's, in both restrictions and logs.
+**Behind a proxy.** Restrictions and logs use the connection address, or the forwarded address only through a proxy the install trusts; otherwise every request looks like the proxy's.
 
 ## People, owners and shared objects
 
-A key belongs to one person and only acts for that person; there are no team, service or organisation keys. A key whose owner was removed, or that has no owner, resolves as revoked and opens nothing.
+A key belongs to one person and only acts for that person; there are no team, service or organisation keys. A key whose owner was removed, or that has none, resolves as revoked and opens nothing.
 
 Objects an agent creates or changes have no owner of their own. Units, groups, zones, zone groups, alerts, saved reports and saved dashboards belong to the install, so every signed-in person and every key with the right action can see them. An agent's saved dashboard appears to the whole install at once: there are no private agent dashboards. Edit a shared screen as anyone would: read it and its version with `list_dashboards` and a `dashboardId`, send that `version` with `update_dashboard`, and expect `conflict` if someone saved a newer version meanwhile. Because objects are shared, the audit log, not an owner field, shows who changed what.
 
@@ -61,29 +61,29 @@ Objects an agent creates or changes have no owner of their own. Units, groups, z
 
 An Owner reads the audit under **Log** > **Audit**, or through `list_audit` with a key carrying `audit.read`. Grant that action to an audit agent on purpose.
 
-- **Reads by a key are grouped.** Each read leaves an `agent.<tool>` entry, such as `agent.list_units`, with the target id when there is one, the scrubbed arguments and the refusal code if refused. The audit screen folds three or more reads by one key within five minutes into one **Agent reads** row; filter **Agents** or open it to see the **Asked** entries.
-- **Writes are listed one by one.** Each write leaves a row with the action that happened, such as `settings.write`, `media.share`, `card.write` or `alerts.create` (the console shows a label such as **Event updated**), the key's name as actor badged **Key**, and what changed. The detail also carries the key id, the owner and the client that named itself. The row commits with the change: a refused write leaves neither, and an entry never describes a change that did not land.
+- **Reads by a key are grouped.** Each read leaves an `agent.<tool>` entry, such as `agent.list_units`, with the target id when there is one, the scrubbed arguments and any refusal code. The audit screen folds three or more reads by one key within five minutes into one **Agent reads** row; filter **Agents** or open it to see the **Asked** entries.
+- **Writes are listed one by one.** Each write leaves a row with the action that happened, such as `settings.write`, `media.share`, `card.write` or `alerts.create` (labelled such as **Event updated** in the console), the key's name as actor badged **Key**, and what changed; its detail also carries the key id, owner and client. The row commits with the change: a refused write leaves nothing, and no entry describes a change that did not land.
 - **Refusals and rehearsals are visible.** A refused read records its code; a write rehearsed with `dryRun: true` leaves only the read-style `agent.<tool>` entry marked `dryRun: true`.
 - **Key events are listed too:** **Key created**, **Key restrictions changed** and **Key revoked**.
 
-The client named in an entry is whatever the client said it was, from the `X-Routly-Client` header or User-Agent over HTTP, or the name and version given in the MCP handshake over stdio. It helps find which integration called, not prove who did. **Log** > **API requests** lists each MCP call with key name and owner, tool, result, duration, address, country and client. A key's first use from a new country also emails its owner, naming the key and country.
+The client named in an entry is whatever the client said it was: `X-Routly-Client` or User-Agent over HTTP, or the name and version in the MCP handshake over stdio. It helps find which integration called, not prove who did. **Log** > **API requests** lists each MCP call with key name and owner, tool, result, duration, address, country and client. A key's first use from a new country also emails its owner with the key and country.
 
 ## Keys: expiry, copies and revocation
 
-A key has no expiry date. Neither the console nor the API offers an expiry setting, and there is no temporary, read-only or time-limited key for a single task. A key stays live until revoked or its owner is removed.
+A key has no expiry date: neither the console nor the API offers an expiry setting, and there is no temporary, read-only or time-limited key for a single task. A key stays live until revoked or its owner is removed.
 
-The secret is shown once, when the key is made; only a hash is kept. Every copy is the same key: Routly cannot tell one machine or configuration file from another. If a key leaks, revoke it at once: every copy stops immediately and further calls are refused `not_allowed`, error `this key is revoked`, hint `Make a new one under Account → API keys.` Then mint a replacement. Keep keys in an environment variable or secret store, and revoke keys when the task ends.
+The secret is shown once, when the key is made; only a hash is kept. Every copy is the same key: Routly cannot tell one machine or configuration file from another. If a key leaks, revoke it at once: every copy stops immediately and further calls are refused `not_allowed`, error `this key is revoked`, hint `Make a new one under Account → API keys.` Keep keys in a secret store and revoke them when the task ends.
 
 ## Secrets, redaction and outbound fences
 
-Every MCP answer passes through redaction: any text shaped like a key, `fsk_` followed by eight or more characters, becomes `fsk_…` in the sentence, structured data, nested fields and error text. That keeps a pasted key from being handed back in a report or note. It is not general data-loss prevention: other secrets, personal data or customer text in arguments come back as sent, and saved text is visible to the whole install. Do not paste credentials or personal data into arguments or notes.
+Every MCP answer passes through redaction: any text shaped like a key, `fsk_` followed by eight or more characters, becomes `fsk_…` in the sentence, structured data, nested fields and error text, so a pasted key is never handed back in a report or note. It is not general data-loss prevention: other secrets, personal data or customer text in arguments come back as sent, and saved text is visible to the whole install, so never paste credentials or personal data into arguments or notes.
 
-Alerts have their own fences. A person in the console can aim an alert at an outside email address or webhook URL; a key may not extend that reach. If `save_alert` asks for an address or webhook URL the alert does not already hold, it is refused `not_allowed`, error `a key may not send to dispatch@outside.test`, hint that a person sets those in the console: leave `addresses` empty and reach fleet people through `to`, or use only addresses and URLs the alert already holds. A key without `sd.request` cannot save an alert that pulls footage or images: `this key may not set up an alert that pulls footage`, hint `Mint a key that includes sd.request, or leave video and image actions out.` A webhook URL must be `https://` and resolve to a public address; `test_alert` only replays past days for one unit and sends nothing.
+Alerts have their own fences. A person in the console can aim an alert at an outside email address or webhook URL; a key may not extend that reach. If `save_alert` asks for an address or webhook URL the alert does not already hold, it is refused `not_allowed`, error `a key may not send to dispatch@outside.test`, hint that a person sets those in the console: leave `addresses` empty and use `to`, or keep only addresses and URLs the alert already holds. A key without `sd.request` cannot save an alert that pulls footage or images: `this key may not set up an alert that pulls footage`, hint `Mint a key that includes sd.request, or leave video and image actions out.` A webhook URL must be `https://` and resolve to a public address; `test_alert` only replays past days for one unit and sends nothing.
 
 ## Safe workflow: dry run, then write
 
 1. **Read first.** Check the schema with `describe_schema` and list what exists with `list_units`, `list_dashboards` or `get_settings`; take ids from answers and check for an existing screen before saving one.
-2. **Rehearse with `dryRun: true`.** The real handler runs with the same validation and refusals inside a transaction rolled back afterwards. The answer begins `Dry run, nothing written. Sent without dryRun, the call would answer: ` and carries `dryRun: true`; a refusal matches the real one. Nothing changes and only a read-style audit row is left.
+2. **Rehearse with `dryRun: true`.** The real handler runs with the same validation and refusals inside a transaction rolled back afterwards. The answer begins `Dry run, nothing written. Sent without dryRun, the call would answer: ` and carries `dryRun: true`; a refusal matches the real one and only a read-style audit row is left.
 3. **Send the write once.** Give a write that takes `idempotencyKey` one. If the reply is lost, repeat the same arguments and key: the first answer returns with `replayed: true`, not a second clip or screen; different arguments are refused `key_reused`.
 4. **Ask before destroying.** The seven destructive tools cannot be undone. Clients ask a person using `destructiveHint`, and the CLI refuses them without `--force` or typing the tool's name; the server enforces no confirmation step.
 5. **Review afterwards.** Check **Log** > **Audit** and **Log** > **API requests**, then revoke any key made for a one-off task.

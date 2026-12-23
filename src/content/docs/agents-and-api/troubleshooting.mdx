@@ -6,33 +6,27 @@ roles:
   - Integrator
   - Everyone
 ---
-Most agent failures sit in one of three layers: the HTTP request never reached the MCP protocol, the protocol answered with a tool refusal, or the input was wrong. This page gives the exact answer each layer produces and what to change. For how a key is made, see [Make and manage API keys](/agents-and-api/api-keys/); for safe writes, see [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
+Most agent failures sit in one of three layers: the HTTP request never reached the MCP protocol, the protocol answered with a tool refusal, or the input was wrong. See also [Make and manage API keys](/agents-and-api/api-keys/) and [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
 
-## What you need
-
-- The exact refusal as the client showed it: HTTP status and body, or the `code`, `error` and `hint` from a tool refusal.
-- Access to **Log** > **API requests** and **Log** > **Audit** as an Owner, or the key's owner for their key list.
-- For command-line checks: `routly tools`, `routly schema <tool>` and `routly call <tool>`.
-
-## Tell the three refusal shapes apart
+## Refusal shapes
 
 | Layer | How it looks | Read first |
 | --- | --- | --- |
-| HTTP | A non-200 status with `{"error":"…"}`, or a JSON-RPC `error` body. | Status and `error`. No tool ran. |
-| Tool refusal | HTTP 200, `isError: true`, `structuredContent` with `{ error, code, hint }`; the text part repeats error and hint. | `code`, then `hint`. The tool ran and refused. |
+| HTTP | Non-200 status with `{"error":"…"}`, or a JSON-RPC `error` body. | Status and `error`. No tool ran. |
+| Tool refusal | HTTP 200, `isError: true`, `structuredContent` with `{ error, code, hint }`; the text repeats error and hint. | `code`, then `hint`. The tool ran and refused. |
 | Input validation | HTTP 200, `isError: true`, one text part naming the field, no `structuredContent`. | The field name. Nothing ran. |
 
-REST routes outside `/v1/mcp` are separate: a refusal there is an HTTP status with `{"error":"…"}`, never a tool `code` or `hint`. A tool refusal never arrives with an HTTP error status, and an HTTP error never carries a tool `code`.
+A REST route outside `/v1/mcp` refuses with HTTP status and `{"error":"…"}`, never a tool `code` or `hint`; a tool refusal never carries an HTTP error status.
 
-## Setup: endpoint, headers, TLS and sessions
+## Setup: endpoint, headers, TLS
 
-- **Endpoint.** MCP is served only at `https://fleet.example.com/v1/mcp` on your install. A key sent to any other route answers HTTP 401 `{"error":"a key cannot use this route: speak MCP at /v1/mcp"}`.
-- **Headers.** Send the key as `Authorization: Bearer fsk_…` or `X-Api-Key: fsk_…`. Keys are not OAuth tokens and console sessions are not keys.
-- **Cookies are ignored at `/v1/mcp`.** A key header means any console cookie is not read: the request is the key's. A signed-in browser opening `GET /v1/mcp` gets the setup card, not a tool call. A `GET /v1/mcp` with no session or key answers HTTP 401 `{"error":"sign in"}` with a `WWW-Authenticate` header pointing at protected-resource metadata; clients that follow it looking for an OAuth flow will not find one, so configure the key header as [Connect your AI client](/agents-and-api/connect-ai-clients/) shows.
+- **Endpoint.** MCP is served only at `https://fleet.example.com/v1/mcp`. A key sent elsewhere answers HTTP 401 `{"error":"a key cannot use this route: speak MCP at /v1/mcp"}`.
+- **Headers.** Send the key as `Authorization: Bearer fsk_…` or `X-Api-Key: fsk_…`. Console sessions and OAuth tokens are not keys.
+- **Cookies yield to a key at `/v1/mcp`.** A key header means console cookies are ignored and the request is the key's; a signed-in browser opening `GET /v1/mcp` gets the setup card. `GET /v1/mcp` with no session or key answers HTTP 401 `{"error":"sign in"}` with a `WWW-Authenticate` header pointing at protected-resource metadata; no OAuth flow follows, so configure the key header as [Connect your AI client](/agents-and-api/connect-ai-clients/) shows.
 - **Discovery needs no key.** `initialize` and `tools/list` answer without one; `tools/call` and `resources/read` always need a key.
-- **TLS.** Outside localhost, reach the endpoint over `https://` with a certificate the client trusts. A certificate error happens before Routly sees the request, so no refusal or API request row appears; fix trust or the URL, not the key.
-- **Stateless HTTP.** Nothing is held between requests, so a client trying to resume a session is not resuming anything at Routly. Send each call as a fresh request.
-- **CLI URL.** The CLI uses `ROUTLY_URL`, or the URL kept by `routly login --url …`. Pointing it at the wrong host is the usual reachability failure.
+- **TLS.** Outside localhost, use `https://` with a certificate the client trusts. A certificate error happens before Routly sees the request, so no refusal or API request row appears; fix trust or the URL.
+- **Stateless HTTP.** Nothing is held between requests; send each call fresh, since resuming a session resumes nothing.
+- **CLI URL.** The CLI uses `ROUTLY_URL` or the URL kept by `routly login --url …`; a wrong host is the usual reachability failure.
 
 ## MCP tool refusals by code
 
@@ -57,34 +51,34 @@ Illustrative refusal, not measured on a live install. Every tool refusal has HTT
 
 | `code` | Meaning | Action |
 | --- | --- | --- |
-| `no_key` | `tools/call` or `resources/read` had no key. | Send `Authorization: Bearer` or `X-Api-Key`. |
+| `no_key` | `tools/call` or `resources/read` had no key. | Send a key header. |
 | `unknown_key` | Token is not a key on this install. | Copy the whole secret, or mint one here. |
-| `expired` | The key passed its expiry date. | Mint a new key; retrying will not work. |
-| `not_allowed` | Revoked key; action no key may hold; owner's role lacks it; key not given it; alert fence. | Read the hint, which says which. |
-| `key_reused` | Same `idempotencyKey`, different arguments. | New key for new arguments, or repeat the first call exactly. |
-| `bad_request` | Arguments wrong for the tool: bad instant, over-long window, missing or over-long name, invalid alert body. | Fix the named argument. |
+| `expired` | The key passed its expiry date. | Mint a new key. |
+| `not_allowed` | Revoked key, forbidden action, role or key ceiling, alert fence. | Read the hint. |
+| `key_reused` | Same `idempotencyKey`, different arguments. | New key for new arguments, or repeat the first call. |
+| `bad_request` | Wrong arguments: bad instant, over-long window, bad name, invalid alert body. | Fix the named argument. |
 | `too_many` | Too many points for one call. | Narrow the window. |
-| `not_found` | No object has that id. | List objects and take an id from the answer. |
-| `conflict` | Dashboard save named an older `version`. | Re-read and retry with the current version. |
-| `invalid` | Dashboard definition has a bad place or value. | Fix the path the error names. |
-| `internal` | The server failed while running the tool; nothing changed. | Check the server log; retrying usually fails again. |
+| `not_found` | No object has that id. | List objects and take an id. |
+| `conflict` | Dashboard save named an older `version`. | Re-read and retry with the current `version`. |
+| `invalid` | Dashboard definition has a bad place or value. | Fix the path named. |
+| `internal` | The server failed; nothing changed. | Check the server log; retrying usually fails again. |
 
-- **`no_key`**: `this endpoint needs an API key`; hint says send it as `Authorization: Bearer fsk_…` and make one under Account → API keys.
+- **`no_key`**: `this endpoint needs an API key`; hint asks for `Authorization: Bearer fsk_…` and a key made under Account → API keys.
 - **`unknown_key`**: `this key is not known here`; hint says check the token was copied whole and minted on this install.
 - **`expired`**: `this key expired on 2026-12-31`; hint says make a new one, retrying will not work.
 - **`not_allowed`, revoked key or removed owner**: `this key is revoked`; hint `Make a new one under Account → API keys.`
 - **`not_allowed`, action no key may hold**: `this key may not video.watch`; hint `No key may video.watch, whatever its role: it is reserved for a person signed in to the console.`
 - **`not_allowed`, owner's role lacks it**: `this key may not report.save`; hint `Its owner's role is viewer; report.save wants owner or operator. A key acts with its owner's role, so a person with that role has to make the key; retrying will not help.`
 - **`not_allowed`, key not given it**: hint `Its role allows report.save but the key was not given it. It carries card.write, report.run. Mint a key that includes report.save.`
-- **`not_allowed`, alert fences**: `a key may not send to dispatch@outside.test`, naming addresses or webhook URLs the alert does not already hold; hint says a person sets those in the console and to reach fleet people through `to`. `this key may not set up an alert that pulls footage`; hint `Mint a key that includes sd.request, or leave video and image actions out.`
-- **`key_reused`**: `idempotencyKey nightly-1 already answered a different call.`; hint `Send a new idempotencyKey for different arguments, or repeat the first call exactly to get its answer back.` The same key and arguments replay the answer with `replayed: true`.
-- **`bad_request` on readings**: `read_sensors` refuses a non-ISO instant with `from and to are ISO timestamps` (use `2026-01-02T00:00:00Z`), and a window over 31 days with `a series reaches 31 days at the most`, hint `Ask for a shorter window, or run a report for the whole period instead.`
+- **`not_allowed`, alert fences**: `a key may not send to dispatch@outside.test`, naming addresses or URLs the alert does not already hold; hint says a person sets those in the console and to use `to` for fleet people. `this key may not set up an alert that pulls footage`; hint `Mint a key that includes sd.request, or leave video and image actions out.`
+- **`key_reused`**: `idempotencyKey nightly-1 already answered a different call.`; hint `Send a new idempotencyKey for different arguments, or repeat the first call exactly to get its answer back.` Same key and arguments replay the answer with `replayed: true`.
+- **`bad_request` on readings**: `read_sensors` refuses a non-ISO instant with `from and to are ISO timestamps` (use `2026-01-02T00:00:00Z`) and a window over 31 days with `a series reaches 31 days at the most`, hint `Ask for a shorter window, or run a report for the whole period instead.`
 - **`too_many` on readings**: hint `Ask for a shorter window: bring from and to closer together.`
-- **`not_found`**: `no card with id card-example`, hint naming `list_events`; generic lookups say `no <thing> with id <id>` and point to the tool that lists them.
+- **`not_found`**: `no card with id card-example`, hint naming `list_events`; generic lookups say `no <thing> with id <id>` and point to the listing tool.
 
-## Dashboard refusals: `invalid` and its fallbacks
+## Dashboard refusals
 
-`save_dashboard` and `update_dashboard` validate the definition before storing. When the refusal names a place, the code is `invalid`, the error gives the path and what is accepted, and the hint names `describe_schema({ of: 'dashboard' })`. A rehearsal with `dryRun: true` gives the same refusal as a real save.
+`save_dashboard` and `update_dashboard` validate the definition before storing. When the refusal names a place, the code is `invalid`, the error gives the path and what is accepted, the hint names `describe_schema({ of: 'dashboard' })`; a `dryRun: true` rehearsal gives the same refusal.
 
 Illustrative refusals, not measured on a live install:
 
@@ -104,18 +98,18 @@ Illustrative refusals, not measured on a live install:
 }
 ```
 
-Other paths read the same way: `widgets[0].view.kind: expected one of …`, `cards[1].key: expected a key no other card has`, `widgets[0].spec: not accepted here; expected one of id, title, layout, query, view`. A query refusal names both `describe_schema({ of: 'report' })` and `describe_schema({ of: 'dashboard' })` in its hint. `describe_schema` answers four shapes: `unit`, `event`, `report` and `dashboard`.
+Other paths read the same way: `widgets[0].view.kind: expected one of …`, `cards[1].key: expected a key no other card has`, `widgets[0].spec: not accepted here; expected one of id, title, layout, query, view`. A query refusal's hint names `describe_schema({ of: 'report' })` and `describe_schema({ of: 'dashboard' })`; `describe_schema` answers four shapes: `unit`, `event`, `report` and `dashboard`.
 
-Two problems stay `bad_request` with the general hint and no path: a missing or over-long name (`a name`, `a name is at most 80 characters`), and `update_dashboard` with neither `name` nor `definition` (`nothing to change`, hint to send a name, a definition, or both). An unknown dashboard id is `not_found`; an older `version` is `conflict`, `the dashboard changed since it was read: it is now version N`, hint `Read the dashboard again with list_dashboards and retry with its current version.` Other tools keep `bad_request` with general hints and no field paths. On REST routes such as `/v1/dashboards`, the same definition problem answers HTTP 400 `{"error":"…"}` only: the sentence names the path, with no `code` and no `hint`.
+Two problems stay `bad_request` with no path: a missing or over-long name (`a name`, `a name is at most 80 characters`), and `update_dashboard` with neither `name` nor `definition` (`nothing to change`, hint to send one or both). An unknown dashboard id is `not_found`; an older `version` is `conflict`, `the dashboard changed since it was read: it is now version N`, hint `Read the dashboard again with list_dashboards and retry with its current version.` Other tools keep `bad_request` with general hints and no paths. On REST routes such as `/v1/dashboards`, the same problem answers HTTP 400 `{"error":"…"}` only, naming the path with no `code` or `hint`.
 
 ## Input validation before the tool runs
 
-Over MCP, arguments are checked against the tool's published input schema first; failure is `isError: true` with one text part and no `structuredContent`. Read the sentence, not a code.
+Over MCP, arguments are checked against the tool's published input schema first; failure is `isError: true` with one text part and no `structuredContent`; read the sentence, not a code.
 
 - **Impossible day.** `2026-02-30`, `2026-13-45` or `yesterday` is refused with `a real day in the install's time zone, as YYYY-MM-DD, for example 2026-03-01`. Days use the install's time zone from `get_settings`, not the agent machine's.
-- **Cursor no page issued.** A cursor must be the previous `nextCursor`, passed back unread; non-digits are refused with `the nextCursor of the previous page, exactly as it was answered`.
-- **`dryRun` on a read.** Only writes publish `dryRun`. Over MCP an extra `dryRun: true` on a read is dropped and the read runs normally. The CLI refuses `routly call <read tool> --dry-run` before sending: `<tool> only reads`, hint `Drop --dry-run: a read writes nothing.`, exit 2.
-- **Unknown field.** Over MCP an unrecognised argument is ignored. In the CLI it is refused: `list_units has no field --warehouse`, with the tool's fields listed and a pointer to `routly schema list_units`.
+- **Cursor no page issued.** A cursor must be the previous `nextCursor`; non-digits are refused with `the nextCursor of the previous page, exactly as it was answered`.
+- **`dryRun` on a read.** Over MCP an extra `dryRun: true` on a read is dropped and the read runs. The CLI refuses `routly call <read tool> --dry-run` before sending: `<tool> only reads`, hint `Drop --dry-run: a read writes nothing.`, exit 2.
+- **Unknown field.** Over MCP an unrecognised argument is ignored; the CLI refuses it: `list_units has no field --warehouse`, lists the tool's fields and points to `routly schema list_units`.
 
 ## HTTP refusals before the protocol
 
@@ -125,21 +119,21 @@ These carry no tool `code`; no tool ran.
 | --- | --- | --- |
 | 401 | `{"error":"a key cannot use this route: speak MCP at /v1/mcp"}` | Key sent to a console or REST route. Use `/v1/mcp` only. |
 | 401 | `{"error":"sign in"}` with `WWW-Authenticate` | `GET /v1/mcp` with no session or key. Open **Account** > **API keys** for the card, or send the key. |
-| 403 | `{"error":"this API key does not work from this address"}` or `…from this country` | Caller outside the key's restrictions. Update restrictions, or check the trusted proxy. |
+| 403 | `{"error":"this API key does not work from this address"}` or `…from this country` | Caller outside the key's restrictions. Update restrictions or the trusted proxy. |
 | 413 | Normal routes: `{"error":"a request body is at most 1048576 bytes"}` | Body over the general 1 MiB ceiling. |
 | 413 | `/v1/mcp`: JSON-RPC `error`, `a request body is at most 4194304 bytes` | Body over the MCP 4 MiB ceiling. |
-| 400 | `/v1/mcp`: JSON-RPC `error`, `a batch holds at most 50 messages` | Split the batch into 50 or fewer messages. |
-| 429 | `{"error":"too many requests"}` with `retry-after` | Over 1200 API calls from one caller in 60 seconds. Wait `retry-after` seconds. |
+| 400 | `/v1/mcp`: JSON-RPC `error`, `a batch holds at most 50 messages` | Split the batch into 50 or fewer. |
+| 429 | `{"error":"too many requests"}` with `retry-after` | Over 1200 calls from one caller in 60 seconds. Wait `retry-after` seconds. |
 | 401 | Sign-in: `{"error":"wrong email or password"}` or `{"error":"wrong code"}` | Wrong credentials. |
 | 429 | Sign-in: `{"error":"too many tries — wait a moment and try again"}` with `retry-after` | Repeated wrong passwords. Wait, then try again. |
 
-Address and country restrictions apply to HTTP only: `routly mcp` on the server reads the database directly and skips them, so a call that works there can still be refused over HTTP.
+Address and country restrictions apply to HTTP only; `routly mcp` on the server reads the database directly and skips them.
 
-**Public share links.** A share recipient sees viewer wording, not JSON: **This link doesn't exist or has expired.** for a missing, revoked or expired link; **The clip behind this link is gone.** or **The screen behind this link is gone.** when the media was deleted. Only an actual wrong password shows **Wrong password.**; repeated wrong tries show **Too many tries. Wait a moment and try again.** Never report a wrong password when the page says the link does not exist or has expired.
+**Public share links.** A recipient sees viewer wording, not JSON: **This link doesn't exist or has expired.** for a missing, revoked or expired link; **The clip behind this link is gone.** or **The screen behind this link is gone.** when the media was deleted. Only a wrong password shows **Wrong password.**; repeated wrong tries show **Too many tries. Wait a moment and try again.** Never invent **Wrong password.** when the page says the link does not exist or has expired.
 
 ## CLI failures and exit codes
 
-The CLI prints server refusals unchanged. In a terminal it writes `error: …` and `hint: …` to stderr; with `--json`, a pipe or an agent harness, it writes one JSON object `{"error":…,"code":…,"hint":…}` to stderr and data only to stdout. Exit codes are fixed: `0` succeeded, `1` the server refused, `2` usage or confirmation needed, `3` the server could not be reached.
+The CLI prints server refusals unchanged: in a terminal, `error: …` and `hint: …` on stderr; with `--json`, a pipe or an agent harness, one JSON object `{"error":…,"code":…,"hint":…}` on stderr and data only on stdout. Exit codes: `0` ok, `1` server refused, `2` usage or confirmation needed, `3` unreachable.
 
 | Situation | Code and error | Exit |
 | --- | --- | --- |
@@ -150,35 +144,26 @@ The CLI prints server refusals unchanged. In a terminal it writes `error: …` a
 | A write that got no answer | `unreachable`, hint to resend with the same `idempotencyKey`; it may or may not have landed. | 3 |
 | Unknown or missing flags | `usage`, such as `list_units has no field --warehouse` or `--limit is not JSON: …`. | 2 |
 
-A declined or timed-out `routly login` is a sign-in refusal, covered in [Use the Routly CLI](/agents-and-api/routly-cli/). An accepted key refused for `expired` or `not_allowed` over the CLI is the server refusing it, exit 1, exactly as over HTTP.
+A declined or timed-out `routly login` is a sign-in refusal, covered in [Use the Routly CLI](/agents-and-api/routly-cli/); a key refused `expired` or `not_allowed` is the server refusing it, exit 1.
 
 ## Symptom, cause, action
 
 | Symptom | Cause | Action |
 | --- | --- | --- |
-| HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp` | Key sent to a console or REST route. | Send it only to `/v1/mcp`. |
-| Tool refusal `no_key` | No key on `tools/call`. | Add the `Authorization: Bearer` or `X-Api-Key` header. |
-| Tool refusal `unknown_key` | Token copied short or from another install. | Copy the whole secret or mint a key here. |
-| Tool refusal `not_allowed`, `this key is revoked` | Key revoked or owner removed. | Mint a new key. |
+| HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp` | Key sent outside `/v1/mcp`. | Send it only to `/v1/mcp`. |
 | Tool refusal `not_allowed`, hint naming the owner's role | Owner's role lacks the action. | Use a key owned by a person with that role. |
-| Tool refusal `not_allowed`, `a key may not send to …` | Alert asks for an outside address or URL it does not hold. | Reach fleet people with `to`, or have a person add it in the console. |
-| Tool refusal `key_reused` | Same `idempotencyKey`, different arguments. | New key for new arguments; repeat the first call to replay. |
-| Tool refusal `too_many` on `read_sensors` | Window holds too many messages. | Bring `from` and `to` closer together. |
-| Text-only `isError` naming a day or cursor | Invalid date or a cursor no page issued. | Use a real day in the install's time zone, or pass `nextCursor` back unread. |
+| Text-only `isError` naming a day or cursor | Invalid date or unissued cursor. | Use a real day in the install's time zone, or pass `nextCursor` back unread. |
 | HTTP 403 `this API key does not work from this address` (or country) | Caller outside restrictions. | Update restrictions or the trusted proxy. |
-| HTTP 429 `too many requests` | Over the per-caller call ceiling. | Wait `retry-after` seconds. |
-| HTTP 413 or the JSON-RPC body error | Body over the ceiling. | Shorten or split the body. |
-| JSON-RPC `a batch holds at most 50 messages` | Batch too large. | Split into 50 or fewer. |
 | `invalid` naming `widgets[0].…` or `cards[1].key` | Dashboard definition wrong. | Fix the path; check `describe_schema({ of: 'dashboard' })`. |
 | `conflict` on `update_dashboard` | A newer version exists. | Re-read with `list_dashboards`, retry with the current `version`. |
 | CLI `needs_force` | Destructive tool without `--force` or a terminal. | Rehearse with `--dry-run`, then send with `--force`. |
-| CLI `unreachable` | Wrong URL, network or untrusted TLS. | Fix `ROUTLY_URL` and certificate trust; resend an unanswered write with the same `idempotencyKey`. |
+| CLI `unreachable` | Wrong URL, network or untrusted TLS. | Fix `ROUTLY_URL` and certificate trust. |
 | Recipient sees **This link doesn't exist or has expired.** | Link expired, revoked or incomplete. | Make a new link; do not report a wrong password. |
 
-## Check the logs before retrying
+## Check the logs
 
-**Log** > **API requests** lists every MCP call with result **OK**, **Error** or **Refused** and its code, plus address, country and client. A refused read also appears in **Log** > **Audit** as an `agent.<tool>` row carrying the refusal code; a refused write leaves no audit row because nothing changed. A refusal naming a key points its owner to **Account** > **API keys**, or an Owner to **Settings** > **Access**.
+**Log** > **API requests** lists every MCP call with result, code, address, country and client. A refused read also appears in **Log** > **Audit** as an `agent.<tool>` row with its refusal code; a refused write leaves no audit row. A refusal naming a key points its owner to **Account** > **API keys**, or an Owner to **Settings** > **Access**.
 
 ## Next step
 
-Review what agents can reach and how their actions are recorded in [Agent permissions, audit and trust](/agents-and-api/security-and-trust/), or check quick answers in [Agents and API: frequently asked questions](/agents-and-api/faq/).
+Review what agents can reach in [Agent permissions, audit and trust](/agents-and-api/security-and-trust/), or check [Agents and API: frequently asked questions](/agents-and-api/faq/).
