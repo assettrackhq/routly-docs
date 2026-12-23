@@ -270,7 +270,7 @@ The answer carries `id`, `name`, `cards`, `version` and a console link, with `Sa
 }
 ```
 
-An unparseable definition is `bad_request` naming the first fault — missing name, over 24 cards, duplicate keys, uncompilable query — hint ``A dashboard wants a name and cards (or widgets) whose queries run: `describe_schema` lists every source and field, and a `text` widget takes no query.`` No field path is guaranteed: read the sentence, rehearse small changes with `dryRun: true`.
+A definition with a wrong field or value is refused as `invalid`: `error` names the first wrong field's path and what is accepted there, such as `widgets[0].layout.w: expected a number at most 12`; an unknown key is named beside the keys accepted there. The hint names `describe_schema({ of: 'dashboard' })`, which lists the definition's fields and bounds; a refusal inside a card's query also names `describe_schema({ of: 'report' })`. `dryRun: true` answers the same. A missing or too-long name is `bad_request` (`a name`, `a name is at most 80 characters`).
 
 ### `update_dashboard`
 
@@ -283,7 +283,7 @@ Renames a screen, replaces its definition, or both. Write under `report.save`, t
 | `name` | No, unchanged | A new name. |
 | `definition` | No, unchanged | The whole screen in the shape `save_dashboard` takes; replaces the cards. |
 
-With neither `name` nor `definition`: `bad_request`, `nothing to change`, hint ``Send a `name`, a `definition`, or both.`` A name-only change leaves the cards; a definition-only one leaves the name. Unknown id: `not_found`; an unparseable definition: `bad_request`, hint ``Ids come from `list_dashboards`; a definition wants cards (or widgets) whose queries run.``, with no guaranteed field path.
+With neither `name` nor `definition`: `bad_request`, `nothing to change`, hint ``Send a `name`, a `definition`, or both.`` A name-only change leaves the cards; a definition-only one leaves the name. Unknown id: `not_found`; a definition with a wrong field or value: `invalid` with the field's path and hint, as for `save_dashboard`.
 
 Read, edit and write back takes three calls:
 
@@ -373,14 +373,15 @@ Answer `{id}` with `Dashboard dash-001 is gone.` Missing id: `not_found`, `no da
 
 MCP refusals are not HTTP errors: the call returns HTTP 200, the result carries `isError: true`, its text joining error and hint, and `structuredContent` `{error, code, hint}`. Read `code`, not the HTTP status.
 
-- `bad_request` — a spec or definition that does not compile, `nothing to change`, an unknown card key, an over-long name, or `run_report` with an unknown `reportId`.
+- `invalid` — a dashboard definition with a wrong field or value: `error` names the field's path and what is accepted there; `dryRun` gives the same.
+- `bad_request` — a report spec that does not compile, `nothing to change`, an empty or over-long name, an unknown card key on `run_dashboard`, or `run_report` with an unknown `reportId`.
 - `not_found` — an unknown `reportId` to `update_saved_report` or `delete_saved_report`, or unknown or invisible `dashboardId`.
 - `conflict` — `update_dashboard` sent a stale `version`; read again and retry.
 - `key_reused` — one `idempotencyKey` with different arguments.
 - `not_allowed` — key or role lacks `report.save`, or key revoked.
 - `no_key`, `unknown_key`, `expired` — no usable key, before any tool.
 
-Input outside the schema is refused before the tool runs and names the field, for example `a real day in the install's time zone, as YYYY-MM-DD, for example 2026-03-01`. A refused dashboard definition currently answers a general hint without a guaranteed field path: read the sentence, use `describe_schema` for `report`, and rehearse small changes with `dryRun: true`.
+Input outside the schema is refused before the tool runs and names the field, for example `a real day in the install's time zone, as YYYY-MM-DD, for example 2026-03-01`. A refused dashboard definition is `invalid` with the field's path; other tools keep `bad_request`.
 
 ## Next step
 
