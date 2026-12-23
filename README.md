@@ -26,3 +26,11 @@ roles:
 `lastChecked` is an optional date. `earlyAccess` defaults to `false`; set it to
 `true` for articles that need the early access badge. Add the article to the
 matching group in `astro.config.mjs` so it appears in the sidebar.
+
+## Licence
+
+Copyright 2026 Asset Track LLC.
+
+- Articles and images: [CC BY 4.0](LICENSE).
+- Site code and code samples: [MIT](LICENSE-CODE).
+- The Routly name and logo are not covered by either licence.
