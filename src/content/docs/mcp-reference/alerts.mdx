@@ -1,0 +1,282 @@
+---
+title: Alert definitions, firings and tests
+description: Read alert scopes and delivery results, test a definition without writing, and save or delete alerts within key restrictions.
+roles:
+  - Integrator
+  - Dispatcher
+lastChecked: 2026-12-23
+---
+
+These five tools cover the alert rules an install keeps: list them, read what they fired, test a definition against one unit's recent history, and save or delete definitions. The webhook payload and its signature check belong to [Alerts and webhooks](/integrations/alerts-webhooks/); quietening a rule that fires too often is in [Tune a noisy alert](/agent-workflows/tune-noisy-alert/).
+
+A saved alert acts on what arrives from that moment on, and a test reads history in memory without saving anything. Answers carry a text line and `structuredContent`, in the key owner's units; refusals have `isError: true`; see [Refusals](#refusals) and [MCP concepts](/agents-and-api/mcp-concepts/).
+
+## What it answers
+
+| Question | Tool | Kind | Key action |
+| --- | --- | --- | --- |
+| Which alerts exist, with their scope, trigger, timing and actions? | `list_alerts` | Read | `alerts.read` |
+| What did alerts fire, and how did each action end? | `alert_firings` | Read | `alerts.read` |
+| What would a saved or unsaved definition have fired on one unit? | `test_alert` | Read | `alerts.read` |
+| Make an alert, or replace one whole? | `save_alert` | Write | `alerts.write`; `sd.request` for footage |
+| Drop an alert, keeping its firings? | `delete_alert` | Write | `alerts.write` |
+
+Every tool needs an API key. Reads take no `dryRun` or `idempotencyKey`; writes take `dryRun`, and `save_alert` also takes `idempotencyKey` (up to 200 characters), which `delete_alert` does not. `alerts.read` is held by Owner, Operator and Viewer roles; `alerts.write` by Owner alone; `sd.request` by Owner and Operator. A key acts with its owner's current role and ticked actions, so a demotion or missing action is refused on the next call; see [Roles and access](/fleet-and-access/roles-and-access/).
+
+### `list_alerts`
+
+A page of every alert the install keeps, ordered by name and including switched-off ones. Read only, key action `alerts.read`.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `fields` | No | Every field | Only these fields per row, such as `name` or `actions.kind`. |
+| `limit` | No | 50 | Rows per page, 1 to 500. |
+| `cursor` | No | First page | The previous `nextCursor`, passed back unread. |
+
+The answer is `{rows, total, nextCursor?}`; `total` counts every alert kept. Each row is an alert: `id`, `name`, `enabled`, `level`, `units`, `trigger`, `filters`, `timing`, `edges`, `actions`, `activeFrom`, `activeTo`, `lastFiredAt`, `createdBy`, `createdByName`, `createdAt` and `updatedAt`.
+
+- `level` is `low`, `medium`, `high` or `critical`; `units` is `{unitIds, groupIds}`, both empty covering every unit.
+- `trigger.kind` is `speed`, `sensor`, `zone`, `event`, `trip`, `idle`, `stopped`, `connection` or `camera`. Speed tests are `above`, `below` or `between`; sensor tests are `on`, `off`, `above`, `below`, `between` or `changed`. A zone trigger names `zoneIds`, `groupIds` and `inside`; an event trigger names `types` and an optional `channel`; a camera trigger names `reasons`.
+- `filters` holds narrower conditions: `speed`, `sensor`, `zone` or `schedule` (`days`, `from`, `to`, `inside`). A speed or sensor filter goes with an event or camera trigger only.
+- `timing` is `{forAtLeastS, ignoreUnderS, cooldownMin, capPerDay}`: hold time, bridged break, cooldown and daily cap (`null` for none). `edges` lists `start`, `end` or both; an event acts on the start only. `activeFrom` and `activeTo` bound when the alert listens, or are `null`.
+- `actions` runs in order: `task` (`assignee`, `note`), `email` (`to`, `addresses`, `subject`, `body`), `push` (`to`), `popup` (`to`), `video` (`channels`, `beforeS`, `afterS`, `quality`, `mode`), `image` (`channels`) or `webhook` (`url`). `to` is `{userIds, roles, groupPeople}`. Templates fill `{unit}`, `{plate}`, `{time}`, `{address}`, `{speed}`, `{value}`, `{duration}`, `{event}`, `{zone}` and `{link}`.
+
+Speed bounds are answered in your speed unit; sensor thresholds stay in the sensor's own unit. Outside email `addresses` and webhook `url` values are left out for any key that may not change alerts (`alerts.write`); a key that may change alerts sees them.
+
+### `alert_firings`
+
+What alerts fired, newest first, for one alert or all. Read only, key action `alerts.read`.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `alertId` | No | Every alert | One alert from `list_alerts`; an unknown id is `not_found`. |
+| `fields` | No | Every field | Only these fields per row, such as `actions.result`. |
+| `limit` | No | 50 | Rows per page, 1 to 500. |
+| `cursor` | No | First page | The previous `nextCursor`, passed back unread. |
+
+The answer is `{rows, total, nextCursor?}`. Each row is a firing: `id`, `alertId`, `alertName`, `unitId`, `unitName`, `at`, `edge` (`start` or `end`), `status`, `trigger` and `actions`. Names are current, or as written if the alert or unit has since gone.
+
+A firing's `status` is `fired` (runs its actions), `late` (too old to wake anyone, so only a video or image action from a row that just arrived is pulled), `cooled` (inside the cooldown) or `capped` (the day's allowance was spent); the last two run nothing. Only a `fired` firing runs its ordinary actions. `trigger` records what was measured, such as a speed, duration, distance, event type, camera reason or zone; speeds and distances are in your units, and the page gains a top-level `units` object naming them.
+
+`actions` lists the actions in configured order, each with `index`, `kind`, `status`, `tries`, `result`, `error` and `updatedAt`. A status is `waiting`, `done`, `failed`, `skipped` or `cancelled`: a skipped action was not attempted or was no longer news, and a cancelled one was still owed when its alert was switched off or deleted. `result` holds what the action achieved: a `task` records the card as `eventId`; an `email` records `to`, `done` and `held` (people quiet hours held back); a `push` records `alarm`, `alarmAt` and `done`; a `popup` records `to`; a `video` records `requestId` (and `eventId` when a card was made); an `image` records `mediaIds` and `done`; a `webhook` records the `status` the receiver answered. `error` holds why an action failed or was skipped, or `null`.
+
+For a key that may not change alerts, an email `result` loses `to` and `done`, and a push `result` loses `done`, so outside addresses and push endpoints are not handed out. Nothing marks a firing read or acknowledged, and no tool resolves one; firing rows age out with retention. The text line reads "Firings: 1, newest first; only a fired one runs its actions."
+
+```json
+{
+  "alertId": "alt4k2m9",
+  "limit": 1
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Firings: 1, newest first; only a fired one runs its actions."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "fir-9d10c2",
+        "alertId": "alt4k2m9",
+        "alertName": "Depot speeding",
+        "unitId": "unit-001",
+        "unitName": "Van 3",
+        "at": "2026-12-22T16:41:07.000Z",
+        "edge": "start",
+        "status": "fired",
+        "trigger": {
+          "speed": 84,
+          "duration": 32
+        },
+        "actions": [
+          {
+            "index": 0,
+            "kind": "task",
+            "status": "done",
+            "tries": 1,
+            "result": {
+              "eventId": "evt-7f3a91"
+            },
+            "error": null,
+            "updatedAt": "2026-12-22T16:41:20.000Z"
+          }
+        ]
+      }
+    ],
+    "total": 1,
+    "units": {
+      "speed": "km/h"
+    }
+  }
+}
+```
+
+### `test_alert`
+
+What a saved or unsaved definition would have fired on one unit over its last days. Read only, key action `alerts.read`: nothing is written, saved or sent, and no action runs. This is a read, not a dry run: `dryRun` belongs to writes.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `alertId` | One of the two | — | A saved alert from `list_alerts`, tested as stored. |
+| `alert` | One of the two | — | An unsaved body, with the fields `save_alert` takes. |
+| `unitId` | Yes | — | The unit to test over, from `list_units`. |
+| `days` | Yes | — | Whole days back from now, 1 to 31. |
+
+Give exactly one of `alertId` and `alert`; both or neither is `bad_request`. The window ends now and reaches back `days` days or the install's retention period, whichever is shorter, and is reported as `from` and `to`. The test checks the body's name, units, trigger, filters, timing and edges, and judges that unit's stored fixes, events or silences from an empty start, so nothing before the window counts.
+
+Actions are neither run nor checked: the body is judged with a plain task action in place of its own, so an unsaved definition needs no webhook address and no footage permission, and a saved alert's actions are ignored. A camera trigger cannot be tested because a camera keeps no health history; that refusal is `bad_request`, as are an out-of-range `days` and an invalid definition. An unknown alert or unit id is `not_found`.
+
+The answer carries `from`, `to`, `firings`, `total` and `more`. Firings are oldest first; each has `at`, `edge`, `status` (`fired`, `cooled` or `capped`, never `late`) and `trigger` with what was measured. `total` counts every firing in the window; `firings` is cut at 500 and `more` is true when it was cut. Speeds and distances in `trigger` are in your units, with a top-level `units` object naming them. The text line reads "2 firings in 7 days".
+
+### `save_alert`
+
+Create an alert, or replace one whole. Write, key action `alerts.write`; a `video` or `image` action also needs `sd.request`. Marked non-destructive and not idempotent: replacing by `alertId` is repeatable, but creating under an existing name makes a second alert, so a create retry needs `idempotencyKey`.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `alertId` | No | New alert | The alert to replace, from `list_alerts`; unknown is `not_found`. |
+| `name` | Yes | — | 1 to 80 characters. |
+| `level` | Yes | — | `low`, `medium`, `high` or `critical`. |
+| `trigger` | Yes | — | One condition, shaped as in `list_alerts`. |
+| `actions` | Yes | — | One or more, in order; at most 10. |
+| `enabled` | No | `true` | `false` saves it switched off. |
+| `units`, `filters`, `timing`, `edges` | No | See `list_alerts` | At most 10 filters and 1000 ids per list. |
+| `activeFrom`, `activeTo` | No | Unbounded | ISO dates; the end comes after the start. |
+| `idempotencyKey` | No | — | Up to 200 characters; repeats the first answer. |
+| `dryRun` | No | `false` | Runs the write and rolls it back. |
+
+The alert body is flat: `name`, `level`, `trigger`, `actions` and the rest sit at the top level, not under an `alert` key. Speed bounds are sent in your speed unit and converted; sensor thresholds stay in the sensor's own unit. Values must fit together: a speed or sensor filter goes with an event or camera trigger only; a zone trigger takes no zone filter; an event acts on the start and takes no hold; a camera or connection trigger takes no hold; a connection takes no filters; a webhook `url` is `https`, without credentials, never a private address; a clip needs seconds before or after the moment, at most 30 each side. Referenced units, groups, people, zones, zone groups and sensors must exist. A refusal is `bad_request` with a sentence saying what is wrong and a hint listing the rules.
+
+A save acts from the next batch on; nothing already stored fires because an alert changed. Replacing an alert whose trigger, timing, units or filters changed, or switching it on, makes it listen from now. Switching it off cancels actions still owed by its firings. Each save is recorded as `alerts.create` or `alerts.replace` with the alert's name and trigger kind.
+
+Two restrictions apply to keys. A key saving an alert that pulls footage needs `sd.request`; without it the refusal is `not_allowed`, hinting to mint a key with `sd.request` or leave video and image actions out. A key may also not aim letters or webhooks at an outside destination the alert does not already hold: outside addresses and webhook URLs set by a person in the console may be kept or dropped, but a new one is refused as `not_allowed` naming it. Reach fleet people through `to` instead.
+
+With `dryRun: true` the write runs inside a transaction and is rolled back, including its audit row and idempotency receipt, so the answer is the one the call would give, refusals included, with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written." With `idempotencyKey`, the first successful answer is kept for that tool and key: repeating the same call replays it with `replayed: true`, while different arguments under the same key are refused as `key_reused`. Refusals are not kept. The answer is the saved alert, shaped as in `list_alerts`, with the text `<name> is saved; it acts on what arrives from now on.`
+
+A small speed alert, rehearsed without writing:
+
+```json
+{
+  "name": "Depot speeding",
+  "level": "high",
+  "units": {
+    "unitIds": [
+      "unit-001"
+    ],
+    "groupIds": []
+  },
+  "trigger": {
+    "kind": "speed",
+    "test": "above",
+    "above": 80
+  },
+  "timing": {
+    "forAtLeastS": 30
+  },
+  "edges": [
+    "start"
+  ],
+  "actions": [
+    {
+      "kind": "task",
+      "assignee": null,
+      "note": "Check the speed limit on the depot road."
+    }
+  ],
+  "dryRun": true
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Dry run, nothing written. Sent without dryRun, the call would answer: Depot speeding is saved; it acts on what arrives from now on."
+    }
+  ],
+  "structuredContent": {
+    "id": "alt4k2m9",
+    "name": "Depot speeding",
+    "enabled": true,
+    "level": "high",
+    "units": {
+      "unitIds": [
+        "unit-001"
+      ],
+      "groupIds": []
+    },
+    "trigger": {
+      "kind": "speed",
+      "test": "above",
+      "above": 80
+    },
+    "filters": [],
+    "timing": {
+      "forAtLeastS": 30,
+      "ignoreUnderS": 0,
+      "cooldownMin": 0,
+      "capPerDay": null
+    },
+    "edges": [
+      "start"
+    ],
+    "actions": [
+      {
+        "kind": "task",
+        "assignee": null,
+        "note": "Check the speed limit on the depot road."
+      }
+    ],
+    "activeFrom": null,
+    "activeTo": null,
+    "lastFiredAt": null,
+    "createdBy": null,
+    "createdByName": "Planner (key)",
+    "createdAt": "2026-12-23T09:00:00.000Z",
+    "updatedAt": "2026-12-23T09:00:00.000Z",
+    "dryRun": true
+  }
+}
+```
+
+The same call sent without `dryRun` answers with the alert as saved, the same object without `dryRun`, under "Depot speeding is saved; it acts on what arrives from now on." A later `save_alert` with that `alertId` and a full body replaces it whole.
+
+### `delete_alert`
+
+Drop one alert. Write, key action `alerts.write`, marked destructive; no `idempotencyKey` (the delete is idempotent by itself), and `dryRun` still rehearses it.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `alertId` | Yes | — | The alert, from `list_alerts`. |
+| `dryRun` | No | `false` | Runs the delete and rolls it back. |
+
+The alert goes to the trash, its firings stay for retention to age out, and any action they still owe is cancelled in the same step so the job never sends one; those actions stay cancelled even if the alert is restored from the console. The answer is `{id, name}` with the text `<name> is gone; its firings stay, and what they still owed is cancelled.` An unknown id is `not_found`, hinting that an earlier call which lost its reply may already have dropped it. The deletion is recorded as `alerts.delete` with the alert's name.
+
+## Refusals
+
+Every refusal is a normal MCP answer with HTTP 200, `isError: true` and `structuredContent` holding `{error, code, hint}`: `error` says what was wrong, `code` is for branching, and `hint` says what to send instead. No tool here answers HTTP 400. The codes you can meet are:
+
+| Code | Meaning |
+| --- | --- |
+| `no_key` | No API key was sent. |
+| `unknown_key` | The token names no key on this install. |
+| `expired` | The key passed its expiry date. |
+| `not_allowed` | The key is revoked, or its role or ticked actions do not include the action this tool needs. |
+| `bad_request` | The arguments or the alert body are invalid; the hint lists what is accepted. |
+| `not_found` | The alert id or unit id does not exist. |
+| `key_reused` | The same `idempotencyKey` was sent with different arguments. |
+
+A key that fails the action check names the action it lacks, for example "this key may not alerts.write", and its hint says whether the role is too low, the key was not given the action, or no key may ever hold it; see [Security and trust](/agents-and-api/security-and-trust/).
+
+## Next step
+
+Read the webhook payload and signature check in [Alerts and webhooks](/integrations/alerts-webhooks/), quiet a rule that fires too often with [Tune a noisy alert](/agent-workflows/tune-noisy-alert/), and check keys and scopes in [MCP concepts](/agents-and-api/mcp-concepts/).
