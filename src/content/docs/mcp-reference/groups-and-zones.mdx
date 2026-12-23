@@ -1,0 +1,280 @@
+---
+title: Unit groups, zones and zone visits
+description: List groups and zones, read visits, and create, replace or delete groups and zone geometry safely.
+roles:
+  - Integrator
+lastChecked: 2026-12-23
+---
+
+Unit groups are named sets of units; a unit may be in several. Zones are named places — depots, yards, no-go areas or a road with a width — drawn as a circle, a line or a polygon, covering every unit or those in named unit groups, and sitting in any number of zone groups. A zone visit is one unit's stay in one zone.
+
+## What it answers
+
+- Which unit groups exist and how to create, rename, refill or drop one.
+- Which zones exist, their shape, scope and current occupancy.
+- Which zone groups exist and which zones each holds.
+- Who visited a zone in a time window, newest first, and how long each stayed.
+
+Reads work with any valid API key. Writes need an Owner-minted key carrying `settings.write` for unit groups or `zones.write` for zones and zone groups, both Owner-only. Every write accepts `dryRun: true`: it runs, answers, then rolls back, writing nothing, keeping no idempotency receipt and auditing as a read. Only the three saves take `idempotencyKey`. Reads page with `limit` (1 to 500 rows, 50 by default), `fields` and `cursor`.
+
+## Tools
+
+| Tool | Use it to | Action | Destructive | Idempotency key |
+| --- | --- | --- | --- | --- |
+| `list_unit_groups` | List unit groups and their members | None | No | No |
+| `save_unit_group` | Create, rename or refill a unit group | `settings.write` | No | Yes |
+| `delete_unit_group` | Drop a unit group; its units stay | `settings.write` | Yes | No |
+| `list_zones` | List zones, shapes, scopes and current occupancy | None | No | No |
+| `list_zone_groups` | List zone groups and their zones | None | No | No |
+| `zone_visits` | Read one zone's visits, newest first | None | No | No |
+| `save_zone` | Draw a zone or replace one whole | `zones.write` | No | Yes |
+| `delete_zone` | Drop a zone and its recorded visits | `zones.write` | Yes | No |
+| `save_zone_group` | Create, rename or refill a zone group | `zones.write` | No | Yes |
+| `delete_zone_group` | Drop a zone group; its zones stay | `zones.write` | Yes | No |
+
+### `list_unit_groups`
+
+Lists unit groups by name, each with its member unit ids in fleet order.
+
+| Parameter | Notes |
+| --- | --- |
+| `fields` | Optional; only these keys per row. |
+| `cursor` | Optional; the previous `nextCursor`, unread. |
+| `limit` | Optional; 1 to 500 rows, 50 by default. |
+
+- **Read only:** any valid key; no action, write or dry run; idempotent; not destructive.
+- **Answer keys:** `rows` (`id`, `name`, `unitIds`, `createdAt`), `total`, `nextCursor` when more rows follow.
+- **Refusals:** the shared key checks only.
+
+### `save_unit_group`
+
+Creates a group when `groupId` is absent, or renames it and, when `unitIds` is sent, replaces its members whole. A change sends `name`, `unitIds` or both.
+
+| Parameter | Notes |
+| --- | --- |
+| `groupId` | Optional; from `list_unit_groups`; omit to create. |
+| `name` | Optional; unique regardless of case, up to 80 characters; needed to create. |
+| `unitIds` | Optional; the full member list in place of the old one. |
+| `idempotencyKey` | Optional; up to 200 characters. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `settings.write`; Owner-minted key.
+- **Answer keys:** `id`, `name`, `unitIds`, `createdAt`, and a sentence naming the member count.
+- **Refusals:** `bad_request` for an empty, taken or over-80-character name, a change with neither `name` nor `unitIds`, or an unknown unit id; `not_found` when `groupId` names no group.
+- **Writes and dry run:** `dryRun: true` answers the group it would save with `dryRun: true`.
+- **Idempotency:** `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`, and a refusal is not kept. Annotated non-idempotent: send a key when retrying a lost reply.
+- **Destructive:** no. When members change and a zone names the group, the units that joined or left are recomputed.
+
+### `delete_unit_group`
+
+Drops a unit group. Its units stay, and a saved screen scoped to the group stops narrowing by it.
+
+| Parameter | Notes |
+| --- | --- |
+| `groupId` | Required; from `list_unit_groups`. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `settings.write`; Owner-minted key.
+- **Answer keys:** `id`, `name`, and a sentence saying the group is gone and its units stay.
+- **Refusals:** `not_found` when the group does not exist, hinting an earlier call may have dropped it; `bad_request` when a zone applies to this group alone, naming those zones — give them another unit group, or none to cover every unit, with `save_zone` first.
+- **Writes and dry run:** `dryRun: true` answers the same `id` and `name` with `dryRun: true`.
+- **Idempotency:** no `idempotencyKey`; annotated idempotent, and a repeat answers `not_found`.
+- **Destructive:** yes. Zones naming the group alongside others drop it, and its units are recomputed. Alerts scoped to it lose it; an alert left covering no unit and no group is switched off. The group goes to Trash, restorable by an Owner with its members within 30 days by default.
+
+### `list_zones`
+
+Lists zones by name with shape, scope and how many units are inside each now. No unit groups means every unit.
+
+| Parameter | Notes |
+| --- | --- |
+| `fields` | Optional; only these keys per row. |
+| `cursor` | Optional; the previous `nextCursor`, unread. |
+| `limit` | Optional; 1 to 500 rows, 50 by default. |
+
+- **Read only:** any valid key; no action, write or dry run; idempotent.
+- **Answer keys:** `rows` (`id`, `name`, `shape`, `colour`, `description`, `unitGroups`, `zoneGroups`, `unitsInside`, `createdAt`, `updatedAt`), `total`, `nextCursor`. A `circle` has `kind`, `lat`, `lon` and `radiusM` in metres; a `line` has `kind`, `points` and `widthM` in metres; a `polygon` has `kind` and `parts` with `points` and `holes`.
+- **Refusals:** the shared key checks only.
+- **Destructive:** no. `unitsInside` counts visits open now and trails the latest fix.
+
+### `list_zone_groups`
+
+Lists zone groups by name, each with its zone ids in zone-name order. A zone may be in several groups.
+
+| Parameter | Notes |
+| --- | --- |
+| `fields` | Optional; only these keys per row. |
+| `cursor` | Optional; the previous `nextCursor`, unread. |
+| `limit` | Optional; 1 to 500 rows, 50 by default. |
+
+- **Read only:** any valid key; no action, write or dry run; idempotent; not destructive. Membership is a label only.
+- **Answer keys:** `rows` (`id`, `name`, `zoneIds`, `createdAt`), `total`, `nextCursor`.
+- **Refusals:** the shared key checks only.
+
+### `zone_visits`
+
+Reads one zone's visits, newest first. An open visit has `leftAt: null`, and its `dwellS` counts up to now.
+
+| Parameter | Notes |
+| --- | --- |
+| `zoneId` | Required; the zone from `list_zones`. |
+| `q` | Optional; only visits of units whose name holds this text, any case. |
+| `from` | Optional; ISO timestamp; visits that end after it, an open visit always. |
+| `to` | Optional; ISO timestamp; visits that begin before it. |
+| `fields` | Optional; only these keys per row. |
+| `cursor` | Optional; the previous `nextCursor`, unread. |
+| `limit` | Optional; 1 to 500 rows, 50 by default. |
+
+- **Read only:** any valid key; no action, write or dry run; idempotent; not destructive.
+- **Answer keys:** `rows` (`unitId`, `unitName`, `zoneId`, `zoneName`, `enteredAt`, `leftAt`, `dwellS` in seconds), `total`, `nextCursor`.
+- **Refusals:** `bad_request` when `from` or `to` is not an ISO timestamp; `not_found` when `zoneId` names no zone.
+
+### `save_zone`
+
+Draws a new zone when `zoneId` is absent, or replaces an existing zone whole: an absent `description` clears it, absent or empty `unitGroups` covers every unit, and absent `zoneGroups` puts the zone in none.
+
+| Parameter | Notes |
+| --- | --- |
+| `zoneId` | Optional; from `list_zones`; omit to draw a new one. |
+| `name` | Required; 1 to 80 characters, unique regardless of case. |
+| `shape` | Required; a `circle`, `line` or `polygon` object. |
+| `colour` | Required; `#rrggbb`. |
+| `description` | Optional; string or null, at most 2000 characters. |
+| `unitGroups` | Optional; unit group ids from `list_unit_groups`, each must exist; absent or empty covers every unit; an unknown id is refused with `bad_request`. |
+| `zoneGroups` | Optional; zone group ids from `list_zone_groups`, each must exist, in place of the old ones; absent puts it in none; an unknown id is refused with `bad_request`. |
+| `idempotencyKey` | Optional; up to 200 characters. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `zones.write`; Owner-minted key.
+- **Geometry:** a corner is `{ "lat": 0, "lon": 0 }` in degrees. A `circle` has `lat`, `lon` and `radiusM` metres (at least 1). A `line` has ordered `points` (at least two, not all the same place) and `widthM` metres (at least 1; a point is inside within half the width). A `polygon` has `parts`, each an outline `points` ring and `holes` rings; a ring needs at least three different corners and closes on save. No ring may cross itself, circle a pole or lack area; a hole lies inside its outline touching nothing; parts lie apart; a line or polygon holds at most 500 points by default.
+- **Answer keys:** the saved zone — `id`, `name`, `shape`, `colour`, `description`, `unitGroups`, `zoneGroups`, `unitsInside`, `createdAt`, `updatedAt` — and a sentence saying the units it covers are recomputed over their stored history.
+- **Refusals:** `bad_request` for a geometry fault — a self-crossing ring, a hole outside its outline, touching parts, too many points, a line with no length — a name that is empty, over 80 characters or taken, an unknown unit group or zone group id, a description over 2000 characters, a colour that is not `#rrggbb`, or the install's zone limit (1000 by default); `not_found` when `zoneId` names no zone.
+- **Writes and dry run:** `dryRun: true` answers the zone it would save with `dryRun: true`.
+- **Idempotency:** `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`, and a refusal is not kept. Annotated non-idempotent; replacing sets the zone whole, so the same body again is safe.
+- **Destructive:** no. A new shape recomputes every unit it covered or covers; a scope-only change recomputes the units that entered or left; a name, colour or description change recomputes none.
+
+Rehearse a small circle zone before drawing it. Illustrative request and answer, not measured on a live install:
+
+```json
+{
+  "name": "North depot",
+  "shape": {
+    "kind": "circle",
+    "lat": 59.34,
+    "lon": 18.06,
+    "radiusM": 150
+  },
+  "colour": "#336699",
+  "description": "Main yard",
+  "unitGroups": ["m9c2xk01a2b3c4d5e6f7g8"],
+  "zoneGroups": ["m9c2xk01h9i8j7k6l5m4n3"],
+  "idempotencyKey": "zone-north-depot-1",
+  "dryRun": true
+}
+```
+
+```json
+{
+  "id": "5a1c9e2b-7d4f-4e0a-9b6c-1f2a3b4c5d6e",
+  "name": "North depot",
+  "shape": {
+    "kind": "circle",
+    "lat": 59.34,
+    "lon": 18.06,
+    "radiusM": 150
+  },
+  "colour": "#336699",
+  "description": "Main yard",
+  "unitGroups": ["m9c2xk01a2b3c4d5e6f7g8"],
+  "zoneGroups": ["m9c2xk01h9i8j7k6l5m4n3"],
+  "unitsInside": 0,
+  "createdAt": "2026-12-23T09:15:00.000Z",
+  "updatedAt": "2026-12-23T09:15:00.000Z",
+  "dryRun": true
+}
+```
+
+The text begins `Dry run, nothing written. Sent without dryRun, the call would answer:` and then `North depot is saved; the units it covers are recomputed over their stored history.`
+
+### `delete_zone`
+
+Drops a zone and the visits recorded for it.
+
+| Parameter | Notes |
+| --- | --- |
+| `zoneId` | Required; from `list_zones`. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `zones.write`; Owner-minted key.
+- **Answer keys:** `id`, `name`, and a sentence saying the zone is gone, with its visits.
+- **Refusals:** `not_found` when the zone does not exist, hinting an earlier call may have dropped it.
+- **Writes and dry run:** `dryRun: true` answers the same `id` and `name` with `dryRun: true`.
+- **Idempotency:** no `idempotencyKey`; annotated idempotent, and a repeat answers `not_found`.
+- **Destructive:** yes. The zone and its visits go to Trash, restorable by an Owner within 30 days by default. Alerts whose zone trigger or filter named it are edited, and an alert left without one is switched off; restoring the zone does not put it back into those alerts. The units it covered are recomputed.
+
+### `save_zone_group`
+
+Creates a zone group when `groupId` is absent, or renames it and, when `zoneIds` is sent, replaces its zones whole. A change sends `name`, `zoneIds` or both.
+
+| Parameter | Notes |
+| --- | --- |
+| `groupId` | Optional; from `list_zone_groups`; omit to create. |
+| `name` | Optional; unique regardless of case, up to 80 characters; needed to create. |
+| `zoneIds` | Optional; the full zone list in place of the old one; a zone may be in many groups. |
+| `idempotencyKey` | Optional; up to 200 characters. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `zones.write`; Owner-minted key.
+- **Answer keys:** `id`, `name`, `zoneIds`, `createdAt`, and a sentence naming the zone count.
+- **Refusals:** `bad_request` for an empty, taken or over-80-character name, a change with neither `name` nor `zoneIds`, or an unknown zone id; `not_found` when `groupId` names no zone group.
+- **Writes and dry run:** `dryRun: true` answers the group it would save with `dryRun: true`.
+- **Idempotency:** `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`, and a refusal is not kept. Annotated non-idempotent: send a key when retrying a lost reply.
+- **Destructive:** no; membership is a label only, so saving a group recomputes nothing.
+
+### `delete_zone_group`
+
+Drops a zone group. Its zones stay, and so do their geometry and visits.
+
+| Parameter | Notes |
+| --- | --- |
+| `groupId` | Required; from `list_zone_groups`. |
+| `dryRun` | Optional; boolean. |
+
+- **Action:** `zones.write`; Owner-minted key.
+- **Answer keys:** `id`, `name`, and a sentence saying the group is gone and its zones stay.
+- **Refusals:** `not_found` when the zone group does not exist, hinting an earlier call may have dropped it.
+- **Writes and dry run:** `dryRun: true` answers the same `id` and `name` with `dryRun: true`.
+- **Idempotency:** no `idempotencyKey`; annotated idempotent, and a repeat answers `not_found`.
+- **Destructive:** yes for the group only; zones, their geometry and their visits remain. Alerts whose zone trigger or filter named the group are edited, and an alert left without one is switched off. The group goes to Trash, restorable by an Owner with its zone memberships within 30 days by default.
+
+Rehearse a destructive delete. Illustrative request and answer, not measured on a live install:
+
+```json
+{ "groupId": "m9c2xk01h9i8j7k6l5m4n3", "dryRun": true }
+```
+
+```json
+{ "id": "m9c2xk01h9i8j7k6l5m4n3", "name": "Depots", "dryRun": true }
+```
+
+The text reads `Dry run, nothing written. Sent without dryRun, the call would answer: Depots is gone; its zones stay.`
+
+## Refusals
+
+A refused MCP tool call is not an HTTP error: the response is 200 and the tool result carries `isError: true`, with `structuredContent` holding `error`, `code` and `hint`, plus a text copy. Branch on `code`; show `error` and `hint` when you cannot recover. Arguments that do not match the declared input are rejected before the handler runs, writing nothing.
+
+| Code | When it happens | What to do |
+| --- | --- | --- |
+| `no_key`, `unknown_key`, `expired` | No key, a key not known here, or an expired key | Send a current key in the Authorization header. |
+| `not_allowed` | The key is revoked, its owner's role lacks the action, or the key was minted without it | Use an Owner-minted key that includes the action. Retrying will not help. |
+| `bad_request` | A write breaks a rule — a taken name, an unknown id, a geometry fault, a group a zone keeps alone | Read `error` and `hint`, correct the call and resend it. |
+| `not_found` | A zone or group id names nothing | Take ids from the list tools, never a name. On a delete, the record may be gone already. |
+| `key_reused` | One `idempotencyKey` was sent with different arguments | Send a new key, or repeat the first call exactly. |
+| `internal` | The server failed unexpectedly | Nothing changed. Try once more; if it fails again, tell your administrator the time of the call. |
+
+## Next step
+
+- Read [MCP concepts](/agents-and-api/mcp-concepts/) for refusals, dates, units, `dryRun` and idempotency.
+- Read [Alerts](/mcp-reference/alerts/) for zone triggers and filters using zones and zone groups.
+- Look up member ids with [Vehicles and telemetry](/mcp-reference/vehicles-and-telemetry/).
+- Follow [Tune a noisy alert](/agent-workflows/tune-noisy-alert/) before changing zones an alert watches.
+- Review [Security and trust](/agents-and-api/security-and-trust/) before granting power over geometry or groups.
