@@ -1,0 +1,90 @@
+---
+title: Keep footage longer and lock a clip
+description: Change how long Routly keeps new cloud clips, and lock a clip so retention keeps it past that period.
+roles:
+  - Dispatcher
+  - Integrator
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import retentionSetting from '../../../assets/articles/keep-and-lock-footage/retention-setting.png';
+import lockMenu from '../../../assets/articles/keep-and-lock-footage/lock-menu.png';
+import lockedActivity from '../../../assets/articles/keep-and-lock-footage/locked-activity.png';
+import unlockMenu from '../../../assets/articles/keep-and-lock-footage/unlock-menu.png';
+
+Keep a clip past its removal date by locking it, or change how long Routly keeps new cloud clips.
+
+## What you need
+
+- An **Owner** role to change **Keep video for**. An **Owner** or **Operator** can lock and unlock a clip; a **Viewer** can watch clips but cannot lock them. See [Roles and access](/fleet-and-access/roles-and-access/).
+- The clip in **Video** before retention removes its files. A greyed-out clip has no actions and cannot be locked.
+- No reason or length is needed to lock a clip in the console. A lock applies in one press.
+
+## How long each kind is kept
+
+| Kind | Kept for |
+| --- | --- |
+| Live video | Not stored. A live recording becomes a cloud clip only when you stop it and choose **Save**. |
+| SD card footage | Kept on the camera's SD card, outside Routly. A window you pull becomes a cloud clip; Routly keeps no copy of the card listing. To pull a window, see [Watch live video and pull footage from the SD card](/footage/watch-live-video-and-pull-sd-card-footage/). |
+| Cloud clips | 90 days by default. **Keep video for** sets **A week**, **A month**, **Three months** or **A year** for clips added after the change; clips already in **Video** keep the removal date they received when they arrived. |
+| Locked clips | Kept past their removal date while the lock lasts. A lock lasts 3,650 days (about ten years) unless someone unlocks the clip first, and covers every camera file still on disk. When the lock ends, retention removes the clip on its next sweep if its removal date has passed. |
+| Share links | Separate from retention: a link lasts 7 days by default and no more than 30 days, set when the link is made, and does not lock the clip. See [Share a clip safely](/footage/share-a-clip-safely/). |
+| After a clip expires | Routly deletes its files. The item stays in **Video**, greyed out with no actions, and cannot be opened, downloaded or shared. A row for the clip in **Log** > **Video requests** reads **Removed**. A share link stops working and shows **The clip behind this link is gone.** Audit entries already recorded stay in **Log** > **Audit**. |
+
+Locking stops retention only. An **Owner** can still delete a locked clip with **Delete**. The clip moves to **Settings** > **Trash**, where an Owner can restore it for 30 days or choose **Delete forever** to remove it at once.
+
+## Steps
+
+### Change how long new clips are kept
+
+1. Select **Settings** and open **General**. Under **Time and retention**, find **Keep video for**.
+2. Select the period shown in **Keep video for**. The list offers **A week**, **A month**, **Three months** and **A year**.
+
+   <Screenshot src={retentionSetting} alt="The Time and retention section of Settings, with Keep video for set to A month and the list open showing A week, A month, Three months and A year." caption="Choose a period under Keep video for. The change is saved as soon as you select it." />
+
+3. Select the period you want. The list closes, the row shows your choice and **Saved.** appears. New clips use that period; clips already in **Video** keep their existing removal date.
+
+### Lock a clip
+
+1. Open **Video** and find the clip in **Gallery** or **List**. It must not be greyed out.
+2. Open **Story actions** (the three dots) on the clip's card or row. The menu includes **Lock**.
+
+   <Screenshot src={lockMenu} alt="The Video list with the Story actions menu open on a Live clip, showing Share, Rename, Lock and Delete." caption="Open Story actions on the clip and choose Lock. Another row in the list shows the padlock chip of a clip that is already locked." />
+
+3. Select **Lock**. No dialog opens and the menu closes; a padlock chip appears beside the clip's cameras. The lock covers every camera file of that clip still on disk. You can also open a clip and choose **More** > **Lock**.
+
+### Unlock a clip
+
+1. Find the clip with the padlock chip and open **Story actions**. The menu now offers **Unlock**.
+
+   <Screenshot src={unlockMenu} alt="The Video list with the Story actions menu open on the locked Truck 4 row, showing Share, Rename, Unlock and Delete beside the row's padlock chip." caption="On a locked clip, the same menu offers Unlock." />
+
+2. Select **Unlock**. The padlock chip disappears. If the clip's removal date is still ahead, **Activity** shows the **will be removed by retention** line again for each camera; if the date has passed, the next retention sweep removes the files. You can also open the clip and choose **More** > **Unlock**.
+
+## Check it worked
+
+- In **Settings** > **General**, **Keep video for** shows the period you chose after you reopen the page; **Saved.** appeared when you selected it.
+- In **Video**, the clip shows the padlock chip beside its camera chips. The tooltip names who locked it and says **retention keeps it**.
+- Open the clip and select **Activity**. It shows a line beginning **Locked by** with your name and **retention keeps it**; a note recorded with the lock follows after a dot. Before locking, each camera file has a **will be removed by retention · in Xd** line instead.
+
+  <Screenshot src={lockedActivity} alt="The Activity tab of a locked clip showing Cabin: 65s recorded, Became an event, and Locked by Alex Berg: retention keeps it with the note Claim 4412, insurer asked for the footage." caption="Activity confirms who locked the clip and that retention keeps it. A note recorded with the lock appears after a dot." />
+
+- After **Unlock**, the padlock chip is gone and the **will be removed by retention** lines return for a clip whose removal date is still ahead.
+- As an **Owner**, open **Log** > **Audit**. Locking adds a **Clip held** row and unlocking adds **Clip released**.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| A clip that is not greyed out has no **Story actions** menu. | Your role is **Viewer**. Only an Owner or Operator can lock or unlock clips. | Ask an Owner or Operator to lock the clip. |
+| **Story actions** has no **Lock** entry, only **Unlock**. | The clip is already locked. | Check the padlock chip or the **Locked by** line in **Activity**. Choose **Unlock** only if retention may remove the clip again. |
+| Selecting **Lock** opens **Couldn't do that** with **those files are already gone**. | The files were removed after the page loaded, by retention or by an Owner deleting the clip. A gone file cannot be held. | Reload **Video**. Pull the window from the SD card again if the card still has it; a new clip uses the current **Keep video for** period. |
+| A locked clip disappeared from **Video**. | An **Owner** chose **Delete**. A lock stops retention, not deletion; the clip moves to **Settings** > **Trash**. | An Owner can open **Settings** > **Trash** and choose **Restore** within 30 days. After 30 days, or after **Delete forever**, the file is gone. |
+| A clip disappeared after someone chose **Unlock**, or years after it was locked. | The hold was released. If the removal date had passed, the next retention sweep removes the files. A lock lasts 3,650 days. | Lock the clip again before the next sweep if it is still in **Video**. If the files have gone, pull the window from the SD card again. |
+| A clip you saved before changing **Keep video for** still expires on its old date. | Existing clips keep the removal date they received when they arrived; **Keep video for** applies to new clips. | Lock the clip to keep it past that date, or set the period before saving or pulling footage. |
+| **Keep video for** is disabled. | Your role is not **Owner**. Only an Owner can change fleet settings. | Ask an Owner to change the period. |
+| A clip is greyed out with no actions, or a row in **Log** > **Video requests** reads **Removed**. | Retention removed the files. | A removed clip cannot be locked or restored. Pull the window from the SD card again if the card still has it, or share another clip that is still on disk. |
+| A share link stops working before its own expiry. | The clip's files were removed by retention or deleted by an Owner. A link does not hold a clip. | Lock the clip before sharing it. Make a new link only for a clip that is still on disk; see [Share a clip safely](/footage/share-a-clip-safely/). |
+
+## Next step
+
+To give the kept clip to someone outside the console, continue with [Share a clip safely](/footage/share-a-clip-safely/).
