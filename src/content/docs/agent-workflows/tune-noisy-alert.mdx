@@ -1,0 +1,238 @@
+---
+title: Investigate and tune a noisy alert
+description: Inspect an alert's firings, rehearse a change and test its effect before saving the definition.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+
+When an alert fires so often that people stop reading it, do not delete it. Have an agent read the alert, inspect what it fired, rehearse a tighter definition, test it on one unit’s history and save it. Old firings stay on record, showing why it was noisy.
+
+All JSON here is illustrative, not measured; ids, units and timestamps are placeholders. Refusals come back with `isError: true` and `{ "error", "code", "hint" }` in `structuredContent`.
+
+## What you need
+
+- An Integrator or Dispatcher to shape the change, and an Owner-level key for writes. Reading alerts needs `alerts.read`; saving one needs `alerts.write`, which only the Owner role holds, so an Operator key can inspect an alert but its save is refused as `not_allowed`.
+- A noisy alert id, and one unit id that fires it often enough to compare before and after, both from the tool lists.
+- A person with console access for anything outside the fleet: outside email addresses and webhook URLs.
+
+## Steps
+
+### `list_alerts`
+
+Find the alert by id.
+
+```json
+{ "limit": 50 }
+```
+
+An illustrative row from the answer:
+
+```json
+{
+  "rows": [
+    {
+      "id": "idle_loading",
+      "name": "Idling at the depot",
+      "enabled": true,
+      "level": "medium",
+      "units": { "unitIds": [], "groupIds": ["grp_depot"] },
+      "trigger": { "kind": "idle" },
+      "filters": [],
+      "timing": { "forAtLeastS": 600, "ignoreUnderS": 60, "cooldownMin": 0, "capPerDay": null },
+      "edges": ["start"],
+      "actions": [
+        {
+          "kind": "push",
+          "to": { "userIds": [], "roles": ["operator"], "groupPeople": false }
+        }
+      ],
+      "activeFrom": null,
+      "activeTo": null,
+      "lastFiredAt": "2026-12-20T14:22:00.000Z"
+    }
+  ],
+  "total": 4
+}
+```
+
+The text says `Alerts kept: 4. One with no units and no groups covers every unit.` The level is `low`, `medium`, `high` or `critical`. A key that may not change alerts receives actions without outside addresses or URLs.
+
+### `alert_firings`
+
+Read what the alert fired, newest first. Omit `alertId` for every alert’s firings; `limit` and `cursor` page it.
+
+```json
+{ "alertId": "idle_loading", "limit": 1 }
+```
+
+An illustrative answer:
+
+```json
+{
+  "rows": [
+    {
+      "id": "fir_8k2m",
+      "alertId": "idle_loading",
+      "alertName": "Idling at the depot",
+      "unitId": "unit_7f3a",
+      "unitName": "Van 1",
+      "at": "2026-12-20T14:22:00.000Z",
+      "edge": "start",
+      "status": "fired",
+      "trigger": { "kind": "idle" },
+      "actions": [
+        {
+          "index": 0,
+          "kind": "push",
+          "status": "waiting",
+          "tries": 0,
+          "result": null,
+          "error": null,
+          "updatedAt": "2026-12-20T14:22:00.000Z"
+        }
+      ]
+    }
+  ],
+  "total": 34,
+  "nextCursor": "1"
+}
+```
+
+The text reads `Firings: 34, newest first; only a fired one runs its actions.` A firing is `fired` when it runs its actions, `late` when only a clip or still is pulled for a row that reached the install late, and `cooled` or `capped` when it records what would have fired and runs nothing. Each action reports `status` (`waiting`, `done`, `failed`, `skipped` or `cancelled`), `tries`, `result` and `error`. An unknown id is `not_found`.
+
+No tool acknowledges, resolves or closes a firing. A person handles individual firings in the console’s **Alert log**.
+
+### `save_alert` with `dryRun`
+
+`save_alert` replaces an alert whole: send its `alertId` and every field of the new body. With `"dryRun": true` the server runs the save in a transaction and rolls it back, so the answer is what the real call would give and nothing is kept.
+
+```json
+{
+  "alertId": "idle_loading",
+  "name": "Idling at the depot",
+  "enabled": true,
+  "level": "medium",
+  "units": { "unitIds": [], "groupIds": ["grp_depot"] },
+  "trigger": { "kind": "idle" },
+  "filters": [],
+  "timing": { "forAtLeastS": 900, "ignoreUnderS": 120, "cooldownMin": 30, "capPerDay": 4 },
+  "edges": ["start"],
+  "actions": [
+    {
+      "kind": "push",
+      "to": { "userIds": [], "roles": ["operator"], "groupPeople": false }
+    },
+    { "kind": "task", "assignee": null, "note": "Check whether {unit} is queued at the depot." }
+  ],
+  "dryRun": true
+}
+```
+
+The text begins `Dry run, nothing written. Sent without dryRun, the call would answer:` followed by the normal save sentence, and `structuredContent` carries `"dryRun": true`. In `timing`, `forAtLeastS` is the seconds a state holds before a start (idling longer than ten minutes is `idle` with 600), `ignoreUnderS` seconds of a break that keep one episode, `cooldownMin` minutes before another start or end for a unit, and `capPerDay` episodes per unit per day or `null` for none. An event has only a start, and event and camera triggers take no holding timing.
+
+Speed trigger bounds `above` and `below` are in the key owner’s speed unit over MCP (km/h over HTTP); sensor thresholds stay in the sensor’s own unit, never the reader’s. A speed or sensor filter goes only with an event or camera trigger, and a schedule reads the install’s zone.
+
+Two refusals belong to the key, not the alert:
+
+- An alert with a `video` or `image` action pulls footage, so the key must hold `sd.request`; otherwise the save is refused as `not_allowed`: “this key may not set up an alert that pulls footage”. Mint a key with `sd.request` or leave those actions out.
+- A key may not send outside the fleet. An outside email in `addresses`, or a webhook `url`, the alert does not already hold is refused as `not_allowed`: “a key may not send to …”. A person sets outside addresses and https webhook URLs in the console; a key may keep ones the alert holds, or reach fleet people through `to`.
+
+A body that breaks the alert rules answers `bad_request` with the reason and a hint listing what an alert is. An unknown `alertId` is `not_found`.
+
+### `test_alert`
+
+Test the draft or the saved alert on one unit’s history: `alert` (a body as `save_alert` takes it) or `alertId`, not both, plus the unit and the days back.
+
+```json
+{
+  "alert": {
+    "name": "Idling at the depot",
+    "enabled": true,
+    "level": "medium",
+    "units": { "unitIds": [], "groupIds": ["grp_depot"] },
+    "trigger": { "kind": "idle" },
+    "timing": { "forAtLeastS": 900, "ignoreUnderS": 120, "cooldownMin": 30, "capPerDay": 4 },
+    "edges": ["start"],
+    "actions": [{ "kind": "push", "to": { "userIds": [], "roles": ["operator"], "groupPeople": false } }]
+  },
+  "unitId": "unit_7f3a",
+  "days": 7
+}
+```
+
+An illustrative answer:
+
+```json
+{
+  "from": "2026-12-14T09:00:00.000Z",
+  "to": "2026-12-21T09:00:00.000Z",
+  "firings": [
+    { "at": "2026-12-15T11:20:00.000Z", "edge": "start", "status": "fired", "trigger": { "kind": "idle" } }
+  ],
+  "total": 1,
+  "more": false
+}
+```
+
+The text says `1 firings in 7 days`. Firings are oldest first, each `fired`, `cooled` or `capped`, and cut at 500 listed firings; `total` counts every firing the window held and `more` says the list was cut. A test runs no actions — it substitutes a task that reaches nobody — so it needs no webhook secret or footage permission and writes no firing, action or audit row.
+
+`days` is 1 to 31, ending now, and never reaches back further than the install keeps. Camera-trigger alerts cannot be tested: `a camera keeps no history of its health, so a camera alert cannot be tested`. An unknown unit answers `not_found` with `no such unit`.
+
+Run `{"alertId": "idle_loading", "unitId": "unit_7f3a", "days": 7}` before and after to compare the saved alert with your draft. The test estimates from past messages; it does not promise future firings.
+
+### `save_alert` for real
+
+When rehearsal and test satisfy you, send the same whole definition with the `alertId` and without `dryRun`.
+
+```json
+{
+  "alertId": "idle_loading",
+  "name": "Idling at the depot",
+  "enabled": true,
+  "level": "medium",
+  "units": { "unitIds": [], "groupIds": ["grp_depot"] },
+  "trigger": { "kind": "idle" },
+  "filters": [],
+  "timing": { "forAtLeastS": 900, "ignoreUnderS": 120, "cooldownMin": 30, "capPerDay": 4 },
+  "edges": ["start"],
+  "actions": [
+    {
+      "kind": "push",
+      "to": { "userIds": [], "roles": ["operator"], "groupPeople": false }
+    },
+    { "kind": "task", "assignee": null, "note": "Check whether {unit} is queued at the depot." }
+  ]
+}
+```
+
+The text is `Idling at the depot is saved; it acts on what arrives from now on.`, and the data is the saved alert with its `id`, timing and who saved it. It never acts on what came before, and old firings remain. To undo, save the earlier definition again or remove it with `delete_alert`; its firings stay and actions it still owes are cancelled.
+
+## Check it worked
+
+- `list_alerts` shows the new timing, level and actions.
+- `test_alert` for the same unit and days reports fewer firings than before.
+- `alert_firings` still lists old firings; new ones arrive with the tighter definition.
+- A person confirms any outside address or webhook URL is still set in the console.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `not_allowed`: “this key may not set up an alert that pulls footage” | A `video` or `image` action is present and the key lacks `sd.request`. | Mint a key with `sd.request`, or leave those actions out. |
+| `not_allowed`: “a key may not send to …” | An outside address or webhook URL is not already on that alert. | Ask a person to set it in the console, or use `to`. |
+| `not_allowed` on an Operator key | `alerts.write` is Owner-level. | Use an Owner-level key that includes `alerts.write`. |
+| `bad_request` on timing, filters or edges | The combination does not hold: an event has only a start, event and camera take no holding timing, and a connection takes no timing or filters. | Fix the trigger, filters or timing, then rehearse with `dryRun`. |
+| `days: 1 to 31` | The test window is outside the range. | Send 1 to 31 days. |
+| Camera alert cannot be tested | Camera health has no stored history. | Choose an event or state trigger, or use the alert log. |
+| `no alert with id …` or `no such unit` | The id is not from `list_alerts` or `list_units`. | Pass the exact id from the list. |
+| A firing shows `cooled` or `capped` | Cooldown or the daily cap suppressed it. | That is the tuning working; loosen `cooldownMin` or raise `capPerDay` if too quiet. |
+| Test shows no firings | The draft is tighter than the history, or the wrong unit was chosen. | Pick a unit that fired often, or widen `days` within 31. |
+
+## Related
+
+- [Alerts tool reference](/mcp-reference/alerts/)
+- [Events and media reference](/mcp-reference/events-and-media/)
+- [Connect agents](/agents-and-api/connect-agents/)
+- [People, settings and schema reference](/mcp-reference/people-settings-and-schema/)

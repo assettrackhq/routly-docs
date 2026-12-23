@@ -1,0 +1,156 @@
+---
+title: Review idling and utilisation
+description: Rank units by idling over a seven-day window and inspect the result against the Utilisation report.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Everyone
+---
+
+Ask an agent which units stood still with the engine on, then check the worst one before raising it with a driver or depot. The idling tool ranks units worst first, a unit lookup shows what the install recorded for that unit, and the saved Utilisation report sets the same idling beside trips, distance and driving time.
+
+All JSON here is illustrative, not measured. Dates and ids are placeholders; use the unit ids that `list_units` answers.
+
+## What you need
+
+- Any reader. `get_idling` and `get_unit` carry no action of their own; running the Utilisation report needs a key allowed `report.run`, which Viewers, Operators and Owners can hold.
+- A window to compare. Give both `from` and `to` as real calendar days in the install’s time zone, `YYYY-MM-DD`, inclusive.
+- Unit ids from `list_units` for anything you want to inspect.
+
+## Steps
+
+### `get_idling`
+
+Pass an explicit seven-day window, so every review covers the same stretch. Seven days ending today is a `to` of today and a `from` six days earlier.
+
+```json
+{
+  "from": "2026-12-14",
+  "to": "2026-12-20"
+}
+```
+
+If you leave the dates out, `to` defaults to today in the install’s zone and `from` to the first day the install keeps: the whole retention window, usually far more than seven days. Omit them only when you want everything stored. A window cannot reach back past the days the install keeps.
+
+`unit` narrows the ranking to one unit id, `fields` keeps only the named keys, and `limit` and `cursor` page the rows: 50 by default, up to 500. The text counts the units that idled in the window, and the rows are sorted by `idleMin`, highest first.
+
+An illustrative answer:
+
+```json
+{
+  "rows": [
+    { "unit": "Van 1", "idleMin": 96, "spans": 7, "longestMin": 31 },
+    { "unit": "Van 2", "idleMin": 43, "spans": 4, "longestMin": 18 }
+  ],
+  "total": 2,
+  "columns": [
+    { "key": "unit", "label": "Unit" },
+    { "key": "idleMin", "label": "Idling", "align": "right", "shape": "min" },
+    { "key": "spans", "label": "Spans", "align": "right", "shape": "int" },
+    { "key": "longestMin", "label": "Longest", "align": "right", "shape": "min" }
+  ]
+}
+```
+
+The measures are `idleMin` (total minutes of idle spans in the window), `spans` (how many separate spans) and `longestMin` (the longest single span, in minutes). Rows come from the idle spans the install builds from each unit’s messages, cut by that unit’s trip detection settings; a unit with no idle span has no row. There is no fuel field: minutes of idling do not measure fuel burned, so never turn them into litres, cost or a fuel saving.
+
+### `get_unit`
+
+Take the unit with the largest `idleMin` and read its profile and trip settings before drawing conclusions.
+
+```json
+{ "unitId": "unit_7f3a" }
+```
+
+An illustrative answer, trimmed:
+
+```json
+{
+  "unit": {
+    "id": "unit_7f3a",
+    "name": "Van 1",
+    "plate": "AB12 CDE",
+    "ident": "1234567890",
+    "status": "idle",
+    "position": {
+      "latitude": 51.5,
+      "longitude": -0.12,
+      "speed": 0,
+      "direction": 90,
+      "satellites": 9
+    },
+    "trip": { "settings": { "moving": 8 } }
+  },
+  "dataByDay": [
+    { "day": "2026-12-19", "bytes": 1240000 },
+    { "day": "2026-12-20", "bytes": 980000 }
+  ]
+}
+```
+
+`unit.trip` holds the trip detection settings that decide when standing still becomes an idle span and when it closes, so a unit that looks idle-heavy may simply count idling differently from its neighbours. `dataByDay` is the camera SIM’s bytes per day over the last 30 days, oldest first, not idling data. An unknown id answers `not_found` with `no unit with id …`; ids come from `list_units`, never from a name or a plate.
+
+### `run_report` with `reportId: "utilization"`
+
+Run the saved Utilisation report over the same window and, for one unit, the same unit.
+
+```json
+{
+  "reportId": "utilization",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "unitIds": ["unit_7f3a"]
+}
+```
+
+Utilisation reads the same `trips` source as `get_idling`, adding days used, trips, distance, driving minutes, first and last move and a derived idle share. It is saved with `dense` on, so units in scope with no rows still appear with zeros. Its `idleMin` uses the same `idle` rows, so the same window and scope should agree; if they differ, check the dates and the scope.
+
+An illustrative answer, trimmed:
+
+```json
+{
+  "rows": [
+    {
+      "unit": "Van 1",
+      "days": 5,
+      "trips": 9,
+      "distanceKm": 214.8,
+      "drivingMin": 356,
+      "idleMin": 96,
+      "firstMove": "2026-12-14T07:12:00.000Z",
+      "lastMove": "2026-12-18T17:44:00.000Z"
+    }
+  ],
+  "total": 1,
+  "ranAt": "2026-12-21T08:15:00.000Z",
+  "credits": []
+}
+```
+
+The ranking says who idled longest; the report says what that idling sat beside. The console shows it under **Reports** as **Utilisation**.
+
+## Check it worked
+
+- The first row of `get_idling` has the largest `idleMin`, and `total` matches the number of units that idled.
+- `get_unit` names the unit you expect and its `unit.trip` settings match what the crew uses.
+- The `idleMin` in `get_idling` and in the Utilisation row for the same unit and window agree.
+- **Reports** > **Utilisation** with the same dates and units shows the same ranking.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `get_idling` returns no rows | No idle span was recorded, or `unit` names the wrong unit. | Widen the dates inside retention, or check `list_units`. |
+| The ranking looks too wide | Dates were omitted, so the window became the whole retention period. | Send both `from` and `to`, six days apart for a seven-day view. |
+| `not_found` with `no unit with id …` | The id does not come from `list_units`. | Send a unit id, not a plate, name or ident. |
+| The two tools’ idling totals differ | Different windows or scopes. | Use identical dates and scope in both calls. |
+| Dates are refused before the call runs | A date is not a real day in the install’s zone, or `from` is after `to`. | Send real days as `YYYY-MM-DD` with `from` on or before `to`. |
+| Refused with a history message | `from` is earlier than the days the install keeps. | Choose a later `from`, inside retention. |
+| Someone asks for fuel saved | The tools carry no fuel measurement. | Report idle minutes and spans only; do not estimate fuel. |
+
+## Related
+
+- [`get_idling`, `get_unit` and fleet tools](/mcp-reference/fleet-status-and-commands/)
+- [Vehicles and telemetry reference](/mcp-reference/vehicles-and-telemetry/)
+- [Reports and dashboards reference](/mcp-reference/reports-and-dashboards/)
+- [Report specifications for agents](/reports-and-dashboards/report-specifications/)

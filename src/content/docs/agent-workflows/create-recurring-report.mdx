@@ -1,0 +1,165 @@
+---
+title: Turn a fleet question into a recurring report
+description: Use a saved report or a checked specification over a chosen window, inspect its rows and save a reusable template.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Integrator
+---
+
+Ask an agent a question you will ask again next week, such as “How far did each unit in the north group drive last week, and how long did each stand still?”, and have it leave a reusable template behind. The agent checks which saved reports already exist, confirms the fields it may name, runs the report over a window you choose, inspects the rows with you, and only then saves the specification under a name.
+
+All JSON in this article is illustrative, not measured. Ids such as `grp_north` and the dates are placeholders; replace them with values from your install. Tool answers carry a text sentence in `content` and the data described here in `structuredContent`.
+
+## What you need
+
+- A Dispatcher or Integrator role. Everyone can read the result, but running and saving depend on the key.
+- A key allowed `report.run` to run a report and `report.save` to keep one. `list_saved_reports` and `describe_schema` need no action of their own. A Viewer may run a report but cannot save one; an Owner or Operator can do both.
+- Two real calendar days, `from` and `to`, written `YYYY-MM-DD` and read in the install’s time zone. Both ends are included.
+- A window inside the history the install keeps. A report can only look back as far as stored trips and records reach.
+
+## Steps
+
+### `list_saved_reports`
+
+Start by asking what the install already keeps. The call takes no required arguments; `fields`, `cursor` and `limit` narrow or page the list, with 50 rows a page by default.
+
+```json
+{}
+```
+
+An illustrative answer:
+
+```json
+{
+  "rows": [
+    { "id": "trips", "name": "Trips", "lastRunAt": null },
+    { "id": "utilization", "name": "Utilisation", "lastRunAt": null },
+    { "id": "camera_health", "name": "Camera health", "lastRunAt": null }
+  ],
+  "total": 3
+}
+```
+
+Each row also carries its template in `spec`, who saved it and when. Two starter templates are worth knowing: `trips` and `utilization`. The second is named **Utilisation** in the console, but its id is spelled `utilization`; pass the id, never the display name. `camera_health` covers cameras.
+
+### `describe_schema`
+
+Before writing a specification of your own, ask what a report may name:
+
+```json
+{ "of": "report" }
+```
+
+The answer lists every source and its fields as `key (Label, kind)`: a dimension groups, a measure aggregates and an attribute only shows. Filter values on fields whose name ends `Km` or `Kmh` are in your distance or speed unit, and report columns carry the unit in the header. Use `of: "unit"` or `of: "event"` for those shapes, or omit `of` to receive all of them.
+
+### `run_report`
+
+Run the saved Utilisation report over a chosen window and, optionally, a scope. Use either `reportId` or `spec`, not both.
+
+```json
+{
+  "reportId": "utilization",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "groupIds": ["grp_north"]
+}
+```
+
+`groupIds` comes from `list_unit_groups` and is read as its members at run time; `unitIds` is joined with it. When both are left out, every unit is included. Utilisation reads the `trips` source, one row per unit: days used, trips, distance, driving minutes, idling minutes, first and last move, and a derived idle share. It is saved with `dense` and `totals` on. Dense fills missing buckets: units in scope with no qualifying rows appear with zeros, and a grouping by day, week or month gains its empty periods. Totals adds up the columns that can be added, rather than adding a row to `rows`.
+
+An illustrative answer, with labels abbreviated:
+
+```json
+{
+  "columns": [
+    { "key": "unit", "label": "Unit" },
+    { "key": "days", "label": "Days used", "align": "right", "shape": "int" },
+    { "key": "trips", "label": "Trips", "align": "right", "shape": "int" },
+    { "key": "distanceKm", "label": "Distance", "align": "right", "shape": "km" },
+    { "key": "idleMin", "label": "Idling", "align": "right", "shape": "min" }
+  ],
+  "rows": [
+    { "unit": "Van 1", "days": 5, "trips": 9, "distanceKm": 214.8, "idleMin": 52 },
+    { "unit": "Van 2", "days": 6, "trips": 10, "distanceKm": 297.8, "idleMin": 92 }
+  ],
+  "totals": { "unit": "Total", "days": 11, "trips": 19, "distanceKm": 512.6, "idleMin": 144 },
+  "total": 2,
+  "ranAt": "2026-12-21T08:15:00.000Z",
+  "credits": []
+}
+```
+
+`total` counts the rows before any `limit` in the template cut them. For your own specification, send `spec` in place of `reportId`, over the same `from` and `to`. `run_report` records an audit entry, and is marked as a write for that reason, so you may also send `"dryRun": true` to run it inside a rolled-back transaction and record nothing.
+
+When a specification or window is refused, the call answers `bad_request`: `error` carries the engine’s sentence, such as `no such report: x`, `a reportId, or a spec with a source` or `no such column: x`, and `hint` is the general one: “Send a `reportId` from `list_saved_reports`, or a `spec`, with `from` and `to`. `describe_schema` lists every source and field.” Do not count on the refusal naming a field path. Check the spec against `describe_schema`, change one thing at a time and run it again.
+
+### `save_report`
+
+Once the rows answer the question, keep the template. A template has no window and no units: leave out `from` and `to`, because the window arrives with every run, and any dates stored in a spec are dropped on save. A `unitId` condition written inside `filter` stays. The saved keys are `source`, `filter`, `groupBy`, `metrics`, `columns`, `sort`, `limit`, `dense`, and `totals` when true.
+
+```json
+{
+  "name": "Weekly distance by unit",
+  "spec": {
+    "source": "trips",
+    "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [
+      { "field": "distanceKm", "agg": "sum", "as": "distanceKm" },
+      { "field": "durationMin", "agg": "sum", "as": "drivingMin" }
+    ],
+    "columns": ["unit", "distanceKm", "drivingMin"],
+    "sort": [{ "by": "distanceKm", "dir": "desc" }],
+    "totals": true
+  }
+}
+```
+
+An illustrative answer:
+
+```json
+{
+  "id": "new-template-id",
+  "name": "Weekly distance by unit",
+  "spec": {
+    "source": "trips",
+    "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [
+      { "field": "distanceKm", "agg": "sum", "as": "distanceKm" },
+      { "field": "durationMin", "agg": "sum", "as": "drivingMin" }
+    ],
+    "columns": ["unit", "distanceKm", "drivingMin"],
+    "sort": [{ "by": "distanceKm", "dir": "desc" }],
+    "totals": true
+  }
+}
+```
+
+The text says `Saved as “Weekly distance by unit”.` An empty name is refused as `a name` and one over 80 characters as `a name is at most 80 characters`; the specification must run when checked over a probe day. Saving twice makes two templates, so send an `idempotencyKey` (for example `"weekly-distance-2026-12-21"`) to make a retry return the first answer instead of a duplicate. Run it again with `{"reportId": "new-template-id", "from": "2026-12-14", "to": "2026-12-20"}`, or with the same `spec` inline. To rename a saved template or replace its question later, `update_saved_report` takes its `reportId` with a `name`, a `spec`, or both.
+
+## Check it worked
+
+- `list_saved_reports` now shows the new template under its name, with the same `spec` you sent and no window in it.
+- `run_report` with the new `reportId` over the same window returns the rows you approved, with the same columns and totals.
+- The **Reports** screen lists it beside Trips and Utilisation, ready to reuse next week.
+- If you sent an `idempotencyKey`, a repeat of the same save answers with the same id.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `no such report: …` | The `reportId` is not one `list_saved_reports` answered, often the console name `Utilisation` instead of `utilization`. | List the templates and pass the exact `id`. |
+| `a reportId, or a spec with a source` | Neither a saved id nor a specification with a source was sent. | Send exactly one of `reportId` or `spec`, with `from` and `to`. |
+| Both `reportId` and `spec` are refused | A run takes one question, not two. | Keep one and send the call again. |
+| `no such column: …`, or a source or aggregate refusal | A field, source or aggregation is not offered for that source. | Ask `describe_schema` with `of: "report"` and correct one field at a time. |
+| A totals or dense refusal | Totals needs measurements that add up; dense only pads groupings by a time bucket or a unit. | Add an aggregating metric, or drop the option that does not fit the grouping. |
+| History does not reach back to the window | `from` is earlier than the days the install keeps. | Choose a later `from`, inside retention. |
+| A save is refused on the name or spec | The name is empty (`a name`), over 80 characters (`a name is at most 80 characters`), or the specification does not run. | Give a short name and check the spec with `describe_schema`. |
+
+## Related
+
+- [Report specifications for agents](/reports-and-dashboards/report-specifications/)
+- [`run_report`, `save_report` and the saved report tools](/mcp-reference/reports-and-dashboards/)
+- [Connect agents](/agents-and-api/connect-agents/)
