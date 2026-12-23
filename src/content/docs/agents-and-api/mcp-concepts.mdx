@@ -8,15 +8,15 @@ roles:
 ---
 import { Aside } from '@astrojs/starlight/components';
 
-Routly's MCP endpoint gives an agent the same fleet data the console shows. This page covers call and answer shapes, paging, dates and units, and safe rehearsal or repetition of writes.
+Routly's MCP endpoint gives an agent the same fleet data the console shows. This page covers call and answer shapes, paging, dates, units, and rehearsing or repeating writes.
 
 ## The endpoint and discovery
 
-Routly serves MCP over Streamable HTTP at `https://fleet.example.com/v1/mcp`; replace the host with your install. Each request is stateless: the server builds a transport and an MCP server, answers and closes both, so no session outlives a call. Send an API key in the `Authorization: Bearer fsk_…` header.
+Routly serves MCP over Streamable HTTP at `https://fleet.example.com/v1/mcp`; replace the host with your install. Each request is stateless: the server builds a transport and MCP server, answers and closes both, so no session outlives a call. Send an API key in the `Authorization: Bearer fsk_…` header.
 
-`GET /v1/mcp` from a signed-in console session answers the setup card as JSON: endpoint, client snippet and served tools. A request with no session or key gets `401` pointing at Bearer authorization; one with a key speaks the protocol.
+`GET /v1/mcp` from a signed-in console session answers the setup card as JSON: endpoint, client snippet and served tools. A request with no session or key gets `401` asking for Bearer authorization; with a key it speaks the protocol.
 
-`initialize` and `tools/list` answer without a key, so a client can discover the server before anyone supplies credentials. Every `tools/call` and `resources/read` needs a key, checked before the tool runs. The endpoint serves 52 tools: 27 reads and 25 writes, each carrying annotations such as `readOnlyHint` and `destructiveHint`; the tool reference lists every one.
+`initialize` and `tools/list` answer without a key, so a client can discover the server before credentials exist. Every `tools/call` and `resources/read` needs a key, checked before the tool runs. The endpoint serves 52 tools: 27 reads and 25 writes, each carrying annotations such as `readOnlyHint` and `destructiveHint`; the tool reference lists every one.
 
 Illustrative answer, not measured on a live install. This partial `tools/list` answer shows two of the 52 tools:
 
@@ -43,14 +43,14 @@ Illustrative answer, not measured on a live install. This partial `tools/list` a
 | --- | --- |
 | `no_key` | The call arrived with no API key. |
 | `unknown_key` | The key presented is not known on this install. |
-| `not_allowed` | The key is revoked, its owner's role lacks the action, or the key's own list does not include it. |
+| `not_allowed` | The key is revoked, its owner's role lacks the action, or the key's own actions omit it. |
 | `expired` | The key's expiry date has passed. |
 
 ## How an answer is shaped
 
 A successful `tools/call` result has two parts. `content` holds one text part: a sentence a model can read. `structuredContent` holds the same facts as an object for a program to parse. Read structured data for a value, the sentence when explaining the result.
 
-A refusal the tool returns is still a successful JSON-RPC answer. The result has `isError: true`, and both the text part and `structuredContent` carry `error`, `code` and `hint`. Read the hint and change the call instead of retrying it unchanged. A call whose arguments do not match the tool's published input schema is also marked `isError: true`, naming the field and what it expects, such as a day not on the calendar or a cursor no page handed out.
+A refusal the tool returns is still a successful JSON-RPC answer. The result has `isError: true`, and both the text part and `structuredContent` carry `error`, `code` and `hint`. Read the hint and change the call instead of retrying it unchanged. A call whose arguments do not match the tool's published input schema is also marked `isError: true`, naming the field and what it expects, such as a day not on the calendar or a cursor no page issued.
 
 Illustrative answer, not measured on a live install. The `structuredContent` of a refusal from `get_event`:
 
@@ -105,7 +105,7 @@ A cursor marks a position in a list that can move while you walk it. On a live e
 
 ## Narrow answers with fields
 
-Listing tools accept `fields`, an array of field names to keep on each row. Nested fields use a dot path, so `["event.id", "event.severity", "vehicleName"]` keeps those three fields from an event card. A row keeps only the named fields it has: missing names are skipped, and a row with none of them is returned whole rather than as an empty object. After narrowing, the `units` object names only the units of quantities still present.
+Listing tools accept `fields`, an array of field names to keep on each row. Nested fields use a dot path, so `["event.id", "event.severity", "vehicleName"]` keeps those three fields from an event card. A row keeps only the named fields it has: missing names are skipped, and a row with none of them is returned whole rather than as an empty object. After narrowing, `units` names only the units still present. `list_dashboards` is the exception: it takes no `fields`, only `dashboardId` with `cursor` and `limit`; with a `dashboardId` it answers that screen as one whole object (`id`, `name`, `cards`, `version`, `updatedAt` and `definition`), not a rows page.
 
 `describe_schema` answers the field shapes for `unit`, `event` and `report`. For `report` it lists each source and its fields as `key (Label, kind)`: a dimension groups, a measure aggregates and an attribute only shows.
 
@@ -215,7 +215,7 @@ Read the screen again, merge your change into it and send the new version. `dele
 
 A read with a key leaves an audit entry naming the key and what was asked, recording a refusal with its code. A write leaves its own entry in the same transaction as the change, so a write whose audit entry fails is rolled back and the caller gets an `internal` refusal. A dry run is recorded like a read, with `dryRun: true`. Arguments recorded for a read or dry run are scrubbed of keys before they are stored. Values in audit entries, such as a trip's speed or distance, come back in the key owner's units.
 
-The console's **API requests** screen records each `tools/call` and `resources/read` with its name, result (`ok`, `refused` or `error`) and refusal code, plus the key, owner, duration, address, country and shortened client user agent. To read entries yourself, call `list_audit`; for what is kept and for how long, see [Security and trust](/agents-and-api/security-and-trust/).
+The console's **API requests** screen records each `tools/call` and `resources/read` with its name, result (`ok`, `refused` or `error`) and refusal code, plus the key, owner, duration, address, country and shortened client user agent. To read entries, call `list_audit`; for what is kept and for how long, see [Security and trust](/agents-and-api/security-and-trust/).
 
 ## Resources
 

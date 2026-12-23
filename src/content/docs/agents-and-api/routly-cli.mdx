@@ -8,12 +8,12 @@ roles:
 ---
 import { Aside } from '@astrojs/starlight/components';
 
-The Routly CLI calls an install's MCP tools from a terminal, cron job or agent script, using the same `/v1/mcp` endpoint, keys, roles, audit log and request log as any client. Its local commands act on the server's own database instead.
+The Routly CLI calls an install's MCP tools from a terminal, cron job or agent script, using the same `/v1/mcp` endpoint, keys, roles and logs as any client. Its local commands act on the server's own database.
 
 ## What you need
 
-- A Routly server checkout or self-hosted install. The CLI is part of the Routly server and is not published on its own. In a source checkout, run `pnpm routly …` in the server package, or `pnpm --filter @routly/server routly …` from the repository root; on Docker, run `docker compose exec server pnpm routly …`. The examples write `routly` for that command.
-- The install's address in `ROUTLY_URL`, or the install the machine last logged in to; otherwise commands use `http://localhost:5181`, right only on a local development box.
+- A Routly server checkout or self-hosted install. The CLI ships with the Routly server, not on its own. In a source checkout, run `pnpm routly …` in the server package, or `pnpm --filter @routly/server routly …` from the repository root; on Docker, run `docker compose exec server pnpm routly …`. The examples write `routly` for that command.
+- The install's address in `ROUTLY_URL`, or the one it last logged in to; otherwise commands use `http://localhost:5181`, only right on a local box.
 - A person who can sign in to the console to approve a login, or an API key from the console in `ROUTLY_KEY`.
 - A key whose owner has the role your work needs; `routly tools` shows which tools write and which delete.
 
@@ -22,14 +22,16 @@ The Routly CLI calls an install's MCP tools from a terminal, cron job or agent s
 ### Log in from the terminal
 
 1. Run `routly login --url https://fleet.example.com`. It prints a page address holding a short code, such as `https://fleet.example.com/device?code=ABCD-EFGH`, and waits.
-2. Open the address and sign in if asked. The **Connect a terminal** page asks for the code; enter it and select **Continue**.
-3. On **Connect this terminal?**, check the asking client, its network address and times, and that the code matches your terminal. Rename the key if you like, then select **Approve** or **Refuse**.
+2. Open the address and sign in if asked. It already carries the code, so it opens **Connect this terminal?** directly.
+3. Check the asking client, its network address and times, and that the code matches your terminal. Rename the key if you like, then select **Approve** or **Refuse**.
 
-The key made is the approver's own and acts with their role. The terminal asks again every five seconds and picks up the key within a few seconds. A code lasts ten minutes; unapproved, `routly login` exits 1 with `expired`. The key is kept for that install in `$XDG_CONFIG_HOME/routly/credentials.json` (usually `~/.config/routly/credentials.json`), readable only by its owner.
+The **Connect a terminal** page with a code field and **Continue** appears only when opened without a code in the address (such as `/device`); entering that code leads to the same **Connect this terminal?** step.
+
+The key made is the approver's own and acts with their role. The terminal asks again every five seconds and picks up the key within a few seconds. A code lasts ten minutes. `routly login` exits 1 with `expired` when it runs out, or `denied` when refused in the console. The key is kept for that install in `$XDG_CONFIG_HOME/routly/credentials.json` (usually `~/.config/routly/credentials.json`), readable only by its owner.
 
 `ROUTLY_KEY` wins over a stored key, so a one-off run under another key needs no login. `routly logout --url https://fleet.example.com` forgets the stored key on that machine only; revoke the key under **API keys** in the console to stop it working.
 
-Illustrative answer, not measured on a live install. `routly login --json` answers this once approved, shortened:
+Illustrative answer, not measured on a live install. `routly login --json`, shortened:
 
 ```json
 {
@@ -45,9 +47,9 @@ When stdout is not a terminal or `--json` is given, the waiting line goes to std
 
 ### List tools and read a schema
 
-`routly tools` prints one line per served tool: name, kind (`read`, `write` or `destructive`) and title. With `--json`, it answers an array with `name`, `title`, `writes`, `destructive` and `description` for each.
+`routly tools` prints one line per served tool: name, kind (`read`, `write` or `destructive`) and title. With `--json`, it answers an array with `name`, `title`, `writes`, `destructive` and `description` each.
 
-`routly schema <tool>` answers that tool's published JSON Schema: every field, its type, what is required and what it means. The schema comes from the install, so it describes the tools that install serves.
+`routly schema <tool>` answers that tool's published JSON Schema: every field, its type, what is required and what it means. The schema comes from the install it describes.
 
 Illustrative answer, not measured on a live install. `routly schema list_units --json`, shortened:
 
@@ -74,7 +76,7 @@ routly call list_units --limit 5 --json
 routly call get_settings --json | jq .timezone
 ```
 
-Data goes to stdout and nothing else does, so `jq` sees only the answer. At a terminal the JSON is pretty-printed and the tool's sentence goes to stderr; in a pipe, cron, agent harness or with `--json`, the answer is one compact JSON line on stdout.
+Data goes to stdout and nothing else does, so `jq` sees only the answer. At a terminal the JSON is pretty-printed and the tool's sentence goes to stderr; in a pipe or with `--json`, the answer is one compact JSON line on stdout.
 
 Arguments are flags in the tool's field names: `--name value`, or `--name` alone for a true boolean. A text field takes the word as written; any other field is read as JSON, so `--limit 5` and `--on false` work as written. A value starting with `--` cannot follow a flag; for long or nested arguments use `--input '{…}'`, or `--input -` to read the object from stdin. Field flags override the ones in `--input`.
 
@@ -82,7 +84,7 @@ Arguments are flags in the tool's field names: `--name value`, or `--name` alone
 routly call import_units --input - --dry-run < units.json
 ```
 
-An unknown flag, a missing required field or a non-JSON value for a non-text field is refused before anything is sent, with exit 2 and code `usage`. Ask `routly schema <tool>` rather than guessing a field name.
+An unknown flag, a missing required field or a non-JSON value for a non-text field is refused before the tool call is sent, with exit 2 and code `usage`. Ask `routly schema <tool>` rather than guessing a field name.
 
 ### Rehearse a write
 
@@ -91,11 +93,11 @@ routly call update_settings --fleetName North --dry-run
 routly call update_settings --fleetName North
 ```
 
-`--dry-run` rehearses the write: the server runs it and rolls it back, answering what the real call would answer plus `"dryRun": true` and a sentence starting `Dry run, nothing written.`. Nothing is saved, no write entry is recorded and no idempotency receipt is left. Without `--dry-run` the write goes ahead; `--dry-run` on a read is a usage mistake.
+`--dry-run` rehearses the write: the server runs it and rolls it back, answering as the real call would plus `"dryRun": true` and a sentence starting `Dry run, nothing written.`. Nothing is saved, no write entry is recorded and no idempotency receipt is left. Without `--dry-run` the write goes ahead; `--dry-run` on a read is a usage mistake.
 
 ### Delete with care
 
-Seven tools are marked destructive: `delete_alert`, `delete_dashboard`, `delete_saved_report`, `delete_unit_group`, `delete_zone`, `delete_zone_group` and `remove_unit`. For a destructive call the CLI proceeds only when `--dry-run` is given, a person at a terminal types the tool's name when asked (there is no prompt without a terminal), or `--force` is given.
+Seven tools are marked destructive: `delete_alert`, `delete_dashboard`, `delete_saved_report`, `delete_unit_group`, `delete_zone`, `delete_zone_group` and `remove_unit`. For a destructive call the CLI proceeds only when `--dry-run` is given, a person at a terminal types the tool's name (no prompt without a terminal), or `--force` is given.
 
 ```bash
 routly call delete_dashboard --dashboardId dash-example --dry-run
@@ -140,7 +142,7 @@ Exit codes tell a script what happened without parsing output:
 | `2` | A usage mistake: unknown flag or field, missing required field, destructive call without `--force`, or `--dry-run` on a read. | JSON with `code: "usage"`, or prose at a terminal. |
 | `3` | The server did not answer or could not be reached. | JSON with `code: "unreachable"`, or prose at a terminal. |
 
-Illustrative answer, not measured on a live install. `routly call get_unit --unitId unit-example-1 --json` against an unknown unit exits 1 and writes one JSON object on its own line to stderr:
+Illustrative answer, not measured on a live install. `routly call get_unit --unitId unit-example-1 --json` against an unknown unit exits 1 and writes one JSON object to stderr:
 
 ```json
 {
@@ -150,11 +152,11 @@ Illustrative answer, not measured on a live install. `routly call get_unit --uni
 }
 ```
 
-The CLI names itself in each request, so the console's **API requests** screen shows it alongside other clients, and the audit row names a detected agent harness too. Nothing but the answer is written to stdout.
+The CLI names itself in each request, so the console's **API requests** screen shows it alongside other clients, and the audit row names a detected agent harness too.
 
 ### Local commands on the server
 
-These commands use no install URL, key or role check. Run them on the server itself: they open the running server's database and act on its real data. Back up before anything that changes data.
+These commands use no install URL, key or role check. Run them on the server itself: they open its database and act on real data. Back up first if they change data.
 
 | Command | What it does |
 | --- | --- |
@@ -165,9 +167,9 @@ These commands use no install URL, key or role check. Run them on the server its
 | `routly demo` | Fills the install with a believable fleet and history, with `--units`, `--days` and `--seed`; the same seed builds the same stand twice. |
 | `routly backup [target]` | Writes a checked copy of the database and reads it back. |
 | `routly key issue <name> --owner <email>` | Makes a key for an agent acting as that person with their role; the token is written to stdout once. |
-| `routly intake retry` | Puts gateway batches that were set aside back in the queue once what failed them is fixed. |
+| `routly intake retry` | Puts set-aside gateway batches back in the queue once the cause is fixed. |
 | `routly recompute <unit>` | Asks for a unit's trips to be worked out again from kept fixes on the next sweep; takes an id, ident or name. |
-| `routly mcp --key fsk_…` | Speaks MCP on stdin and stdout for a client that starts the process itself; the key comes from `--key` or `ROUTLY_KEY`. |
+| `routly mcp --key fsk_…` | Speaks MCP on stdin and stdout for a client that starts it; the key comes from `--key` or `ROUTLY_KEY`. |
 
 <Aside type="caution" title="Local commands change real data">
   `routly seed`, `routly demo` and `routly intake retry` change the database of the install they run on. Run them only where you mean to, and keep tokens printed by `routly key issue` or `routly seed` out of shell history and logs.
@@ -180,7 +182,7 @@ These commands use no install URL, key or role check. Run them on the server its
 - `routly call list_units --limit 5 --json` answers one JSON line on stdout; piping it to `jq` shows the `rows` array.
 - `routly call update_settings --fleetName North --dry-run` answers with `"dryRun": true`; calling again without `--dry-run`, then `get_settings`, shows the new fleet name.
 - `routly call list_units --nope 1 --json` exits 2 and writes a JSON refusal with `code: "usage"` to stderr.
-- After a real write, **Log** > **Audit** in the console and `routly call list_audit` both show the entry; the console's **API requests** screen shows the call as one the CLI made.
+- After a real write, **Log** > **Audit** in the console and `routly call list_audit` both show the entry; the console's **API requests** screen shows it as a CLI call.
 
 ## If it did not work
 
@@ -189,7 +191,8 @@ These commands use no install URL, key or role check. Run them on the server its
 | `could not reach https://…`, code `unreachable`, exit 3 | The address is wrong or the server is not answering. | Check `ROUTLY_URL`, or run `routly login --url https://fleet.example.com`. |
 | Refusal with `no_key`, exit 1 | No `ROUTLY_KEY` and no stored key for this install, or it belongs to another address. | Run `routly login --url …`, or set `ROUTLY_KEY`. |
 | Refusal with `not_allowed`, exit 1 | The key was revoked, its owner's role lacks the action, or the key's own actions do not include it. | Use a key whose owner has the role, or check the key under **API keys**. |
-| `routly login` exits 1 with `expired` | Nobody approved the code within ten minutes, or it was refused. | Run `routly login` again for a new code. |
+| `routly login` exits 1 with `expired` | Nobody approved the code within ten minutes. | Run `routly login` again for a new code. |
+| `routly login` exits 1 with `denied` | Someone selected **Refuse** in the console. | Run `routly login` again and approve the new code. |
 | `needs_force`, exit 2 | A destructive tool was called from a script or agent without `--force`. | Rehearse with `--dry-run`, then run with `--force`. |
 | `usage`, exit 2, naming a field | A misspelt flag, unknown field, missing required field, or a non-text value that is not JSON. | Run `routly schema <tool>` and correct the flags; use `--input` for nested values. |
 | `key_reused`, exit 1 | The same `idempotencyKey` was sent with different arguments. | Send a new key for the new call, or repeat the first call exactly. |
@@ -198,4 +201,4 @@ These commands use no install URL, key or role check. Run them on the server its
 
 ## Next step
 
-Read the call and answer shapes the CLI uses in [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/), or set up a recurring pull with [Scheduled fleet digest](/agent-workflows/scheduled-fleet-digest/). For keys, roles and revoking them, see [API keys](/agents-and-api/api-keys/).
+Read the call and answer shapes in [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/), or set up a recurring pull with [Scheduled fleet digest](/agent-workflows/scheduled-fleet-digest/). For keys, roles and revoking them, see [API keys](/agents-and-api/api-keys/).
