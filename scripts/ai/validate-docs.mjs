@@ -128,38 +128,89 @@ function isOneSentence(value) {
   return !/[.!?]\s+[A-Z]/.test(withoutAbbreviations.slice(0, -1))
 }
 
-/** Markdown fences with their raw text, plus a per-line fence mask. Line numbers are 1-based. */
+/**
+ * A fence line's container: how many blockquote markers (`>`) and how many columns of list indentation or list
+ * marker sit before the fence's own marker. `rest` is the line after that prefix.
+ */
+function fenceContainer(line) {
+  let rest = line
+  let quotes = 0
+  while (true) {
+    const match = /^ {0,3}> ?/.exec(rest)
+    if (!match) break
+    rest = rest.slice(match[0].length)
+    quotes++
+  }
+  let contentIndent = 0
+  const indent = /^[ \t]*/.exec(rest)[0]
+  contentIndent += indent.length
+  rest = rest.slice(indent.length)
+  const list = /^(?:[-*+]|\d+[.)])[ \t]+/.exec(rest)
+  if (list) {
+    contentIndent += list[0].length
+    rest = rest.slice(list[0].length)
+  }
+  return { quotes, contentIndent, rest }
+}
+
+/** The opening fence on a line, with its container, or null. */
+function openFence(line) {
+  const { quotes, contentIndent, rest } = fenceContainer(line)
+  const open = /^(`{3,}|~{3,})(.*)$/.exec(rest)
+  if (!open) return null
+  const marker = open[1]
+  // A backtick fence's info string may not contain a backtick.
+  if (marker[0] === '`' && open[2].includes('`')) return null
+  return { quotes, contentIndent, marker, tag: open[2].trim() }
+}
+
+/** A line with its blockquote markers removed, or null when it does not sit in `depth` blockquotes. */
+function stripQuotes(line, depth) {
+  let rest = line
+  for (let q = 0; q < depth; q++) {
+    const match = /^ {0,3}> ?/.exec(rest)
+    if (!match) return null
+    rest = rest.slice(match[0].length)
+  }
+  return rest
+}
+
+/**
+ * Markdown fences with their raw text, plus a per-line fence mask. Line numbers are 1-based. Fences inside
+ * blockquotes and list items (and both nested) are read relative to their container, so the code text is
+ * dedented the way a Markdown renderer would.
+ */
 function scanFences(text) {
   const lines = text.split('\n')
   const inFence = new Array(lines.length).fill(false)
   const blocks = []
   let i = 0
   while (i < lines.length) {
-    const open = /^(\s{0,3})(`{3,}|~{3,})(.*)$/.exec(lines[i])
+    const open = openFence(lines[i])
     if (!open) {
       i++
       continue
     }
-    const indent = open[1].length
-    const marker = open[2]
+    const { quotes, contentIndent, marker, tag } = open
     const char = marker[0]
     const length = marker.length
     const start = i
     const rawLines = []
-    const closing = new RegExp('^\\s{0,3}' + char + '{' + length + ',}\\s*$')
-    const tag = open[3].trim()
+    const closing = new RegExp('^[ \\t]{0,3}' + char + '{' + length + ',}\\s*$')
     i++
     let closed = false
     while (i < lines.length) {
-      if (closing.test(lines[i])) {
+      let line = stripQuotes(lines[i], quotes)
+      if (line === null) break
+      let strip = 0
+      while (strip < contentIndent && (line[strip] === ' ' || line[strip] === '\t')) strip++
+      line = line.slice(strip)
+      if (closing.test(line)) {
         closed = true
         i++
         break
       }
-      const line = lines[i]
-      let strip = 0
-      while (strip < indent && line[strip] === ' ') strip++
-      rawLines.push(line.slice(strip))
+      rawLines.push(line)
       i++
     }
     for (let k = start; k < i; k++) inFence[k] = true

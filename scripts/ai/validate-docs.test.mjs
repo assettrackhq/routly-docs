@@ -539,3 +539,90 @@ test('root-relative reference-style definitions are checked as links', async () 
   assert.equal(result.errors.length, 1, result.errors.join('\n'))
   assert.match(result.errors[0], /link \/devices\/gone\/ does not resolve to an existing article or a file under public\//)
 })
+
+test('valid json fences nested in blockquotes, list steps and both pass', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    article(
+      [
+        '> ```json',
+        '> { "in": "blockquote" }',
+        '> ```',
+        '',
+        '1. Open the page.',
+        '',
+        '    ```json',
+        '    { "in": "four-space step" }',
+        '    ```',
+        '',
+        '> 1. Quoted step.',
+        '>',
+        '>    ```json',
+        '>    {',
+        '>      "in": "quoted step"',
+        '>    }',
+        '>    ```',
+        '',
+        '> > ```json',
+        '> > { "in": "nested blockquote" }',
+        '> > ```',
+        '',
+        '```json',
+        '{ "at": "top level" }',
+        '```',
+        '',
+      ].join('\n'),
+    ),
+  )
+  const result = await validateDocs(root)
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.stats.jsonFences, 5)
+})
+
+test('malformed json fails when nested in a blockquote, a four-space list step or both', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    article(
+      [
+        '> ```json',
+        '> { "bad": }',
+        '> ```',
+        '',
+        '1. Open the page.',
+        '',
+        '    ```json',
+        '    { "bad": }',
+        '    ```',
+        '',
+        '> 1. Quoted step.',
+        '>',
+        '>    ```json',
+        '>    { "bad": }',
+        '>    ```',
+        '',
+      ].join('\n'),
+    ),
+  )
+  const result = await validateDocs(root)
+  assert.equal(result.stats.jsonFences, 3, result.errors.join('\n'))
+  const jsonErrors = result.errors.filter((error) => error.includes('invalid JSON in json code fence'))
+  assert.equal(jsonErrors.length, 3, result.errors.join('\n'))
+  assert.ok(jsonErrors.some((error) => /^src\/content\/docs\/devices\/one\.mdx:9:/.test(error)))
+  assert.ok(jsonErrors.some((error) => /^src\/content\/docs\/devices\/one\.mdx:15:/.test(error)))
+  assert.ok(jsonErrors.some((error) => /^src\/content\/docs\/devices\/one\.mdx:21:/.test(error)))
+})
+
+test('an unclosed json fence inside a list step fails', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    article(['1. Open the page.', '', '    ```json', '    { "ok": true }'].join('\n')),
+  )
+  const result = await validateDocs(root)
+  assert.ok(result.errors.some((error) => error.includes('JSON code fence is not closed')))
+})
