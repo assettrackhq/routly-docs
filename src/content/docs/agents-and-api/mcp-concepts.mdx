@@ -107,7 +107,7 @@ A cursor marks a position in a list that can move while you walk it. On a live e
 
 Listing tools accept `fields`, an array of field names to keep on each row. Nested fields use a dot path, so `["event.id", "event.severity", "vehicleName"]` keeps those three fields from an event card. A row keeps only the named fields it has: missing names are skipped, and a row with none of them is returned whole rather than as an empty object. After narrowing, `units` names only the units still present. `list_dashboards` is the exception: it takes no `fields`, only `dashboardId` with `cursor` and `limit`; with a `dashboardId` it answers that screen as one whole object (`id`, `name`, `cards`, `version`, `updatedAt` and `definition`), not a rows page.
 
-`describe_schema` answers the field shapes for `unit`, `event` and `report`. For `report` it lists each source and its fields as `key (Label, kind)`: a dimension groups, a measure aggregates and an attribute only shows.
+`describe_schema` answers the field shapes for `unit`, `event`, `report` and `dashboard`. For `report` it lists each source and its fields as `key (Label, kind)`: a dimension groups, a measure aggregates and an attribute only shows. For `dashboard` it lists the definition's keys, views and layout bounds.
 
 ## Days, time zones and instants
 
