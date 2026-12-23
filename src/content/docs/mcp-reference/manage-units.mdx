@@ -44,7 +44,7 @@ Registers one unit and claims its device ID, checked against the protocol; one d
 - **Action:** `settings.write`; Owner-minted key.
 - **Protocol rules:** `jt808` takes 6 to 20 digits and drops leading zeros; `teltonika` takes a 15-digit IMEI and has no camera, so `cameraChannels` is `null`; `n9m` takes a 10-character DSNO and upper-cases it. Without `protocol`, digits of JT/T 808 length other than 15 are read as a terminal ID and drop leading zeros, ten characters holding a letter as an N9M DSNO and are upper-cased, and anything else kept as typed; spaces and dashes drop only when a protocol applies.
 - **Answer keys:** `id`, `name`, `ident`, `plate` and `cameraChannels`, with a sentence naming the unit and its ident. `ident` is the stored form, which may differ from what you sent.
-- **Refusals:** `units_locked` on a provider-provisioned install; `bad_request` for an empty name or ident, an ID that does not fit its protocol, an all-zero terminal ID, or `cameraChannels` not null or 1 to 16; `conflict` when another unit holds that device ID — find it with `list_units` and change it instead.
+- **Refusals:** `units_locked` on a provider-provisioned install; `bad_request` for an empty name or ident, an ID that does not fit its protocol, an all-zero terminal ID, or `cameraChannels` not null or 1 to 16 — except for `protocol: "teltonika"`, which has no camera: any supplied `cameraChannels` is discarded and the unit is stored with `cameraChannels: null`, so no range refusal applies; `conflict` when another unit holds that device ID — find it with `list_units` and change it instead.
 - **Dry run and idempotency:** `dryRun: true` answers the unit it would create with `dryRun: true`. `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`; a refusal is not kept. Annotated non-idempotent: the ident is unique, so the same device again without a key answers `conflict`.
 - **Destructive:** no.
 
@@ -72,7 +72,7 @@ Each row accepts:
 - **Action:** `settings.write`; Owner-minted key.
 - **How rows match:** an existing unit changes only differing fields, named in `changes`; a unit already in its group stays there. Resending the list changes nothing, hence idempotent by annotation.
 - **Answer keys:** `lines`, one per row in order, each with `ident`, `outcome` (`add`, `update`, `same` or `error`), `error`, `changes`, `unitId` (null on an error and for an add on a dry run) and `knocking` (a camera with this ident has dialled in, or the unit has been seen); `newGroups`; `applied` (`false` on a dry run, `true` when written); `dryRun: true` on a rehearsal. The text tallies each outcome.
-- **Refusals:** `units_locked` on a provider-provisioned install; `bad_request` when `rows` is not 1 to 500 rows (`send 1 to 500 rows, one per camera`). A bad row returns `outcome: "error"` instead of refusing the list: no ident, an unknown protocol, an ID that does not fit it, channels outside 1 to 16, or a repeated ident (`the same ident as row N`); other rows still apply.
+- **Refusals:** `units_locked` on a provider-provisioned install; `bad_request` when `rows` is not 1 to 500 rows (`send 1 to 500 rows, one per camera`). A `protocol` other than the three is rejected with the whole call at declared-input validation before any row is read, writing nothing. A bad row returns `outcome: "error"` instead of refusing the list: no ident, an ID that does not fit the protocol, channels outside 1 to 16, or a repeated ident (`the same ident as row N`); other rows still apply.
 - **Dry run and idempotency:** `dryRun: true` returns `applied: false` and the same plan, with text beginning `Dry run, nothing written:` and asking for the call again without `dryRun`. `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`; a refusal is not kept.
 - **Destructive:** no; only rows are added or changed.
 
@@ -245,14 +245,14 @@ Removes one unit from the fleet.
 
 ## Refusals
 
-A refused MCP tool call is not an HTTP error: the HTTP response is 200 and the tool result carries `isError: true`, with `structuredContent` holding `error`, `code` and `hint`. Branch on `code`; show `error` and `hint` when you cannot recover. Arguments that do not match the declared input are rejected before the handler runs, writing nothing.
+A refused MCP tool call is not an HTTP error: the HTTP response is 200 and the tool result carries `isError: true`, with `structuredContent` holding `error`, `code` and `hint`. Branch on `code`; show `error` and `hint` when you cannot recover. Arguments that do not match the declared input — an unknown protocol, or a type or enum value outside the schema — are rejected before the handler runs, writing nothing.
 
 | Code | When it happens | What to do |
 | --- | --- | --- |
 | `no_key`, `unknown_key`, `expired` | No API key, a key not known here, or an expired key | Send a current key in the Authorization header. |
 | `not_allowed` | The key is revoked, its owner's role lacks `settings.write`, or the key was minted without it | Use an Owner-minted key that includes `settings.write`. Retrying will not help. |
 | `units_locked` | The install's units come from its provider, and the call would add a unit or change a device | Ask your provider; other edits and removal still work. |
-| `bad_request` | A write breaks a rule — a bad ID for the protocol, a channel or trip setting out of range, an unknown protocol | Read `error` and `hint`, correct the call and resend it. |
+| `bad_request` | A write breaks a rule — a bad ID for the protocol, a channel or trip setting out of range | Read `error` and `hint`, correct the call and resend it. |
 | `conflict` | `add_unit` names a device ID another unit already holds | Find the unit with `list_units` and change it with `update_unit` instead. |
 | `not_found` | A unit id names no unit | Take ids from `list_units`, never a name or plate. On a removal, the unit may already be gone. |
 | `key_reused` | One `idempotencyKey` was sent with different arguments | Send a new key, or repeat the first call exactly. |
