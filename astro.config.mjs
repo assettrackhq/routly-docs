@@ -34,6 +34,7 @@ export default defineConfig({
             { label: 'Connect your first camera', slug: 'devices/connect-your-first-camera' },
             { label: 'Connect a Teltonika tracker', slug: 'devices/connect-a-teltonika-tracker' },
             { label: 'Why is my device offline?', slug: 'devices/why-is-my-device-offline' },
+            { label: 'Move your cameras from CMSV6', slug: 'devices/move-from-cmsv6' },
           ],
         },
         {
@@ -45,6 +46,7 @@ export default defineConfig({
               slug: 'footage/watch-live-video-and-pull-sd-card-footage',
             },
             { label: 'Share a clip safely', slug: 'footage/share-a-clip-safely' },
+            { label: 'Keep footage longer and lock a clip', slug: 'footage/keep-and-lock-footage' },
           ],
         },
         {
