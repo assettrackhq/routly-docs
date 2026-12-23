@@ -1,0 +1,226 @@
+---
+title: MCP requests, answers and safe writes
+description: Read paginated answers, use install-local dates and measurement units, and rehearse or repeat writes without unwanted changes.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+import { Aside } from '@astrojs/starlight/components';
+
+Routly's MCP endpoint gives an agent the same fleet data the console shows. This page covers call and answer shapes, paging, dates and units, and safe rehearsal or repetition of writes.
+
+## The endpoint and discovery
+
+Routly serves MCP over Streamable HTTP at `https://fleet.example.com/v1/mcp`; replace the host with your install. Each request is stateless: the server builds a transport and an MCP server, answers and closes both, so no session outlives a call. Send an API key in the `Authorization: Bearer fsk_…` header.
+
+`GET /v1/mcp` from a signed-in console session answers the setup card as JSON: endpoint, client snippet and served tools. A request with no session or key gets `401` pointing at Bearer authorization; one with a key speaks the protocol.
+
+`initialize` and `tools/list` answer without a key, so a client can discover the server before anyone supplies credentials. Every `tools/call` and `resources/read` needs a key, checked before the tool runs. The endpoint serves 52 tools: 27 reads and 25 writes, each carrying annotations such as `readOnlyHint` and `destructiveHint`; the tool reference lists every one.
+
+Illustrative answer, not measured on a live install. This partial `tools/list` answer shows two of the 52 tools:
+
+```json
+{
+  "tools": [
+    {
+      "name": "get_unit",
+      "title": "Read one unit",
+      "annotations": { "readOnlyHint": true, "destructiveHint": false },
+      "inputSchema": { "type": "object", "required": ["unitId"] }
+    },
+    {
+      "name": "delete_alert",
+      "title": "Drop an alert",
+      "annotations": { "readOnlyHint": false, "destructiveHint": true },
+      "inputSchema": { "type": "object", "required": ["alertId"] }
+    }
+  ]
+}
+```
+
+| Refusal code | When it is returned |
+| --- | --- |
+| `no_key` | The call arrived with no API key. |
+| `unknown_key` | The key presented is not known on this install. |
+| `not_allowed` | The key is revoked, its owner's role lacks the action, or the key's own list does not include it. |
+| `expired` | The key's expiry date has passed. |
+
+## How an answer is shaped
+
+A successful `tools/call` result has two parts. `content` holds one text part: a sentence a model can read. `structuredContent` holds the same facts as an object for a program to parse. Read structured data for a value, the sentence when explaining the result.
+
+A refusal the tool returns is still a successful JSON-RPC answer. The result has `isError: true`, and both the text part and `structuredContent` carry `error`, `code` and `hint`. Read the hint and change the call instead of retrying it unchanged. A call whose arguments do not match the tool's published input schema is also marked `isError: true`, naming the field and what it expects, such as a day not on the calendar or a cursor no page handed out.
+
+Illustrative answer, not measured on a live install. The `structuredContent` of a refusal from `get_event`:
+
+```json
+{
+  "error": "no card with id card-example",
+  "code": "not_found",
+  "hint": "Card ids come from `list_events`. An event nobody put on the board has no card to read."
+}
+```
+
+Transport problems such as a malformed or oversized body, or an oversized batch, come back as JSON-RPC errors.
+
+API keys are kept out of answers. Any text that looks like a key (`fsk_` followed by eight or more characters) is replaced with `fsk_…` in the sentence, structured data and nested fields alike. When a tool fails on the server, the caller gets the code `internal` saying the tool failed and nothing was changed; hosts, tables and paths stay in the server's log.
+
+<Aside type="note" title="A refusal is data, not a crash">
+Branch on `code` in `structuredContent`, show `hint` to whoever can act on it, and do not retry unchanged. A refusal never means part of the write landed: a write and its audit entry commit together or not at all.
+</Aside>
+
+## Walk a list with a cursor
+
+Listing tools answer an object with `rows`, `total` and, while more rows remain, `nextCursor`. `total` counts every matching row; `rows` holds this page only. `limit` sets the page size: 50 by default, and a value outside 1 to 500 is clamped into that range. `list_events` and `list_audit` also cap a page at 200 rows each.
+
+| Control | Behaviour |
+| --- | --- |
+| `limit` | Rows per page, 1 to 500, 50 by default. Clamped, not refused. |
+| `cursor` | The previous page's `nextCursor`, passed back unchanged. |
+| `nextCursor` | Present when more rows remain; absent on the last page. |
+
+1. Make the first call with a `limit` and, if you need only a few columns, a `fields` list. Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "rows": [
+       { "id": "unit-example-1", "name": "Van 1", "status": "moving" },
+       { "id": "unit-example-2", "name": "Van 2", "status": "idle" }
+     ],
+     "total": 3,
+     "nextCursor": "2"
+   }
+   ```
+
+2. Send the next request with `nextCursor` copied into `cursor` without reading or changing it:
+
+   ```json
+   { "cursor": "2", "limit": 2, "fields": ["id", "name", "status"] }
+   ```
+
+3. Repeat until the answer has no `nextCursor`. A cursor is an opaque string from the server; one that is not digits is refused with a message naming `nextCursor`.
+
+A cursor marks a position in a list that can move while you walk it. On a live events board a card arriving mid-walk can shift a page, so one card may repeat; track ids already handled rather than counting rows.
+
+## Narrow answers with fields
+
+Listing tools accept `fields`, an array of field names to keep on each row. Nested fields use a dot path, so `["event.id", "event.severity", "vehicleName"]` keeps those three fields from an event card. A row keeps only the named fields it has: missing names are skipped, and a row with none of them is returned whole rather than as an empty object. After narrowing, the `units` object names only the units of quantities still present.
+
+`describe_schema` answers the field shapes for `unit`, `event` and `report`. For `report` it lists each source and its fields as `key (Label, kind)`: a dimension groups, a measure aggregates and an attribute only shows.
+
+## Days, time zones and instants
+
+Day parameters such as `from`, `to` and `day` are `YYYY-MM-DD` strings and must be real calendar days: `2026-02-30` or `yesterday` is refused. Days belong to the install's time zone, which `get_settings` answers as `timezone`, not the agent machine's zone.
+
+`to` is inclusive, and today in the install's time zone when absent. With no `from`, `list_events` reaches back to the first card stored and `get_idling` to the first day the install keeps. `list_trips` takes `day` for the day trips began, today when absent.
+
+Other windows take ISO 8601 instants. `read_sensors`, `read_device_log` and `zone_visits` accept `from` and `to` as instants; with no `from`, `read_sensors` answers the last reading alone and `read_device_log` has no lower bound. `read_sensors` refuses a window longer than 31 days with `bad_request`, and refuses a window holding too many messages with `too_many`, hinting to bring `from` and `to` closer together.
+
+Answers use ISO timestamps for instants, such as `occurredAt` and `updatedAt`, and plain day strings where a day was asked for.
+
+## Measurement units
+
+Every call runs as the key's owner, whose measurement is read once per call. Speed, distance, volume and temperature in an input are read in the owner's units and converted before the tool works; results convert back on the way out.
+
+`get_settings` answers `measurement` with the stored codes: `speed` is `kmh` or `mph`, `distance` is `km` or `mi`, `volume` is `l` or `gal`, and `temperature` is `c` or `f`. Any answer carrying one of those quantities adds a `units` object naming the display unit of each: `km/h` or `mph`, `km` or `mi`, `L` or `gal`, `°C` or `°F`. Converted figures are rounded to two decimal places; figures already in the owner's metric unit stay as they are.
+
+Illustrative answer, not measured on a live install. A narrowed `list_units` answer:
+
+```json
+{
+  "rows": [{ "id": "unit-example-1", "name": "Van 1", "odometer": 1204.5 }],
+  "total": 1,
+  "units": { "distance": "mi" }
+}
+```
+
+Field ids in a report or dashboard specification stay as they are, even when they end in `Km` or `Kmh`. Filter values and thresholds on those fields are read in the owner's units, converted for the calculation and back on the way out, so a saved question round-trips without double conversion. Report columns carry their unit in the header. Alert speed triggers and filters use the owner's speed unit, and `find_nearest_units` takes `within` in the owner's distance unit.
+
+A sensor's configuration from `list_sensor_config`, and sensor thresholds inside an alert, stay in the sensor's own unit. A refusal against a range limit states the allowed range in the owner's units.
+
+## Rehearse a write with a dry run
+
+All 25 writes accept `dryRun: true`; reads do not have the field. With `dryRun: true`, the server runs the write inside its transaction, keeps the answer and rolls back. The answer's text starts with `Dry run, nothing written.`, and `structuredContent` is what the real call would have answered plus `dryRun: true`. A refusal comes back as the same refusal, without a `dryRun` flag.
+
+Nothing is written by a rehearsal: no change, no write entry in the audit log and no idempotency receipt. The call is recorded like a read, with `dryRun: true`. Writes touch only the database — a footage pull is queued, not sent to a camera — which is why rolling back undoes the whole rehearsal.
+
+Illustrative answer, not measured on a live install. An `update_settings` rehearsal, shortened to the fields this page discusses:
+
+```json
+{
+  "installName": "Example Fleet",
+  "fleetName": "North",
+  "timezone": "Europe/London",
+  "dryRun": true
+}
+```
+
+### Destructive tools
+
+Seven write tools are annotated `destructiveHint: true`: `delete_alert`, `delete_dashboard`, `delete_saved_report`, `delete_unit_group`, `remove_unit`, `delete_zone` and `delete_zone_group`. The annotation tells a client what kind of change it is; the server performs the call for any key with the action. Rehearse with `dryRun: true` and confirm with a person before deleting.
+
+Deletion leaves different things behind. `delete_alert` drops the alert and keeps its firings in the log. `delete_zone` removes the zone and its visits. `remove_unit` removes the unit, its trips with their notes and comments, and queued camera pulls; its events and clips stay, unclaimed under the ident its camera reports. The other four delete only the saved object named: a saved report, dashboard, unit group or zone group. Deleting a group leaves its units or zones.
+
+### Repeat a write with an idempotency key
+
+Twelve write tools take an optional `idempotencyKey` string, up to 200 characters: `save_alert`, `save_dashboard`, `comment_on_event`, `comment_on_trip`, `save_report`, `add_unit`, `import_units`, `request_footage`, `share_clip`, `save_unit_group`, `save_zone` and `save_zone_group`. A key has no meaning on the other writes.
+
+Send the same key with the same arguments to retry a call whose reply was lost. The server answers the stored first result with `replayed: true` added and the text `Already done under idempotencyKey …; this is what the first call answered.`, and makes no second change. A write, its audit entry and its receipt commit together; two calls racing with the same key run one after the other, scoped to the tool and the calling key.
+
+Illustrative answer, not measured on a live install. The same key sent with different arguments is refused:
+
+```json
+{
+  "error": "idempotencyKey digest-2026-12-23 already answered a different call.",
+  "code": "key_reused",
+  "hint": "Send a new idempotencyKey for different arguments, or repeat the first call exactly to get its answer back."
+}
+```
+
+The comparison ignores `idempotencyKey` and `dryRun`, so a rehearsal under a key that already answered replays the stored answer; a rehearsal on its own leaves no receipt. A refusal is never stored: fix the call and send it again under the same key. Receipts are swept after 48 hours by default, so retry promptly.
+
+`share_clip` adds one rule: the link's password is answered once, on the first call. A replay answers the same link with `password: null`; to get a new link and a new password, call again under a new key.
+
+Illustrative answer, not measured on a live install. A replay of `save_dashboard`:
+
+```json
+{
+  "id": "dash-example",
+  "name": "Depot week",
+  "cards": 2,
+  "url": "https://fleet.example.com/dashboards/dash-example",
+  "version": 1,
+  "replayed": true
+}
+```
+
+### Version conflicts on dashboards
+
+`list_dashboards` answers rows with `id`, `name`, `cards`, `version` and `updatedAt`; called with `dashboardId`, it answers one screen whole, including the `definition` and `version` that `update_dashboard` takes. `save_dashboard` answers `version`, starting at 1. `update_dashboard` requires `version` as well as `dashboardId`, and at least one of `name` or `definition`.
+
+Illustrative answer, not measured on a live install. If the screen changed after the version you read, the update is refused with code `conflict`:
+
+```json
+{
+  "error": "the dashboard changed since it was read: it is now version 4",
+  "code": "conflict",
+  "hint": "Read the dashboard again with `list_dashboards` and retry with its current version."
+}
+```
+
+Read the screen again, merge your change into it and send the new version. `delete_dashboard` takes only `dashboardId` and no version.
+
+## What is recorded
+
+A read with a key leaves an audit entry naming the key and what was asked, recording a refusal with its code. A write leaves its own entry in the same transaction as the change, so a write whose audit entry fails is rolled back and the caller gets an `internal` refusal. A dry run is recorded like a read, with `dryRun: true`. Arguments recorded for a read or dry run are scrubbed of keys before they are stored. Values in audit entries, such as a trip's speed or distance, come back in the key owner's units.
+
+The console's **API requests** screen records each `tools/call` and `resources/read` with its name, result (`ok`, `refused` or `error`) and refusal code, plus the key, owner, duration, address, country and shortened client user agent. To read entries yourself, call `list_audit`; for what is kept and for how long, see [Security and trust](/agents-and-api/security-and-trust/).
+
+## Resources
+
+Besides tools, the server exposes two addressed resources: `routly://unit/{id}` and `routly://event/{id}`. Reading one answers a single `contents` entry with the URI, `mimeType: "application/json"` and the unit or card as JSON, converted to the owner's units. They follow the same key and role rules as tools, are audited and logged the same way, and answer a refusal or unknown id as JSON with `error`, `code` and `hint`.
+
+## Next step
+
+Connect a client with the auth route that suits it in [Connect agents](/agents-and-api/connect-agents/), or drive the same endpoint from a shell with the [Routly CLI](/agents-and-api/routly-cli/).
