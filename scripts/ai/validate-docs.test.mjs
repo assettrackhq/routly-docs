@@ -433,3 +433,109 @@ test('full mode rejects a public promise of /docs/agent-access', async () => {
   assert.ok(EXCLUDED_PROGRAMME_SLUGS.every((slug) => PROGRAMME_SLUGS.includes(slug)))
   assert.equal(EXPECTED_SIDEBAR_GROUPS.length, 8)
 })
+
+test('default mode allows a planned programme article that is not in the sidebar yet', async () => {
+  const root = makeFixture()
+  write(root, 'src/content/docs/agents-and-api/connect-agents.mdx', article(validBody))
+  const result = await validateDocs(root)
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.stats.articles, 4)
+})
+
+test('full mode requires a planned programme article in the sidebar; default mode defers its entry', async () => {
+  const { root } = makeFullFixture()
+  const existing = [
+    { label: 'Devices', slugs: ['devices/one'] },
+    { label: 'Footage', slugs: ['footage/one'] },
+    { label: 'Fleet and access', slugs: ['fleet-and-access/one'] },
+  ]
+  const groups = [
+    ...existing,
+    ...PROGRAMME_GROUPS.map((group) => ({
+      label: group.label,
+      slugs: group.label === 'Agents and API' ? group.slugs.filter((slug) => slug !== 'agents-and-api/faq') : group.slugs,
+    })),
+  ]
+  write(root, 'src/sidebar.mjs', sidebarSource(groups))
+
+  const defaultResult = await validateDocs(root)
+  assert.deepEqual(defaultResult.errors, [])
+
+  const fullResult = await validateDocs(root, { full: true })
+  assert.ok(
+    fullResult.errors.some(
+      (error) => error.includes('agents-and-api/faq') && error.includes('is not listed in src/sidebar.mjs'),
+    ),
+    fullResult.errors.join('\n'),
+  )
+})
+
+test('frontmatter needs lastChecked on every article', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    [
+      '---',
+      'title: One',
+      'description: A valid one-sentence description.',
+      'roles:',
+      '  - Everyone',
+      '---',
+      '',
+      'A body with a [link](/devices/one/).',
+      '',
+    ].join('\n'),
+  )
+  const result = await validateDocs(root)
+  const error = result.errors.find((item) => item.includes('frontmatter needs lastChecked'))
+  assert.ok(error, result.errors.join('\n'))
+  assert.match(error, /^src\/content\/docs\/devices\/one\.mdx: /)
+})
+
+test('relative inline and reference-style article links are rejected', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    article(
+      [
+        'See [a relative page](../footage/one/) and [a dot relative page](./other/).',
+        '',
+        '[ref]: ../devices/two/',
+        '[good]: /footage/one/',
+        '',
+      ].join('\n'),
+    ),
+  )
+  const result = await validateDocs(root)
+  const relativeErrors = result.errors.filter((error) => error.includes('must be root-relative'))
+  assert.equal(relativeErrors.length, 3, result.errors.join('\n'))
+  assert.ok(relativeErrors.some((error) => error.includes('../footage/one/')))
+  assert.ok(relativeErrors.some((error) => error.includes('./other/')))
+  assert.ok(relativeErrors.some((error) => error.includes('../devices/two/')))
+  assert.ok(relativeErrors.every((error) => /^src\/content\/docs\/devices\/one\.mdx:/.test(error)))
+  assert.ok(!result.errors.some((error) => error.includes('link /footage/one/')))
+})
+
+test('root-relative reference-style definitions are checked as links', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/devices/one.mdx',
+    article(
+      [
+        'See [one][good], [the site][web] and [home][root].',
+        '',
+        '[good]: /footage/one/',
+        '[web]: https://example.com/two/',
+        '[root]: /',
+        '[missing]: /devices/gone/',
+        '',
+      ].join('\n'),
+    ),
+  )
+  const result = await validateDocs(root)
+  assert.equal(result.errors.length, 1, result.errors.join('\n'))
+  assert.match(result.errors[0], /link \/devices\/gone\/ does not resolve to an existing article or a file under public\//)
+})

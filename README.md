@@ -83,12 +83,14 @@ title: Article title
 description: One sentence on what the reader will have done by the end.
 roles:
   - Integrator
+lastChecked: 2026-01-02
 ---
 ```
 
-`roles` takes `Integrator`, `Dispatcher` or `Everyone`. `lastChecked` is an optional date. `earlyAccess`
-defaults to `false`; set it to `true` for articles that need the early access badge. `src/sidebar.mjs` is the
-single source of the menu and of `llms.txt`: add the article there, exactly once, and to the table above.
+`roles` takes `Integrator`, `Dispatcher` or `Everyone`. `lastChecked` is required and must be a real
+`YYYY-MM-DD` date. `earlyAccess` defaults to `false`; set it to `true` for articles that need the early
+access badge. `src/sidebar.mjs` is the single source of the menu and of `llms.txt`: add the article there,
+exactly once, and to the table above.
 
 Every article is also served as a Markdown twin at `<article URL>index.md`, and as Markdown at its own URL
 when a client sends `Accept: text/markdown`. Write articles so that twin reads well:
@@ -99,8 +101,8 @@ when a client sends `Accept: text/markdown`. Write articles so that twin reads w
 - Never put real keys or secrets in an article. Use placeholders such as `fsk_…`, `whsec_…` or
   `${ROUTLY_KEY}`; the validator rejects anything that looks like a real key.
 - Link between articles with root-relative paths that end in a slash, for example
-  `/devices/connect-your-first-camera/`. Links to pages planned in the current programme are accepted while
-  those pages are being written.
+  `/devices/connect-your-first-camera/`. Relative inline links and relative reference-style definitions are
+  rejected. Links to pages planned in the current programme are accepted while those pages are being written.
 - Starlight `<Tabs>` are fine: the Markdown twin keeps every panel, each under a heading with its tab label.
 
 For MCP tool reference articles, tool names and their page assignments come from

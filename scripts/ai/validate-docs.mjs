@@ -265,7 +265,11 @@ export async function validateDocs(root, { full = false } = {}) {
     if (article.isIndex) continue
     stats.articles++
     if (!sidebarCounts.has(slug)) {
-      errors.push(`${article.relPath} is not listed in src/sidebar.mjs`)
+      // Planned programme pages arrive in the menu with the final integration change; default mode defers
+      // their sidebar entry so content pull requests can pass before navigation exists.
+      if (full || !PROGRAMME_SLUGS.includes(slug)) {
+        errors.push(`${article.relPath} is not listed in src/sidebar.mjs`)
+      }
     }
   }
 
@@ -290,7 +294,9 @@ export async function validateDocs(root, { full = false } = {}) {
           }
         }
       }
-      if ('lastChecked' in data && !isRealDate(data.lastChecked)) {
+      if (!('lastChecked' in data)) {
+        errors.push(`${relPath}: frontmatter needs lastChecked as a real YYYY-MM-DD date`)
+      } else if (!isRealDate(data.lastChecked)) {
         errors.push(`${relPath}: lastChecked "${data.lastChecked}" is not a real YYYY-MM-DD date`)
       }
       if ('earlyAccess' in data && !['true', 'false'].includes(String(data.earlyAccess).toLowerCase())) {
@@ -383,15 +389,22 @@ export async function validateDocs(root, { full = false } = {}) {
       }
     }
 
-    // Markdown links and hrefs, ignoring fenced code and inline code.
+    // Markdown links, reference-style definitions and hrefs, ignoring fenced code and inline code.
     const checkLink = (raw, line) => {
       stats.links++
-      const path = raw.split('#')[0].split('?')[0]
+      const target = raw.trim().replace(/^<|>$/g, '')
+      if (!target) return
+      if (/^(?:https?:|mailto:|tel:|#)/i.test(target)) return
+      if (/^[a-z][a-z0-9+.-]*:/i.test(target)) return
+      const path = target.split('#')[0].split('?')[0]
       if (path === '') return
       if (path === '/') return
-      if (!path.startsWith('/')) return
       if (path.startsWith('//')) {
-        errors.push(`${relPath}:${line}: link ${raw} is not a root-relative path`)
+        errors.push(`${relPath}:${line}: link ${raw} is not root-relative; use a path starting with /`)
+        return
+      }
+      if (!path.startsWith('/')) {
+        errors.push(`${relPath}:${line}: link ${raw} must be root-relative; use a path starting with / and ending with /`)
         return
       }
       const rest = path.slice(1)
@@ -415,11 +428,15 @@ export async function validateDocs(root, { full = false } = {}) {
       const rawLine = fences.lines[i]
       const masked = maskInlineCode(rawLine)
       const withoutImages = masked.replace(/!\[[^\]]*\]\([^)]*\)/g, (match) => ' '.repeat(match.length))
-      for (const match of withoutImages.matchAll(/\]\(\s*(\/[^)\s]*)(?:\s+["'][^)]*["'])?\s*\)/g)) {
+      for (const match of withoutImages.matchAll(/\]\(\s*(?:<([^>\s]+)>|([^)\s]+))(?:\s+["'][^)]*["'])?\s*\)/g)) {
+        checkLink(match[1] ?? match[2], line)
+      }
+      for (const match of withoutImages.matchAll(/\bhref\s*=\s*["']([^"']*)["']/g)) {
         checkLink(match[1], line)
       }
-      for (const match of withoutImages.matchAll(/\bhref\s*=\s*["'](\/[^"']*)["']/g)) {
-        checkLink(match[1], line)
+      const definition = /^\s{0,3}\[([^\]]+)\]:\s*(?:<([^>\s]+)>|(\S+))/.exec(masked)
+      if (definition && !definition[1].startsWith('^')) {
+        checkLink(definition[2] ?? definition[3], line)
       }
       for (const match of masked.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^)]*["'])?\)/g)) {
         checkImagePath(match[1], line)
