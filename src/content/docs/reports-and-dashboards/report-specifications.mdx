@@ -1,0 +1,188 @@
+---
+title: Build report specifications for agents
+description: Choose a report source, filter its rows, group and aggregate the result, and control columns, sorting, totals and dense output.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+
+A report specification is the question an agent sends to `run_report` or saves with `save_report`: a source, optional filters, optional groups, optional metrics and a few presentation controls. The report engine checks every field and operator against the same catalog the console uses, so a guessed column name is refused rather than quietly returning an empty column.
+
+Start with `describe_schema({ of: 'report' })`. It lists each source with its fields as `key (Label, kind)`. `describe_schema` accepts four shapes — `unit`, `event`, `report` and `dashboard` — and with no `of` it returns all four. Keep `describe_schema({ of: 'dashboard' })` for screen definitions, covered in [Build dashboards from three complete examples](/reports-and-dashboards/dashboard-examples/).
+
+Specifications in this page use demo dates and demo unit names. Numbers in an answer are illustrative, not measured on a live install.
+
+## Sources
+
+There are seven sources. Each has a grain — the thing one row means — and that grain decides which aggregations make sense.
+
+| Source | Grain | What it holds |
+| --- | --- | --- |
+| `trips` | One interval: a trip or an idle, never raw telemetry | Unit and group, `day`, `kind`, `severity`, `began`, `ended`, `distanceKm`, `durationMin`, `idleMin`, `maxSpeedKmh`, `events`, `startZone`, `endZone`. |
+| `events` | One camera event | Unit and group, `day`, `type`, `status`, `onBoard`, `at`, `severity`, `speedKmh`, `events`, `place`, and weather fields `temperatureC`, `precipitationMm`, `iceRisk`. |
+| `media` | One clip or photo the install holds | Unit and group, `day`, `type`, `source`, `status`, `at`, `clips`, `durationSec`, `dataBytes`. |
+| `units` | One unit as it is now | Unit and group, `plate`, `type` (model), `sd`, `obstructed`, `cameraStatus`, `cameraReason`, `online`, `speedKmh`, `odometerKm`, `lastSeen`. |
+| `health` | One unit on one day of the window, whether or not it reported | Unit and group, `day`, `onlineHours`, `windowHours`, `clips`, `events`, `dataBytes`, `sd`, `obstructed`, `cameraStatus`, `cameraReason`, `lastSeen`. |
+| `zoneVisits` | One closed stay of one unit in one zone | Unit and group, `day`, `zone`, `entered`, `left`, `dwellMin`, `visits`. |
+| `stops` | One closed stop or parking interval | Unit and group, `day`, `kind`, `began`, `ended`, `durationMin`, `zone`, `address`. |
+
+Every source carries `unit`, `unitId` and `unitGroup`. `unitGroup` is a list: a unit in two groups appears in both, so group totals may overlap unless you group by unit instead. `trips`, `events` and `media` have a `day`; grouping by `day` uses the install time zone for the window.
+
+Field kinds matter. A **dimension** (`unitId`, `day`, `kind`, `type`, `zone`) groups rows. A **measure** (`distanceKm`, `durationMin`, `events`, `onlineHours`) aggregates. An **attr** (`unit`, `cameraStatus`, `lastSeen`, `plate`) describes the unit and only shows. On `trips`, the `events` measure counts camera events raised during the interval — it is not a count of trips. To count trips, count the rows: filter `kind = trip` and use `count` on `began` or another field.
+
+`zoneVisits` and `stops` contain only intervals the engine has closed. A stay still open is not a row yet, and a visit overlapping the edge of your window contributes only its time inside the window.
+
+## Filtering rows
+
+A filter is a list. The list is an AND of its items, and an item is either a condition or an `all` or `any` branch of further items:
+
+| Form | Meaning |
+| --- | --- |
+| `{ "field": "kind", "op": "=", "value": "trip" }` | One condition. |
+| `{ "all": [ ... ] }` | Every condition inside holds. |
+| `{ "any": [ ... ] }` | At least one condition inside holds. |
+
+A branch needs at least one condition, and branches can nest. The operators are:
+
+| Operator | Accepts | Behaviour |
+| --- | --- | --- |
+| `=`, `!=` | One value | Compares as text or identical value; `!=` on a list field holds when no entry matches. |
+| `>`, `>=`, `<`, `<=` | A number | Arithmetic comparison; a numeric string is read as a number. |
+| `in` | A list of values | Matches any value in the list. |
+| `contains` | One value | Case-insensitive substring match. |
+
+Do not send an array to `in` as a scalar, or a scalar where `in` expects a list: both are refused. A comparison with a non-numeric value is refused too. Filtering on a field ending `Km` or `Kmh` uses your distance or speed unit at the MCP boundary; the engine converts the value to stored metric units before running.
+
+A top-level `unitId` condition with `=` or `in` narrows which units are loaded as well as which rows survive. Use `unitIds` or `groupIds` on the run when the whole report should be scoped; groups are read as their current members and joined with any explicit unit list.
+
+## Grouping and aggregating
+
+`groupBy` takes at most two levels. Two levels are what a table can show as rows inside rows; a third level is a report of its own. A level is either a dimension name or an object:
+
+| Group form | Example | Notes |
+| --- | --- | --- |
+| Bare shorthand | `"unit"`, `"day"`, `"type"` | Shorthand for the matching unit id, day or type field. |
+| Field object | `{ "field": "zone" }` | Groups by a dimension or attr field. |
+| Time bucket | `{ "field": "day", "granularity": "week" }` | Granularities are `hour`, `day`, `week`, `month` and `weekday`. |
+
+A measure cannot be grouped unless it is a time field such as `began` or a stamp. If the source has no matching field, the refusal names what that source can group by. Window size and grouping interact: the engine refuses a grouping that would create more than 20,000 buckets or span more than 7,320 days.
+
+`metrics` is a list of aggregate instructions. Each takes `field`, `agg`, and optional `as`, `label`, `align` and a `where` filter for that metric alone:
+
+| Aggregate | Works on | Result |
+| --- | --- | --- |
+| `sum`, `avg`, `min`, `max`, `p95` | Number fields | Arithmetic over matching rows. |
+| `count`, `countDistinct` | Any field | Number of matching rows or distinct values. |
+| `first`, `last` | Any field | A value taken from the group, useful for words and stamps. |
+
+`sum` on a text field is refused rather than answered as zero. Use the metric's `where` to split one group by condition without adding a second grouping level — for example, summing `durationMin` for `kind = trip` as `drivingMin` and for `kind = idle` as `idleMin`. The metric key in the answer is `as` when given, otherwise the field id. `label` names the column and `align: "right"` right-aligns it.
+
+Three derived columns are computed from sums rather than per row, and can be named in `columns` once their inputs are carried:
+
+| Derived column | Label | Calculation | Inputs that must be carried |
+| --- | --- | --- | --- |
+| `idleShare` | Idle share | `idleMin` divided by `drivingMin` plus `idleMin`, written as a percentage | Metrics aliased `drivingMin` and `idleMin`. |
+| `onlineShare` | Online | `onlineHours` divided by `windowHours`, written as a percentage | Summed `onlineHours` and `windowHours`. |
+| `quietHours` | Quiet | `windowHours` minus `onlineHours` | Summed `windowHours` and `onlineHours`. |
+
+Derived columns are added after aggregation, so a share is computed from the group's sums, not averaged from row percentages. The `totals: true` line computes shares again from the summed parts.
+
+## Columns, sorting and totals
+
+When `columns` is omitted, the answer shows the group dimensions (unit and day are represented by the group fields), the unit's attrs when grouping by a unit, the metric aliases in order, and every derived column whose inputs are among them. When you name `columns`, each key must be one the answer carries; an unknown key is refused with `no such column: <key>`. Columns are returned as descriptors with `key`, `label`, optional `align`, optional `shape`, and `timeBucket: true` when a stamp is bucketed.
+
+| Shape | Rendered as |
+| --- | --- |
+| `text` | A word, id or already-written percentage. |
+| `int`, `num1` | A whole number or one decimal place. |
+| `min` | Minutes, rounded to a whole number. |
+| `stamp` | A time as `YYYY-MM-DD HH:MM`. |
+| `km`, `kmh`, `celsius`, `hours`, `sec`, `bytes` | A number in that unit. |
+
+`sort` is a list of `{ "by": <column>, "dir": "asc" | "desc" }`. The `by` key must be a column the answer carries; the direction defaults to ascending. Sort by the metric alias you set, not by a label. `limit` is a positive count and cuts the returned rows; the answer's `total` is the count before that cut.
+
+`totals: true` adds a totals line under the table and in `totals`. Only columns that add up are summed: sums and counts, an additive measure read straight from the row, and a derived column whose inputs are on the line or which is a difference. Top speed, event severity and other non-additive measures are left out. The label `Total` goes in the first column that is not being added; a share is recomputed from the summed parts. Totals are computed from every row before `limit`, not from only the rows returned.
+
+`dense` controls whether missing groups are filled in. With `dense: true`, a grouping made only of time and unit levels gets a row for every day or bucket and every unit in scope, even when the source has no data there: metrics become zero, stamps are omitted and shares such as `onlineShare` read `"0%"`. Without `dense: true`, a unit with no rows is absent from the report — not a row of zeros. A unit with no rows is not the same as a unit measured as zero, and a dense report makes that distinction explicit. Dense filling does not invent values for other levels such as `type` or `zone`; a group with nothing under it has no name to put in a cell.
+
+## Limits and measurement
+
+The important report limits are:
+
+| Limit | Value |
+| --- | --- |
+| Grouping levels | 2 |
+| Buckets per report | 20,000 |
+| Days spanned by a window | 7,320 |
+| Limit values | Positive count; fractions round down |
+
+Window dates are inclusive calendar days in the install time zone, sent as `YYYY-MM-DD`. Days after today cannot be chosen in the console, and a reversed or invalid day is refused. A saved report template holds the spec but no window; each run supplies `from` and `to`.
+
+Distance, speed and temperature follow the owner's measurement settings at the MCP boundary. Filter values on fields ending `Km` or `Kmh` are in your distance or speed unit. In the answer, measured metric keys drop their unit suffix when no other column has the shorter name (`distanceKm` becomes `distance`), the column label gains the unit in parentheses (`Distance (km)`), and `units` names the quantities used, such as `{ "distance": "km", "speed": "km/h" }`. The console may show a more specific heading, but the JSON keys are what agents should use. `credits` lists any external data credits read for the query; fleet data needs none.
+
+## Saved reports, answers and refusals
+
+`run_report` takes either `reportId` from `list_saved_reports` or a `spec` of your own, plus `from` and `to` and optional `unitIds` and `groupIds`. `save_report` takes `name` and `spec` (with optional `idempotencyKey`) and answers `Saved as “Name”.` with `{ "id", "name", "spec" }`. It returns no console URL. Open the Reports screen and choose the saved report, or go to the console path `/reports/<id>`; a dashboard card can also show the saved report through `config.reportId`. Starter saved reports include `trips`, `utilization` and `camera_health`.
+
+Every successful `run_report` result has a text block with the row count and a structured answer:
+
+| Field | Meaning |
+| --- | --- |
+| `columns` | Column descriptors with `key`, `label`, optional `align`, `shape` and `timeBucket`. |
+| `rows` | One object per row, keyed by column key; missing cells are omitted. A row carries fields that `columns` did not ask to show as well. |
+| `totals` | The totals object, or `null` when totals were not asked for. |
+| `ranAt` | When the run happened. |
+| `credits` | External data credits, empty for fleet-only sources. |
+| `units` | Present when measured columns appear; keys are quantities such as `distance`. |
+| `total` | Count of rows before `limit`; may exceed `rows.length`. |
+
+The text block reports `${total} row(s) over ${columns.length} column(s), ${rows.length} sent.` — rows sent can be fewer than `total` when `limit` applies.
+
+Report refusals keep the report tools' older error contract: `run_report`, `save_report` and report-spec validation answer code `bad_request` with a sentence such as `no such column: x` and a general hint telling you that `describe_schema` lists every source and field. They do not yet carry the field-path `invalid` contract that dashboard definitions use, so do not rely on a stable path inside a report refusal. Fix the sentence's named field or operator and retry.
+
+## Example: weekly distance by unit
+
+This is the E1 specification with its window beside it. It filters to trips, groups by unit, sums distance and shows a totals line. The result is also used in [Six report examples you can adapt](/reports-and-dashboards/report-examples/).
+
+```json
+{
+  "spec": {
+    "source": "trips",
+    "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [{ "field": "distanceKm", "agg": "sum", "label": "Distance" }],
+    "sort": [{ "by": "distanceKm", "dir": "desc" }],
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    { "type": "text", "text": "2 rows over 2 columns, 2 sent." }
+  ],
+  "structuredContent": {
+    "columns": [
+      { "key": "unit", "label": "Unit", "shape": "text" },
+      { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" }
+    ],
+    "rows": [
+      { "unit": "Van 101", "distance": 284.6 },
+      { "unit": "Van 102", "distance": 198.4 }
+    ],
+    "totals": { "unit": "Total", "distance": 483 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "units": { "distance": "km" },
+    "total": 2
+  }
+}
+```
+
+Read the answer left to right: `unit` is the unit's attr, `distance` is the sum of `distanceKm` over trip intervals in the window, `totals` adds the two rows, and `units.distance` confirms the measurement was kilometres. The sort key in the request is the metric key before the MCP boundary renames it to `distance` in the answer, so keep using `distanceKm` inside specs and `distance` when reading the result.

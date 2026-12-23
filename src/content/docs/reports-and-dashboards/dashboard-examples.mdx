@@ -1,0 +1,432 @@
+---
+title: Build dashboards from three complete examples
+description: Compose report cards and notes on a 12-column dashboard using widget shorthand, saved reports or full cards.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+
+A dashboard definition is a parameter bar and a screen of cards on one grid. The same definition is kept by `save_dashboard` and `update_dashboard`, read back by `list_dashboards`, answered by `run_dashboard`, and drawn by the console at `/dashboards/<id>`. Start with `describe_schema({ of: 'dashboard' })` for the definition's keys, views and layout bounds, and `describe_schema({ of: 'report' })` for every source and field a card's query may name. The query grammar is in [Build report specifications for agents](/reports-and-dashboards/report-specifications/), and six ready queries are in [Six report examples you can adapt](/reports-and-dashboards/report-examples/). All dates, names, ids and answer numbers on this page are demo values, not measurements from a live install.
+
+## The shape of a screen
+
+A definition has an optional `parameters` object and at least one of `cards` or `widgets`. `widgets` is shorthand for report widgets: each one is kept as a report card of its own, and an entry with a `text` view becomes a note card. If a definition carries both, cards are read first, then widgets.
+
+Every card sits on a 12-column grid and may be up to 12 rows tall. `w` is 1 to 12, `h` is 1 to 12, `x` is 0 to 11 and `y` is 0 or more; `x` and `y` are optional. A run reads an absent `x` or `y` as 0, while the console puts a card missing both in its first free spot. One screen holds at most 24 cards, card keys are non-empty and unique, and titles are at most 80 characters. The key is how `run_dashboard` picks one card with `widgetId`.
+
+The 18 view kinds are `number`, `table`, `bar`, `line`, `pie`, `stack`, `meter`, `rank`, `spread`, `grid`, `delta`, `text`, `column`, `area`, `spark`, `calendar`, `lanes` and `uptime`. A shorthand widget carries `layout`, `view` (`kind`, optional `field`, and `text` for the text view) and `query`; only a text view may omit its query. A native card carries a `config` object with `data`, `show`, required `fields` (an empty list shows every field) and required `only` (an empty object keeps every narrowing), plus optional `title`, `widget`, `text` and `reportId`. Card `show` names the drawing: the `bar` view is written as `bars` in a card. `field` names the measure column the view draws. `reportId` shows a saved report template as a table and wins over `widget`.
+
+A note card has `data: "note"` and `show: "text"`, or a text view in shorthand. Notes carry words and return no answer, so keep live numbers in report cards. Cards the console draws from its own data, such as sensor, map, event or video cards, are kept in the definition, but `run_dashboard` does not answer them and leaves them out of its `widgets` list.
+
+## Parameters, overrides and answers
+
+`parameters` accepts `from`, `to`, `range` (`today`, `yesterday`, `7d` or `30d`), `unitIds`, `groupIds`, `groupBy` (`day`, `week` or `month`), `compare`, `compareFrom` and `compareTo`. The named `range` wins over dates saved beside it. `compare` fields are the console's to draw; the engine answers the window's data. The screen's `groupBy` is the time bucket charts use: a line or bars card with no grouping, or one grouped first by day, charts by day at that granularity and sorts by day ascending; a split by type or unit keeps its split.
+
+`run_dashboard` takes `dashboardId`, optional `widgetId` to answer one card, and optional `from`, `to`, `unitIds` and `groupIds`. Dates sent on the run override the screen's saved window; both are inclusive calendar days in the install time zone. Sending either unit scope replaces the screen's whole scope, and an empty list also means every unit. Groups are read as their current members and joined with `unitIds`. Every card is answered over the same window and units, and cards on the same source share one dataset in a render.
+
+The answer's text is “Name”: N cards answered, adding `, M of which would not run` when some cards carry errors. Its structured content is `{id, name, widgets}`. Each widget carries `id` (the card key), optional `title`, `layout`, `view`, and one of: `answer`; `error`; or nothing for a note. A card's answer has `columns`, `rows`, `totals`, `ranAt`, `credits`, and `units` when measured columns are present. A card is cut to 500 rows at the standard widget row limit; when that happens it also carries `rowsTotal` with the count before the cut. A card whose query fails carries `error` while the rest of the screen still answers, a deleted saved template answers `This report is gone.`, and an unknown card key is refused as `bad_request`.
+
+## A safe order of calls
+
+A dashboard is cheap to check and costly to get wrong in front of the whole fleet, so build it in this order. First call `list_dashboards` to see whether a screen with that name already exists; reuse it with `update_dashboard` rather than creating a second one under a new name. Then call `describe_schema({ of: 'dashboard' })` for the definition's shape and `describe_schema({ of: 'report' })` for every source, field and operator a card's query may use.
+
+Draft the `parameters` and the smallest set of report cards that answers the question, keeping live figures in report cards and explanations in notes. Send the definition to `save_dashboard` with `dryRun: true` first: a refusal is returned unchanged and nothing is saved, while a success answers with structured content carrying `dryRun: true` and a text beginning `Dry run, nothing written. Sent without dryRun, the call would answer:` followed by the reply it would give. Save for real, adding an `idempotencyKey` when a retry is possible, then run the screen with explicit dates and `unitIds` to check the answers and any per-card errors.
+
+Read the saved screen back with `list_dashboards` and keep its `version`. For a later edit, send that version to `update_dashboard`; if the answer is `conflict`, read the screen again and retry with the current version. Check the changed screen with `run_dashboard` once more before you rely on it, and delete a screen only when somebody asked you to remove it.
+
+## Example 1: a weekly driving screen in shorthand
+
+This screen uses three shorthand widgets: a spark of daily distance, a number of trips and a bar chart of distance per day. It saves `range: "7d"` and `groupBy: "day"`, so a run without dates answers the last seven days. The bar widget has no `groupBy`; at run time it is drawn by day at the screen's daily granularity, while the spark spells out its day grouping.
+
+```json
+{
+  "name": "Driving this week",
+  "definition": {
+    "parameters": { "range": "7d", "groupBy": "day" },
+    "widgets": [
+      {
+        "id": "w1",
+        "title": "Distance",
+        "layout": { "x": 0, "y": 0, "w": 3, "h": 3 },
+        "query": {
+          "source": "trips",
+          "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+          "groupBy": [{ "field": "day", "granularity": "day" }],
+          "metrics": [{ "field": "distanceKm", "agg": "sum", "as": "distanceKm", "label": "Distance", "align": "right" }],
+          "sort": [{ "by": "day", "dir": "asc" }],
+          "totals": true
+        },
+        "view": { "kind": "spark", "field": "distanceKm" }
+      },
+      {
+        "id": "w2",
+        "title": "Trips",
+        "layout": { "x": 3, "y": 0, "w": 3, "h": 3 },
+        "query": {
+          "source": "trips",
+          "metrics": [{
+            "field": "began", "agg": "count", "as": "trips", "label": "Trips", "align": "right",
+            "where": [{ "field": "kind", "op": "=", "value": "trip" }]
+          }]
+        },
+        "view": { "kind": "number", "field": "trips" }
+      },
+      {
+        "id": "w3",
+        "title": "Distance per day",
+        "layout": { "x": 0, "y": 3, "w": 6, "h": 4 },
+        "query": {
+          "source": "trips",
+          "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+          "metrics": [{ "field": "distanceKm", "agg": "sum", "as": "distanceKm", "label": "Distance", "align": "right" }]
+        },
+        "view": { "kind": "bar", "field": "distanceKm" }
+      }
+    ]
+  }
+}
+```
+
+`save_dashboard` answers `Saved as “Driving this week”.` with `id`, `name`, `cards: 3`, `version: 1`, and a console link; when `FS_CONSOLE_URL` is unset, that link is the path `/dashboards/dash-demo1` with a hint saying so. Add an `idempotencyKey` when retrying a save you are unsure about: the same key with the same arguments replays the stored answer with `replayed: true`, while a different argument set is refused as `key_reused`.
+
+Run the saved screen with explicit dates to override its saved week:
+
+```json
+{
+  "dashboardId": "dash-demo1",
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "“Driving this week”: 3 cards answered." }],
+  "structuredContent": {
+    "id": "dash-demo1",
+    "name": "Driving this week",
+    "widgets": [
+      {
+        "id": "w1",
+        "title": "Distance",
+        "layout": { "x": 0, "y": 0, "w": 3, "h": 3 },
+        "view": { "kind": "spark", "field": "distanceKm" },
+        "answer": {
+          "columns": [
+            { "key": "day", "label": "Day", "shape": "text" },
+            { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" }
+          ],
+          "rows": [
+            { "day": "2026-12-08", "distance": 12.4 },
+            { "day": "2026-12-09", "distance": 38.2 },
+            { "day": "2026-12-10", "distance": 51.3 }
+          ],
+          "totals": { "day": "Total", "distance": 101.9 },
+          "ranAt": "2026-12-15T08:00:00.000Z",
+          "credits": [],
+          "units": { "distance": "km" }
+        }
+      },
+      {
+        "id": "w2",
+        "title": "Trips",
+        "layout": { "x": 3, "y": 0, "w": 3, "h": 3 },
+        "view": { "kind": "number", "field": "trips" },
+        "answer": {
+          "columns": [{ "key": "trips", "label": "Trips", "align": "right", "shape": "int" }],
+          "rows": [{ "trips": 4 }],
+          "totals": null,
+          "ranAt": "2026-12-15T08:00:00.000Z",
+          "credits": []
+        }
+      },
+      {
+        "id": "w3",
+        "title": "Distance per day",
+        "layout": { "x": 0, "y": 3, "w": 6, "h": 4 },
+        "view": { "kind": "bar", "field": "distanceKm" },
+        "answer": {
+          "columns": [
+            { "key": "day", "label": "Day", "shape": "text" },
+            { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" }
+          ],
+          "rows": [
+            { "day": "2026-12-08", "distance": 12.4 },
+            { "day": "2026-12-09", "distance": 38.2 },
+            { "day": "2026-12-10", "distance": 51.3 }
+          ],
+          "totals": null,
+          "ranAt": "2026-12-15T08:00:00.000Z",
+          "credits": [],
+          "units": { "distance": "km" }
+        }
+      }
+    ]
+  }
+}
+```
+
+The request names `distanceKm`, the stored metric key, while the answers shorten it to `distance` and put `(km)` in the label; `units` confirms the quantity. The trips card carries no `units` because it has no measured column. `view.field` stays as stored so the console knows which measure to draw.
+
+## Example 2: a saved-report card and a note
+
+Native `cards` let a screen show an existing saved report as a table beside a written note. Here `c1` uses `reportId: "camera_health"`, one of the starter saved reports, so the card always reads that template afresh; editing the template later changes the card on its next run. Because `reportId` is set, it wins over any `widget` and the card draws as a table. `c2` is a note with no query.
+
+```json
+{
+  "name": "Camera health",
+  "definition": {
+    "parameters": { "range": "7d" },
+    "cards": [
+      {
+        "key": "c1",
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 6,
+        "config": {
+          "data": "report",
+          "show": "table",
+          "fields": [],
+          "only": {},
+          "title": "Camera health by unit",
+          "reportId": "camera_health"
+        }
+      },
+      {
+        "key": "c2",
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 2,
+        "config": {
+          "data": "note",
+          "show": "text",
+          "fields": [],
+          "only": {},
+          "text": "Camera health uses the saved camera_health report; edit that report to change this card."
+        }
+      }
+    ]
+  }
+}
+```
+
+Running it with `{ "dashboardId": "dash-demo2", "from": "2026-12-08", "to": "2026-12-14" }` gives the text “Camera health”: 2 cards answered. The report card returns the saved template's table answer; the note appears only as a text view with no `answer`:
+
+```json
+{
+  "content": [{ "type": "text", "text": "“Camera health”: 2 cards answered." }],
+  "structuredContent": {
+    "id": "dash-demo2",
+    "name": "Camera health",
+    "widgets": [
+      {
+        "id": "c1",
+        "title": "Camera health by unit",
+        "layout": { "x": 0, "y": 0, "w": 12, "h": 6 },
+        "view": { "kind": "table" },
+        "answer": {
+          "columns": [
+            { "key": "unit", "label": "Unit", "shape": "text" },
+            { "key": "onlineShare", "label": "Online", "align": "right", "shape": "text" },
+            { "key": "quietHours", "label": "Quiet", "align": "right", "shape": "hours" },
+            { "key": "clips", "label": "Clips", "align": "right", "shape": "int" },
+            { "key": "events", "label": "Events", "align": "right", "shape": "int" },
+            { "key": "cameraStatus", "label": "Camera", "shape": "text" },
+            { "key": "cameraReason", "label": "Reason", "shape": "text" }
+          ],
+          "rows": [
+            {
+              "unit": "Truck 103", "sd": "unknown", "obstructed": "no",
+              "cameraStatus": "no_data", "cameraReason": "",
+              "onlineHours": 0, "windowHours": 168, "clips": 0, "events": 0,
+              "onlineShare": "0%", "quietHours": 168
+            },
+            {
+              "unit": "Van 101", "sd": "failing", "obstructed": "yes",
+              "cameraStatus": "attention", "cameraReason": "storage",
+              "onlineHours": 142, "windowHours": 168, "clips": 38, "events": 9,
+              "onlineShare": "85%", "quietHours": 26
+            }
+          ],
+          "totals": { "unit": "Total", "clips": 38, "events": 9, "quietHours": 194 },
+          "ranAt": "2026-12-15T08:00:00.000Z",
+          "credits": []
+        }
+      },
+      {
+        "id": "c2",
+        "layout": { "x": 0, "y": 6, "w": 12, "h": 2 },
+        "view": {
+          "kind": "text",
+          "text": "Camera health uses the saved camera_health report; edit that report to change this card."
+        }
+      }
+    ]
+  }
+}
+```
+
+If somebody deletes the `camera_health` saved report, the card answers `This report is gone.` under its own key instead of failing the whole screen. The note never fails because it has no query. Cards the console draws itself, such as a map or a sensor card, are saved in the definition but are not answered by `run_dashboard`, so they do not appear in `widgets` and are not counted in the answer's card count.
+
+## Example 3: inline report cards and a safe edit
+
+Native cards can carry their own report query in `config.widget`. This screen uses a number card for the weekly behaviour-event total and a bars card split by unit. The card's `show` is `bars` while the widget's view kind is `bar`; the query's `filter` uses `in` with a list, and `limit: 10` caps the unit rows without changing the totals semantics. Notice that `s1` and `s2` repeat their title and layout in both the card and its widget, which keeps the stored definition self-contained.
+
+```json
+{
+  "name": "Harsh driving this week",
+  "definition": {
+    "parameters": { "from": "2026-12-08", "to": "2026-12-14", "groupBy": "day" },
+    "cards": [
+      {
+        "key": "s1",
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 3,
+        "config": {
+          "data": "report",
+          "show": "number",
+          "fields": [],
+          "only": {},
+          "title": "Harsh events",
+          "widget": {
+            "id": "s1",
+            "title": "Harsh events",
+            "layout": { "x": 0, "y": 0, "w": 4, "h": 3 },
+            "query": {
+              "source": "events",
+              "filter": [{
+                "field": "type",
+                "op": "in",
+                "value": ["harsh_brake", "harsh_accel", "harsh_corner", "harsh_driving", "overspeed"]
+              }],
+              "metrics": [{ "field": "events", "agg": "sum", "as": "events", "label": "Events", "align": "right" }]
+            },
+            "view": { "kind": "number", "field": "events" }
+          }
+        }
+      },
+      {
+        "key": "s2",
+        "x": 4,
+        "y": 0,
+        "w": 8,
+        "h": 4,
+        "config": {
+          "data": "report",
+          "show": "bars",
+          "fields": [],
+          "only": {},
+          "title": "Events by unit",
+          "widget": {
+            "id": "s2",
+            "title": "Events by unit",
+            "layout": { "x": 4, "y": 0, "w": 8, "h": 4 },
+            "query": {
+              "source": "events",
+              "filter": [{
+                "field": "type",
+                "op": "in",
+                "value": ["harsh_brake", "harsh_accel", "harsh_corner", "harsh_driving", "overspeed"]
+              }],
+              "groupBy": [{ "field": "unitId" }],
+              "metrics": [{ "field": "events", "agg": "sum", "as": "events", "label": "Events", "align": "right" }],
+              "columns": ["unit", "events"],
+              "sort": [{ "by": "events", "dir": "desc" }],
+              "limit": 10
+            },
+            "view": { "kind": "bar", "field": "events" }
+          }
+        }
+      }
+    ]
+  }
+}
+```
+
+Ask for one card by key with `{ "dashboardId": "dash-demo3", "widgetId": "s2", "from": "2026-12-08", "to": "2026-12-14" }`:
+
+```json
+{
+  "content": [{ "type": "text", "text": "“Harsh driving this week”: 1 card answered." }],
+  "structuredContent": {
+    "id": "dash-demo3",
+    "name": "Harsh driving this week",
+    "widgets": [
+      {
+        "id": "s2",
+        "title": "Events by unit",
+        "layout": { "x": 4, "y": 0, "w": 8, "h": 4 },
+        "view": { "kind": "bar", "field": "events" },
+        "answer": {
+          "columns": [
+            { "key": "unit", "label": "Unit", "shape": "text" },
+            { "key": "events", "label": "Events", "align": "right", "shape": "int" }
+          ],
+          "rows": [
+            { "unit": "Van 101", "events": 14 },
+            { "unit": "Van 102", "events": 9 }
+          ],
+          "totals": null,
+          "ranAt": "2026-12-15T08:00:00.000Z",
+          "credits": []
+        }
+      }
+    ]
+  }
+}
+```
+
+To edit a saved screen, read it first. `list_dashboards` with `{ "dashboardId": "dash-demo3" }` answers the definition in the card shape with its current `version`, under the text “Harsh driving this week”: 2 cards, with the definition `update_dashboard` takes. Change it with `update_dashboard`, sending the `version` you read:
+
+```json
+{
+  "dashboardId": "dash-demo3",
+  "version": 1,
+  "name": "Harsh driving, week"
+}
+```
+
+A name-only change leaves the cards; a definition-only change leaves the name; a full `definition` replaces the cards. The answer is `“Harsh driving, week” now has 2 cards.` with `version: 2`. Sending the old version afterwards is refused as `conflict`, error `the dashboard changed since it was read: it is now version 2`, with the hint to read it again with `list_dashboards` and retry with its current version. Sending neither `name` nor `definition` is `bad_request`, `nothing to change`. To rehearse any write without keeping it, add `dryRun: true`: the call validates the same way, a refusal is unchanged, and a success returns structured content with `dryRun: true` and a text beginning `Dry run, nothing written. Sent without dryRun, the call would answer:` before the answer it would have given. Delete an unwanted screen with `delete_dashboard`; it answers `Dashboard <id> is gone.`.
+
+## Refusals, names and visibility
+
+A dashboard definition with a wrong field or value is refused as `invalid`. The error names the first wrong field's path in bracket form and what is accepted there, and the hint names `describe_schema({ of: 'dashboard' })`, which lists the definition's keys, views and layout bounds. A refusal inside a card's query names `describe_schema({ of: 'report' })` as well. An unknown key is named beside the keys accepted at that spot.
+
+```json
+{
+  "content": [{
+    "type": "text",
+    "text": "widgets[0].layout.w: expected a number at most 12 Call `describe_schema({ of: 'dashboard' })` for the keys, views and layout a definition takes."
+  }],
+  "structuredContent": {
+    "error": "widgets[0].layout.w: expected a number at most 12",
+    "code": "invalid",
+    "hint": "Call `describe_schema({ of: 'dashboard' })` for the keys, views and layout a definition takes."
+  },
+  "isError": true
+}
+```
+
+A missing name is `bad_request` with `a name`, and an over-long name is `bad_request` with `a name is at most 80 characters`. A card title over 80 characters, more than 24 cards, duplicate card keys or a query that does not compile are definition faults, refused at save and on `dryRun: true` with the same hint. An unknown `dashboardId` is `not_found` (`no dashboard with id <id>`), hinting to list dashboards first; an unknown `widgetId` on `run_dashboard` is `bad_request` (`no card <key> on this dashboard that a run answers`). Report tools keep their own contract: `run_report` and `save_report` answer `bad_request` with a sentence naming the report fault and a general hint telling you that `describe_schema` lists every source and field, not the dashboard field-path `invalid` contract.
+
+| What went wrong | Answer | What to do |
+| --- | --- | --- |
+| A name is missing | `bad_request`: `a name` | Send a non-empty `name` under 80 characters. |
+| The name is too long | `bad_request`: `a name is at most 80 characters` | Shorten the name and save again. |
+| A layout value is outside the grid | `invalid`: `widgets[0].layout.w: expected a number at most 12` | Give `w` and `h` a value from 1 to 12, `x` from 0 to 11, and read the hint. |
+| More than 24 cards | `invalid`: `cards: expected at most 24 cards` | Remove cards or split the screen in two. |
+| Two cards share a key or one key is empty | `invalid`: `cards[1].key: expected a key no other card has` | Give every card its own non-empty key. |
+| A query names a wrong field or operator | `invalid` with the path under the card and a hint naming `describe_schema({ of: 'report' })` | Fix the named query step; do not rely on the report tools' sentence-only `bad_request` style here. |
+| The dashboard id is unknown or private | `not_found`: `no dashboard with id <id>` | Call `list_dashboards` and use an id it returned. |
+| `widgetId` names no answered card | `bad_request`: `no card <key> on this dashboard that a run answers` | Read the widget keys from `list_dashboards` or run the whole screen. |
+| An update has neither name nor definition | `bad_request`: `nothing to change` | Send a `name`, a `definition`, or both. |
+| An update sends an old version | `conflict`: `the dashboard changed since it was read: it is now version 2` | Read the screen again with `list_dashboards` and retry with its current version. |
+
+A saved dashboard is visible to the whole install unless it is private. Private means private from everyone, including the owner of the install, and only the person who made the screen can make it private in the console. A key counts as nobody, so `list_dashboards` hides private screens from an agent and every other dashboard tool answers them as `not_found`, just as for an id that does not exist. `save_dashboard` on a new name creates a second screen, so call `list_dashboards` first and reuse or update the existing one rather than duplicating it.
