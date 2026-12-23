@@ -34,7 +34,7 @@ Create a customer fleet under your integrator account so the customer signs in o
    - **Plan**: the field starts as `standard`. Enter the plan name you want shown for the client and click **Continue**.
    - **Client owner**: to invite the first **Owner** now, enter their **Email** and, if you like, **Name**. They receive a link to set a password and become the client owner. To create the fleet without an owner, leave **Email** blank and add people later. Click **Create and invite** when there is an email, or **Create client** when there is not.
 
-   Routly confirms that the client was created and shows the plan. If you invited an owner, it also shows the **Owner invited** line with their email address and the single-use link. If the invitation email does not arrive, copy the link on this screen before you leave it, because it is shown only once. Click the **Open** button for the new client to go to it.
+   Routly confirms that the client was created and shows the plan. If you invited an owner, it also shows the **Owner invited** line with their email address and the single-use link. Routly sends the link by email and shows the same link on this screen, whether or not the email arrives; copy it before you leave, because it is shown only once. Click the **Open** button for the new client to go to it.
 
 2. Open **Branding** in the admin console. The page edits the brand for your whole integrator account. Changes save when you stop typing and **Saved.** confirms; there is no save button. If a value is refused, it stays on screen with the error.
 
@@ -49,13 +49,13 @@ Create a customer fleet under your integrator account so the customer signs in o
    - Once you choose the protocol, the dialog shows the **Host** and **Port** for that protocol. Copy them to configure the device.
    - Enter **Name**, click **Add**, and Routly confirms that the unit was added. If the ID is already used by a unit anywhere on Routly, it shows **A unit with this ID already exists.**
 
-   If a unit is already under another of your clients, use **Transfer to client** from its row menu instead of adding it again. Choose the **Client**, optionally enter a **Reason**, and click **Transfer**. Existing tracks, events and video stay with the client the unit leaves. During the transfer, the **Client** list offers only active clients under your account.
+   If a unit is already under another of your clients, use **Transfer to client** from its row menu instead of adding it again. Choose the **Client**, optionally enter a **Reason**, and click **Transfer**. Existing tracks, events and video stay with the client the unit leaves. The vehicle stays with that client without this unit. During the transfer, the **Client** list offers only active clients under your account.
 
    New clients cannot add their own units. If **Allow adding units** appears in the client's actions menu, choose it and confirm to let the fleet's **Owners** add units in their console; every unit they add belongs to that client. Choose **Disallow adding units** to stop them; existing units stay.
 
 4. Give the customer access. Open the client's **Users** section and click **Add user**. Enter **Email** and choose **Role**. The dialog explains each one: **Owner**: manages users. **Operator**: manages the fleet. **Viewer**: read-only. The role starts at **Viewer** in the admin, so choose **Owner** here if you did not invite one when you created the client. Click **Add user**.
 
-   Routly sends a single-use invitation link. If email delivery fails, the link is shown once on screen; copy it before leaving. The person sets a password and joins the fleet, and appears in **Users** after accepting.
+   Routly sends a single-use invitation link by email and shows the same link on screen, whether or not the email arrives; copy it before leaving, because it is shown only once. The person sets a password and joins the fleet, and appears in **Users** after accepting.
 
    You can also add people from your integrator **Users** page: click **Add user**, choose the **Client**, then the email and role. Open a person's row menu to change their role, disable or enable them, or choose **Sign in as**. To demote an **Owner**, make another **Owner** first; the last Owner keeps the role.
 
@@ -87,7 +87,7 @@ The single-use link for the first **Owner** opens the set-password page, which s
 
 - The admin **Users** page lists people across your workspace with the **Client** column, and **Add user** there can invite to any client under you.
 - The admin **Audit** page records admin actions under your workspace with a **Client** column, and each client has an **Audit** section of its own.
-- **Sign in as**, in a client user's row menu, opens the customer console as that person. Choose **Read-only** or **Manage**, enter a **Reason** (recorded in both audit logs), and click **Open client console**. Changes made as **Manage** are logged under your name. Sign out of the customer console to return to admin.
+- **Sign in as**, in a client user's row menu, opens the customer console as that person. Choose **Read-only** or **Manage**, enter a **Reason**, and click **Open client console**. Changes made as **Manage** are logged under your name. Sign out of the customer console to return to admin.
 - As an **Integrator admin**, from the client's **Units**, you can edit a unit or choose **Transfer to client** to move it to another active client under you.
 
 **Integrator staff** see **Clients** and **Users**, can add units and use **Sign in as** read-only. They do not see **Usage**, **Audit**, **Branding** or the transfer action.

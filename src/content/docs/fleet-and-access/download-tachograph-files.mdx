@@ -43,9 +43,9 @@ Routly imports files from TachoSync, matches each new file to a vehicle or drive
 
 ### Let files arrive automatically
 
-1. An Owner links the one company under **TachoSync**. The dialog then shows the linked company, the last import and the number of files imported, with **Import now** and **Unlink** for an Owner.
+1. An Owner opens **TachoSync** on any Tachograph tab. In **Teltonika TachoSync**, enter the **API key** and click **Find companies**. If Routly finds one company, it is already selected; if there are more, choose yours in **Company**. Then click **Link**. The dialog then shows **Linked to** with the company name, the last import or **Not imported yet**, and the number of files imported, with **Import now** and **Unlink**.
 2. Routly imports files downloaded through TachoSync every hour. New originals appear in the **Files** tab, newest received first. A matched vehicle unit file starts tracking its vehicle from the first day the file holds. A driver card file matches the one driver who has that card number and issuing state as an identifier.
-3. Routly emails a reminder for each **Due soon** or **Overdue** download to Owners and Operators who have set **By email** to **Digest** or **At once** in their notification settings. It sends one reminder for each due date.
+3. Routly emails a reminder for **Due soon** and **Overdue** downloads to every Owner and Operator. It checks once a day and sends one email listing every download that has not yet been reminded for its due date; it does not remind again for the same due date.
 
 ### Upload a file by hand
 
@@ -53,7 +53,7 @@ Routly imports files from TachoSync, matches each new file to a vehicle or drive
 2. Open the **Files** tab to check what arrived. Each row shows **File** and size, **Says it is** (the VIN and plate, or the state and card number written in the file), **Belongs to** when matched, **Days** the file covers, **Status**, **Received** and a download icon. **Status** has two parts: completeness, **Full**, **Partial**, **Overview only** or **Damaged**; and signature, **Valid**, **Invalid**, **Chain incomplete** or **Not checked**.
 3. Use the **Any kind** filter to show **Vehicle unit** or **Driver card** files only, and click the download icon in a row to save that original file.
 
-   <Screenshot src={filesList} alt="The Tachograph Files table with the File, Says it is, Belongs to, Days, Status and Received columns and a download icon on each row. The rows show a damaged vehicle unit file, two unmatched files, and matched files for Anna Kowalska and Piotr Nowak." caption="Files keeps every original. The File column gives the kind, name and size; completeness and signature are shown side by side, and the same bytes uploaded twice are stored once." />
+   <Screenshot src={filesList} alt="The Tachograph Files table with the File, Says it is, Belongs to, Days, Status and Received columns and a download icon on each row. The rows show a damaged vehicle unit file, two unmatched files, and matched files for Anna Kowalska and Piotr Nowak." caption="Files keeps every original. The File column gives the kind, name and size; completeness and signature are shown together in the Status column, and the same bytes uploaded twice are stored once." />
 
 ### Match an unmatched file
 
