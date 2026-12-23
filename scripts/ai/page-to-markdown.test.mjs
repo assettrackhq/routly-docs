@@ -210,13 +210,26 @@ test('a code block alone in a blockquote stays entirely quoted', () => {
   assert.doesNotMatch(md, /^```/m)
 })
 
-test('a code block inside a table cell keeps the conversion context and its text', () => {
+test('a code block inside a table cell stays on one line as inline HTML code', () => {
   const html = page(
-    '<table><thead><tr><th>Tool</th><th>Example</th></tr></thead><tbody><tr><td><code>add_unit</code></td><td><pre data-language="json"><code>{\n  "ok": true\n}</code></pre></td></tr></tbody></table>',
+    '<table><thead><tr><th>Tool</th><th>Example</th></tr></thead><tbody><tr><td><code>add_unit</code></td><td><pre data-language="json"><code>{\n  "ok": true,\n  "tags": "a|b &amp; &lt;x&gt;"\n}</code></pre></td></tr><tr><td>plain</td><td>Before <pre data-language="ts"><code>const a = `x`\nreturn a</code></pre> after</td></tr></tbody></table>',
   )
   const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
-  assert.match(md, /\| `add_unit` \|/)
-  assert.match(md, /```json\n\{\n  "ok": true\n\}\n```/)
+  const lines = md.trimEnd().split('\n')
+  const tableLines = lines.filter((line) => line.startsWith('|'))
+  assert.equal(tableLines.length, 4)
+  for (const row of tableLines) {
+    assert.equal(row.split('\n').length, 1)
+    assert.notEqual(row.trimStart().slice(0, 3), '```')
+  }
+  assert.equal(lines.filter((line) => line.includes('```')).length, 0)
+  assert.match(
+    md,
+    /\| `add_unit` \| <code class="language-json">\{<br>  "ok": true,<br>  "tags": "a\\\|b &amp; &lt;x&gt;"<br>\}<\/code> \|/,
+  )
+  assert.match(md, /\| plain \| Before <code class="language-ts">const a = `x`<br>return a<\/code> after \|/)
+  assert.ok(md.includes('"ok": true'))
+  assert.ok(md.includes('return a'))
 })
 
 test('a fenced block inside a list in a blockquote keeps both containers on every line', () => {

@@ -121,9 +121,25 @@ function md(node, url, ctx) {
   const name = node.name.toLowerCase()
   if (SKIP.has(name) || hidden(node)) return ''
   const inner = () => children(node, url, ctx)
-  // Before `code`: a <pre> keeps its lines, indentation and language as a fenced code block.
+  // Before `code`: a <pre> keeps its lines, indentation and language as a fenced code block. A table cell
+  // has to stay on one line, so there it becomes inline HTML code with <br> between lines.
   if (name === 'pre') {
-    const block = fenced(preLanguage(node), preText(node))
+    const text = preText(node).replace(/\r\n?/g, '\n')
+    const language = preLanguage(node)
+    if (ctx.table > 0) {
+      const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\|/g, '\\|')
+        .replace(/\n/g, '<br>')
+      const cls = language
+        ? ` class="language-${language.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
+        : ''
+      ctx.cellCode.push(`<code${cls}>${escaped}</code>`)
+      return `\uE000CELLCODE${ctx.cellCode.length - 1}\uE001`
+    }
+    const block = fenced(language, text)
     ctx.codeBlocks.push(block)
     return blocks(`\uE000CODE${ctx.codeBlocks.length - 1}\uE001`)
   }
@@ -184,7 +200,12 @@ function md(node, url, ctx) {
       const walk = (n) => {
         for (const c of n.children ?? []) {
           if (c.type !== ELEMENT_NODE) continue
-          if (c.name === 'tr') rows.push(c.children.filter((d) => d.type === ELEMENT_NODE && (d.name === 'td' || d.name === 'th')).map((d) => tidy(children(d, url, ctx)).replace(/\s+/g, ' ').replace(/\|/g, '\\|')))
+          if (c.name === 'tr') rows.push(c.children.filter((d) => d.type === ELEMENT_NODE && (d.name === 'td' || d.name === 'th')).map((d) => {
+            ctx.table++
+            const cell = tidy(children(d, url, ctx))
+            ctx.table--
+            return cell.replace(/\s+/g, ' ').replace(/\|/g, '\\|')
+          }))
           else walk(c)
         }
       }
@@ -276,7 +297,7 @@ export function pageToMarkdown(html, url) {
   if (!main) return null
   // Markdown's own characters in the text stay as they are: the pages use few, and escaping them all reads worse.
   // Comments go first: ultrahtml drops the text right before one, and React islands put <!-- --> between text runs.
-  const ctx = { codeBlocks: [] }
+  const ctx = { codeBlocks: [], cellCode: [], table: 0 }
   const converted = md(parse(quoteAttributes(main.replace(/<!--[\s\S]*?-->/g, ''))), url, ctx)
   const cleaned = tidy(converted)
     .split('\n')
@@ -290,7 +311,7 @@ export function pageToMarkdown(html, url) {
             .replace(/ {2,}/g, ' '),
     )
     .join('\n')
-  const body = restoreCode(cleaned, ctx.codeBlocks)
+  const body = restoreCode(cleaned, ctx.codeBlocks).replace(/\uE000CELLCODE(\d+)\uE001/g, (_, index) => ctx.cellCode[Number(index)])
   const yaml = (s) => JSON.stringify(s)
   return `---\ntitle: ${yaml(title)}\nurl: ${url}\ndescription: ${yaml(description)}\n---\n\n${body}\n`
 }
