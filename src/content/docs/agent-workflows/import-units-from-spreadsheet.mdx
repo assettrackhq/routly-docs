@@ -1,0 +1,202 @@
+---
+title: Import units from a spreadsheet
+description: Map spreadsheet rows to unit imports, inspect the dry-run tally and then apply a traceable batch.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+---
+
+Bring a depot’s units into Routly in one traceable batch: have an agent map your spreadsheet rows to unit imports, check the fields a unit answers with, run the import as a dry run, read every line of the tally, and only then apply it. The dry run and the real import use the same plan, so the preview says what the write will do.
+
+All JSON here is illustrative, not measured. Idents, names, plates, groups and ids are placeholders. Never put API keys, passwords or webhook secrets in a sheet or a prompt; an import needs none of them. The ident is the device ID the camera or tracker authenticates with, not a secret.
+
+## What you need
+
+- An Integrator role and an Owner-level key that includes `settings.write`; only an Owner holds it.
+- A spreadsheet with one row per device. The required column is `ident`. Optional columns are `protocol` (`jt808`, `teltonika` or `n9m`), `name`, `plate`, `model`, `cameraChannels` (a whole number from 1 to 16) and `group` (a unit group by name, created when missing).
+- Up to 500 rows per call. Split a longer sheet into several calls; the same row sent twice changes nothing, so a retry is safe.
+- An install whose units are not locked to a provider. If they are, the import is refused and the provider adds the units.
+
+## Steps
+
+### `describe_schema`
+
+Ask what a unit answers with, so your columns match the field names other tools use.
+
+```json
+{ "of": "unit" }
+```
+
+An illustrative trimmed answer:
+
+```json
+{
+  "shapes": {
+    "unit": {
+      "about": "One vehicle as the board draws it.",
+      "fields": {
+        "ident": "The terminal id the camera authenticates with; one per vehicle.",
+        "protocol": "What the device speaks, from its first session; null until it connects.",
+        "name": "What the fleet calls it.",
+        "plate": "Registration plate.",
+        "model": "What the fleet calls the model."
+      }
+    }
+  }
+}
+```
+
+The text says `What unit answers with.` The import row also takes `cameraChannels` and `group`: `group` names a group by name and never by id, and `cameraChannels` sets how many camera channels a new unit has. A blank cell leaves an existing unit’s field as it is. For a new unit, `name` falls back to the plate and then the ident, `cameraChannels` defaults to 2, and when `protocol` is absent the ident is read for it.
+
+### Map the sheet and call `import_units` with `dryRun`
+
+Turn each spreadsheet row into an object and send the list with `"dryRun": true`.
+
+```json
+{
+  "rows": [
+    {
+      "ident": "1234567890",
+      "protocol": "jt808",
+      "name": "Van 12",
+      "plate": "AB12 CDE",
+      "group": "North depot"
+    },
+    {
+      "ident": "350000000000001",
+      "protocol": "teltonika",
+      "name": "Truck 4",
+      "plate": "XY34 ZZZ",
+      "group": "North depot"
+    }
+  ],
+  "dryRun": true
+}
+```
+
+An illustrative answer:
+
+```json
+{
+  "lines": [
+    {
+      "ident": "1234567890",
+      "outcome": "add",
+      "error": null,
+      "changes": [],
+      "unitId": null,
+      "knocking": false
+    },
+    {
+      "ident": "350000000000001",
+      "outcome": "add",
+      "error": null,
+      "changes": [],
+      "unitId": null,
+      "knocking": true
+    }
+  ],
+  "newGroups": ["North depot"],
+  "applied": false,
+  "dryRun": true
+}
+```
+
+The text reads `Dry run, nothing written: 2 new, 0 changed, 0 as they were, 0 refused. Send it again without dryRun to apply.` `lines` has one entry per row, in order:
+
+- `add`: the ident is new and the row would create a unit. On a dry run its `unitId` is `null`.
+- `update`: the unit exists and `changes` lists the fields the row would change, `group` included.
+- `same`: the row matches its unit already, so nothing would change.
+- `error`: the row is left out, with the reason in `error`; one bad row does not refuse the whole list. Reasons include `no ident`, `protocol is one of jt808, teltonika, n9m`, `channels must be a whole number from 1 to 16` and a repeat such as `the same ident as row 1`.
+
+`newGroups` names the groups the import would create, and `knocking` is true for an ident a camera has already dialled in with, which helps you spot a unit already reporting under that ident. A row for an existing unit keeps its protocol; only its name, plate, model, camera channels and group can change.
+
+A list shorter than 1 row or longer than 500 is refused whole: `bad_request` with `send 1 to 500 rows, one per camera` and a hint to split a longer list into several calls, since the same row sent twice changes nothing.
+
+### Read the tally before applying
+
+Check the four counts in the dry-run text against your sheet. Fix any row with an `error`, and rerun the dry run until the counts are what you expect; nothing has been written. If the dry run reports `units_locked` with `units are added by your provider`, stop: the install is managed by a provider, and asking the provider is the only route.
+
+### `import_units` for real
+
+Send the same rows again without `dryRun`, adding an `idempotencyKey` so a retry after a lost answer returns the first receipt instead of a second batch.
+
+```json
+{
+  "rows": [
+    {
+      "ident": "1234567890",
+      "protocol": "jt808",
+      "name": "Van 12",
+      "plate": "AB12 CDE",
+      "group": "North depot"
+    },
+    {
+      "ident": "350000000000001",
+      "protocol": "teltonika",
+      "name": "Truck 4",
+      "plate": "XY34 ZZZ",
+      "group": "North depot"
+    }
+  ],
+  "idempotencyKey": "north-depot-2026-12-21"
+}
+```
+
+An illustrative answer:
+
+```json
+{
+  "lines": [
+    {
+      "ident": "1234567890",
+      "outcome": "add",
+      "error": null,
+      "changes": [],
+      "unitId": "unit_7f3a",
+      "knocking": false
+    },
+    {
+      "ident": "350000000000001",
+      "outcome": "add",
+      "error": null,
+      "changes": [],
+      "unitId": "unit_2b8c",
+      "knocking": true
+    }
+  ],
+  "newGroups": ["North depot"],
+  "applied": true
+}
+```
+
+The text reads `Imported: 2 new, 0 changed, 0 as they were, 0 refused. Each line says why a row was refused.` Each added or changed unit now has its `unitId` in its line, and every unit the batch added or changed is recorded in the audit log as a `settings.write` entry naming that unit, so the batch is traceable device by device. Rows are matched by ident, so sending the same list again changes nothing: existing matches come back as `same`.
+
+## Check it worked
+
+- The real run’s four counts match the dry run’s, and every applied line has a `unitId`.
+- `list_units` or the **Units** screen shows the new units with the expected name, plate and protocol.
+- The **Groups** screen shows each group named in `newGroups`, with the imported units as members.
+- A second dry run of the same rows reports all rows as `same` with no new groups.
+- The audit log holds one `settings.write` entry per unit the import added or changed.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Refused with `units_locked` and `units are added by your provider` | The install’s units are managed by its provider. | Ask the provider to add the units; nothing was written. |
+| Refused with `send 1 to 500 rows, one per camera` | The list is empty or longer than 500 rows. | Split the sheet into batches of at most 500 rows. |
+| A row comes back `error` with `no ident` | The ident cell is empty. | Fill the ident for that row and rerun the dry run. |
+| A row comes back `error` with `protocol is one of jt808, teltonika, n9m` | The protocol cell has another value or a spelling slip. | Use one of the three names, or leave the cell blank to have the ident read for it. |
+| A row comes back `error` saying `the same ident as row …` | The same ident appears twice in one list. | Remove the duplicate row. |
+| A row comes back `error` about channels | `cameraChannels` is not a whole number from 1 to 16. | Correct the cell; a new unit defaults to 2 when blank. |
+| A row came back `same` instead of changing a protocol | A row for an existing unit keeps its protocol. | Leave the protocol as it was; protocol changes are a separate device change. |
+| The real import is refused after a good dry run | The fleet became locked, or the key lost `settings.write`. | Check the refusal code; nothing was written. |
+| A retry might have run twice | The answer to the first call was lost. | Resend the identical rows with the same `idempotencyKey`. |
+
+## Related
+
+- [Manage units reference](/mcp-reference/manage-units/)
+- [Groups and zones reference](/mcp-reference/groups-and-zones/)
+- [Vehicles and telemetry reference](/mcp-reference/vehicles-and-telemetry/)
+- [Connect agents](/agents-and-api/connect-agents/)
