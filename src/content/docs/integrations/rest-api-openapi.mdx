@@ -10,21 +10,21 @@ The console's screens use JSON REST routes under `/v1/`, and every install descr
 
 ## What the REST API is
 
-The REST API is the console API with no separate token scheme or OAuth server. A caller signs in as a person, receives a session cookie, and every request is checked against that person's current role and the action the route needs. The roles are **Owner**, **Operator** and **Viewer**; see [Roles and access](/fleet-and-access/roles-and-access/).
+The REST API is the console API with no separate token scheme or OAuth server. A caller signs in as a person, receives a session cookie, and every request is checked against that person's current role and the route's action. Roles are **Owner**, **Operator** and **Viewer**; see [Roles and access](/fleet-and-access/roles-and-access/).
 
-Most `/v1/` routes take and answer JSON; a few answer file bytes, such as a clip or an event package. Routes that need an action name it with the `x-routly-action` extension, for example `card.write` on a review or a comment. Routes that read days accept an optional `X-Time-Zone` header with the caller's IANA zone; it applies while the organisation has set no zone of its own, and an unknown zone counts as absent.
+Most `/v1/` routes take and answer JSON; a few answer file bytes, such as a clip or an event package. Routes that need an action name it with the `x-routly-action` extension, for example `card.write` on a review or comment. Routes that read days accept an optional `X-Time-Zone` header with the caller's IANA zone; it applies while the organisation has set no zone, and an unknown zone counts as absent.
 
 ## Read the OpenAPI document
 
 `GET /v1/openapi.json` is public: it needs no session and answers with `application/json`. It carries nothing from the install, so any script, type generator or browser can fetch it.
 
-The document is OpenAPI 3.1.0 with `info.title` **Routly**, the contract's version in `info.version`, and the install itself as the single server at `/`. It names a cookie session as the security scheme and states that API keys are served only at `/v1/mcp` and are not an alternative here. Each operation carries its summary, parameters, request body where there is one, and a schema or description for every status it can return, refusals included. Generate types or request builders from it instead of copying route shapes out of this page.
+The document is OpenAPI 3.1.0 with `info.title` **Routly**, the contract's version in `info.version`, and the install itself as the single server at `/`. It names a cookie session as the security scheme and states that API keys are served only at `/v1/mcp` and are not an alternative here. Each operation carries its summary, parameters, request body if any, and a schema or description for each status, refusals included. Generate types or request builders from it instead of copying route shapes from this page.
 
 ## Sign in with a session
 
-Send the person's credentials to `POST /v1/auth/sign-in` as JSON. A successful answer sets an `HttpOnly`, `SameSite=Lax` session cookie and returns the profile, including `id`, `email`, `name`, `role` and `twoFactor`, which reports whether the account has two-step verification on.
+Send the person's credentials to `POST /v1/auth/sign-in` as JSON. A successful answer sets an `HttpOnly`, `SameSite=Lax` session cookie and returns the profile, including `id`, `email`, `name`, `role` and `twoFactor`, which reports whether two-step verification is on.
 
-When two-step is on, the first answer is HTTP 200 with `{"twoFactor": true}` and sets no cookie. Repeat the request with the same email and password plus the `code` from the authenticator app, or a backup code; that answer returns the profile and sets the cookie. Check for `id` to tell the answers apart, not `twoFactor`, because the profile carries that field too.
+When two-step is on, the first answer is HTTP 200 with `{"twoFactor": true}` and sets no cookie. Repeat the request with the same email and password plus the `code` from the authenticator app, or a backup code; that answer returns the profile and sets the cookie. Check for `id`, not `twoFactor`, because the profile carries that field too.
 
 | Sign-in outcome | Status | Body |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ When two-step is on, the first answer is HTTP 200 with `{"twoFactor": true}` and
 | Unknown email or wrong password | 401 | `{"error": "wrong email or password"}` |
 | Wrong or spent code | 401 | `{"error": "wrong code"}` |
 
-Wrong answers are counted on the account. After five wrong answers the next try waits, doubling up to a minute; it answers 429 with `{"error": "too many tries — wait a moment and try again"}` and a `retry-after` header in seconds. A successful sign-in clears the count. A backup code is spent when used, whether or not the sign-in succeeds.
+Wrong answers are counted on the account. After five wrong answers the next try waits, doubling up to a minute; it answers 429 with `{"error": "too many tries — wait a moment and try again"}` and a `retry-after` header in seconds. A successful sign-in clears the count. A backup code is spent when used, whether or not sign-in succeeds.
 
 `GET /v1/auth/me` returns the same profile while the session is live. `POST /v1/auth/sign-out` ends the session and clears the cookie. Sessions expire after the install's lifetime, 30 days by default; a missing or expired cookie answers 401 `{"error": "sign in"}`.
 
@@ -102,7 +102,7 @@ Illustrative second request and first answer, not measured on a live install:
 
 ## Cookies, origin checks and limits
 
-The session cookie is `HttpOnly`, so browser code cannot read it, and `SameSite=Lax`. Browser `fetch` calls set `credentials: 'include'`; a server-side client keeps the cookie from the sign-in response and sends it as a `Cookie` header on later requests.
+The session cookie is `HttpOnly`, so browser code cannot read it, and `SameSite=Lax`. Browser `fetch` calls set `credentials: 'include'`; a server-side client keeps the sign-in cookie and sends it as a `Cookie` header on later requests.
 
 Unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) are refused with 403 `{"error": "a write from another origin"}` when the browser reports the request as cross-origin, through `Sec-Fetch-Site` or an `Origin` header whose host differs from `Host`. Reads pass, and a request with neither header is treated as non-browser, so server-side scripts are unaffected. The exact paths `/v1/ingest` and `/v1/mcp` are exempt; they do not use the console cookie. Nothing in the API adds cross-origin browser access, so serve a browser REST integration from the install's origin.
 
@@ -126,13 +126,13 @@ HTTP refusals are JSON objects with an `error` string and, where the route gives
 | 429 | `{"error": "too many tries — wait a moment and try again"}` | Repeated wrong sign-in or code. Wait for `retry-after` seconds. |
 | 500 | `{"error": "something broke"}` | The server failed. After a failed write, read the record again before retrying. |
 
-Other routes validate their own fields and answer 400 with their own sentence. An unknown `/v1/` path answers JSON `no such endpoint`, not the console's HTML page. Check the OpenAPI document for each route's exact refusals.
+Other routes validate their fields and answer 400 with their own sentence. An unknown `/v1/` path answers JSON `no such endpoint`, not the console's HTML page. Check the OpenAPI document for exact refusals.
 
 ## API keys are for MCP only
 
 API keys start with `fsk_` and are accepted as `Authorization: Bearer` or `X-Api-Key` only at `/v1/mcp` and paths under it. A key presented to a session-guarded `/v1/` console route is not resolved at all and is refused with 401 `{"error": "a key cannot use this route: speak MCP at /v1/mcp"}`. When a key is presented at `/v1/mcp`, the session cookie is ignored; the request is the key's. Do not send a key to `/v1/events` or another REST route: it is not a bearer-token API.
 
-This is deliberate: a leaked key cannot drive the console API, mint wider keys, manage people or delete evidence, and there is no OAuth flow to lean on. Keys act as their owner's current role limited to the key's own actions, from the ten listed in [Make and manage API keys](/agents-and-api/api-keys/). For unattended automation, connect an agent through MCP with a key, as described in [Connect an agent to Routly](/agents-and-api/connect-agents/).
+This is deliberate: a leaked key cannot drive the console API, mint wider keys, manage people or delete evidence, and there is no OAuth flow to lean on. Keys act as their owner's current role limited to the key's own actions, from the ten listed in [Make and manage API keys](/agents-and-api/api-keys/). For unattended automation, connect an agent through MCP with a key ([Connect an agent to Routly](/agents-and-api/connect-agents/)).
 
 ## Next step
 

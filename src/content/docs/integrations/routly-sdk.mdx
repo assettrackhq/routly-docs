@@ -71,7 +71,7 @@ A non-success answer throws `RoutlyError` with `status`, `message` and an option
 
 With `timeoutMs` set, a call that runs too long rejects with a `TimeoutError`; aborting through a call's `signal` rejects with the signal's reason. Both are fetch rejections, not `RoutlyError`. The SDK retries nothing. After a review or comment request that got no answer, read the card or its thread before sending again; sending a comment twice creates two comments.
 
-This TypeScript example signs in, handles two-step verification, reviews one page of cards, comments, reads the thread and builds a file URL:
+This TypeScript example runs in a same-origin browser page with the user's session cookie: the browser stores the cookie after sign-in and sends it on every call. Node's `fetch` does not retain the session cookie; for another runtime, use the `fetch` and `headers` cookie handling described above. The example signs in, handles two-step verification, reviews one page of cards, comments, reads the thread and builds a file URL:
 
 ```ts
 import {
