@@ -1,0 +1,148 @@
+---
+title: Receive and verify Routly alert webhooks
+description: Configure an alert webhook, verify Standard Webhooks signatures and handle retries, rotation and delivery results safely.
+roles:
+  - Integrator
+  - Dispatcher
+lastChecked: 2026-12-23
+---
+
+An alert can post a signed webhook to a URL you control whenever it fires. The payload has a fixed version 1 shape, the signature follows Standard Webhooks, and every address gets its own signing secret. This page covers making the webhook in the console, verifying what arrives, rotating the secret without losing deliveries, and reading what Routly recorded about each try.
+
+## What a webhook action is
+
+An alert watches units and fires when its condition holds or breaks. Each firing runs the alert's actions in order: a card, an email, a push, a pop-up, a recorded clip or still, or a webhook. A webhook is one action among several, not a replacement for the alert's other actions. Adding a webhook never stops a card or a clip from being made, and an alert may have more than one action, including several webhooks.
+
+The webhook is one-way. Routly posts to your endpoint and records the HTTP status your endpoint answered. Nothing in the console or over MCP lets an agent acknowledge, resolve, close or reopen an alert firing through the webhook. If you need a person to review or resolve something, pair the webhook with a card action and let people work the card in the console. The webhook also does not feed values back into the alert, change its trigger or silence it.
+
+Alert kinds and triggers are managed in **Settings > Alerts**, in the **Templates** group of the Settings list. People who may read alerts can open the screen; only people whose role may change alerts can edit one. The same permission, `alerts.write`, governs changing an alert over the session API and reading or rolling a webhook secret.
+
+## Create a webhook alert in the console
+
+1. Open **Settings > Alerts** and select **New alert**.
+2. Give the alert a name and choose its level, then build the **When** side: the trigger, any filters, and any timing such as how long a state must hold or how often it may fire.
+3. On the **Then** side, add an action and choose **Webhook**. Enter the endpoint in **URL** and save the alert.
+4. Reopen the saved alert. The webhook action has a **Signing secret** row whose action is **Show**; before the alert is saved the row reads **Save the alert first**. Select **Show** and the secret appears in that row with a copy button, with a **Roll secret** action beside it showing when the old secret stops signing.
+5. Open the **Test** tab to run the alert against stored history. A test shows what the alert would have fired and does not post to your webhook.
+
+The URL must be a full HTTPS address, carrying no username or password. Routly refuses an HTTP address, an address on localhost, on a private network or on a non-routable range, and it checks every address a hostname resolves to before connecting, so an internal receiver or a name that resolves inward will not be called. Redirects are not followed: a `301`, `302` or other redirect is treated as a failed answer and is not retried. The URL is stored as saved, and one address has one signing secret shared by every alert that posts to it.
+
+The alert list shows a webhook action by its host. The full address and the signing secret's controls sit in the alert editor in the console, and only a signed-in person whose role may change alerts can reveal or roll the secret. When you select **Show**, the console reads the secret through the session REST route `POST /v1/webhooks/secret` with `{"url": "https://example.test/hooks/routly"}`; the response holds the address, the current secret and when any previous secret stops signing. Rolling calls `POST /v1/webhooks/roll` with the same `url` and an optional `keepHours`. Neither route is an MCP tool, and an API key cannot call them: agents cannot read or roll a webhook secret. Reading and rolling leave audit rows named **Webhook secret shown** and **Webhook secret rolled** that record the host and never the secret itself.
+
+Agents with MCP access can list alerts, save alerts and test alerts within their key's permissions, but the secret stays out of every MCP answer. An API key also cannot point an alert at a new outside address: a webhook URL or email address the alert does not already hold is refused for a key and must be set by a person in the console. A key may keep or reuse the webhook address the alert already has.
+
+## The payload version 1
+
+Every delivery is a JSON object with `content-type: application/json`. Its top-level fields are fixed:
+
+```json
+{
+  "version": 1,
+  "delivery": "firing-7c2d-a0",
+  "alert": { "id": "alert-4b91", "name": "Speeding", "level": "high" },
+  "firing": {
+    "id": "firing-7c2d",
+    "at": "2026-12-23T09:14:00.000Z",
+    "edge": "start",
+    "status": "fired"
+  },
+  "unit": { "id": "van-7", "name": "Van 7", "plate": "ABC 123" },
+  "trigger": { "kind": "speed", "test": "above", "above": 90, "lat": 59.3, "lon": 18.1 },
+  "values": {
+    "unit": "Van 7",
+    "time": "2026-12-23 10:14",
+    "event": "Speeding",
+    "plate": "ABC 123",
+    "address": "near Example Street",
+    "addressCredit": "Place names by GeoNames"
+  },
+  "card": null
+}
+```
+
+The values above illustrate the shape; the contents of `trigger` and `values` depend on which alert fired and on the unit.
+
+- `version` is `1`. Check it and ignore a version you do not know rather than guessing field meanings.
+- `delivery` identifies this send attempt sequence for one action of one firing. It stays the same across every retry and is also sent as the `webhook-id` header. When the action creates a card in the same firing, `card` is `{ "id": "...", "link": "..." }`; otherwise it is `null`.
+- `alert` names the alert that fired and its level.
+- `firing` names the firing. `at` is when the firing belongs on the timeline, in UTC, and is the time to use for the event itself. `edge` is `start` or `end` for alerts that act on both edges. `status` is the firing's status. A webhook is only posted for a firing that fired when it happened; a late firing, one that reached the alert too far after the fact, keeps only its video and image actions and never sends a webhook.
+- `unit` names the unit, with its plate when known.
+- `trigger` is the condition that fired, including the measurements or position carried with it.
+- `values` is a map of strings used to fill alert templates, such as the unit name, local time, event name, speed, zone, address and a link back to the console. A value the firing does not have is absent, so treat missing keys as normal and read only the fields you need.
+- `card` names a card made earlier in the same firing, when there is one.
+
+Treat `trigger`, `values` and any future added fields as extensible. Read the fields you know by name and ignore extras. Store the `webhook-id` and the raw body before doing slow work.
+
+## Verify the signature
+
+Routly signs each request with the address's secret using Standard Webhooks version 1. Three headers accompany the body:
+
+| Header | Meaning |
+| --- | --- |
+| `webhook-id` | The delivery id, the same on every try of the same send. |
+| `webhook-timestamp` | Unix time in seconds when this try was signed. It is fresh on each try, not the firing time. |
+| `webhook-signature` | One or more space-separated `v1,` signatures over the delivery. |
+
+The signing key is the bytes that the secret's base64 text decodes to after stripping the `whsec_` prefix. The signed content is the delivery id, a dot, the timestamp, a dot, and the exact request body, in that order:
+
+```
+${webhook-id}.${webhook-timestamp}.${raw body}
+```
+
+The signature is `v1,` followed by the base64 HMAC-SHA256 of those bytes. Verify against the raw bytes you received before parsing or re-serialising the JSON, because any whitespace change breaks the signature. Header names arrive lowercase in Node.
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
+// secret is the whsec_ value shown in the console.
+const key = Buffer.from(secret.slice('whsec_'.length), 'base64')
+
+export function verifyWebhook(rawBody, headers) {
+  const id = headers['webhook-id']
+  const timestamp = headers['webhook-timestamp']
+  const signatures = headers['webhook-signature']
+  if (!id || !timestamp || !signatures) return false
+
+  // Reject a timestamp far from this server's clock.
+  const sent = Number(timestamp)
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  if (!Number.isFinite(sent) || Math.abs(nowSeconds - sent) > 300) return false
+
+  const base = `${id}.${timestamp}.${rawBody}`
+  const mac = createHmac('sha256', key).update(base).digest('base64')
+  const expected = Buffer.from(`v1,${mac}`)
+
+  // A rotating secret sends the new signature and the old one in one header.
+  for (const entry of signatures.split(' ')) {
+    const candidate = Buffer.from(entry)
+    if (candidate.length === expected.length && timingSafeEqual(candidate, expected)) {
+      return true
+    }
+  }
+  return false
+}
+```
+
+The snippet checks a five-minute tolerance, which suits a receiver whose clock is kept in step. Pick a window that matches your clocks and reject anything outside it. The timestamp limits replay of captured bytes, but a retry of a failed delivery legitimately keeps the same `webhook-id` while carrying a new timestamp. Dedupe on `webhook-id` (or `delivery`): save the ids you have processed and answer `2xx` to a duplicate without repeating its side effects. Do not dedupe on the timestamp or the body alone.
+
+Return any `2xx` status once the delivery is accepted. Routly reads only the status code; the body of your answer is not interpreted and is not stored in the firing.
+
+## Retries and delivery results
+
+A webhook gets up to 15 tries by default. Each request has a 10-second deadline, and waits between tries grow rather than repeating at a fixed interval, so a receiver that is down for a while does not cause a tight loop. A try is retried on an ordinary network or DNS failure, including an unresolvable hostname, a timeout, a `408`, a `429` or any `5xx` response. Hopeless refusals fail at once without another try: other `4xx` responses, redirects, and a URL pointing at localhost or a private address or a hostname that resolves to a private address. If the endpoint accepts nothing within the install's try limit, the action is recorded as failed with the last reason.
+
+Because a waiting webhook action is exempt from the rule that skips stale actions after an outage, a delivery can arrive well after `firing.at`. Use `firing.at` for when the event happened, `webhook-timestamp` for when this try was signed, and `delivery` to spot retries of the same send. The payload is rebuilt on each try and re-reads live details such as the unit's plate and install settings, so `values` and other fields can differ if that data changed between tries. `webhook-id` and `delivery` stay the same on every try, while `webhook-timestamp` and the signature are fresh each time.
+
+The firing view in **Log > Alert log** records what happened to each action. For a webhook action, the useful states are waiting (with the number of tries so far, the last answer or error, and the next retry time), done (with the HTTP status your endpoint returned), and failed (with the reason, such as a `404` answer, a redirect, a refused private address or exhausting the tries). A cancelled action means the alert was switched off or deleted before the send ran, and a skipped action means it was no longer news. Disabling or deleting an alert cancels waiting actions, so check the action state before assuming a delivery never happened.
+
+## Rotate the signing secret safely
+
+Each address has one current secret. Rolling mints a new secret and keeps the old one signing for a grace period, so receivers can change their copy without rejecting deliveries. In the console, open the saved alert's webhook action, select **Show** to reveal the secret, then select **Roll secret**. Through the session REST route, send an optional `keepHours`: the default is 24 hours, the maximum is 168 hours, and `0` stops the old secret at once for a secret that leaked. A larger value is refused with a message naming the maximum. Rolling an address no saved alert uses answers `404` with `no alert has saved a webhook to this url`.
+
+While the previous secret is still valid, every request carries two signatures in `webhook-signature`, separated by a space: the new secret's first and the old secret's next. Verify each space-separated `v1,` entry with the secret you hold and accept the request if any entry matches, exactly as the snippet above does. Update your receiver to the new secret inside the grace period. The console and the reveal response show the current secret and `previousUntil`, which is the end of the grace period or `null` when no old secret remains.
+
+Reading the secret shows it on screen only; Routly does not store a copy you can recover through MCP or send it in a firing. Put the secret in your receiver's secret store, not in logs, tickets or source control. Deliveries never include the secret. During rotation, prefer verifying with the new secret first, and log only a masked fingerprint or key id if you need to tell which secret matched.
+
+## Next step
+
+Read the [events and media MCP reference](/mcp-reference/events-and-media/) to see how alerts and firings relate to cards and clips, and the [MCP concepts](/agents-and-api/mcp-concepts/) page for how API keys and permissions apply to alert writes. If you want an agent to prepare the alert while a person sets and shares the URL, check the key's permissions first and keep the webhook address under console control.
