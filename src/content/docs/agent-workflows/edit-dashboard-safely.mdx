@@ -136,7 +136,7 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   A layout sits on a 12-column grid: `x` and `w` run from 1 to 12, `y` is 0 or more, and `h` is 1 to 12. One screen holds at most 24 cards, and card keys must be unique on the screen. Card titles are at most 80 characters.
+   A layout sits on a 12-column grid: `x` is 0 to 11, `y` is 0 or more, `w` is 1 to 12 and `h` is 1 to 12. One screen holds at most 24 cards, and card keys must be unique on the screen. Card titles are at most 80 characters.
 
 5. **Rehearse with `dryRun: true` first.** Send the same `update_dashboard` call with `dryRun: true` added. The call runs the whole handler and rolls it back, so nothing is written and nobody else is disturbed. The answer text starts `Dry run, nothing written. Sent without dryRun, the call would answer: …` and `structuredContent` carries `dryRun: true`. A refusal on a dry run is the same refusal the real call would give, so fix it there.
 
