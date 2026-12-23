@@ -1,0 +1,191 @@
+---
+title: Enable agents on a self-hosted Routly install
+description: Configure HTTPS, public links and trusted proxy handling, issue a server-local key and test HTTP and stdio MCP safely.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+---
+
+A self-hosted install serves agents from the same `/v1/mcp` endpoint as the console, on your own domain and certificate. This page covers the settings, transports and checks that prove it answers.
+
+## What you need
+
+- The server's `.env` file and Compose stack.
+- A public HTTPS name for the console, such as `https://fleet.example.com`.
+- A person account whose role fits: Viewer reads; Operator or Owner changes; `audit.read` is Owner only.
+- `routly` in the server container (`docker compose exec server pnpm routly …`) or a checkout.
+
+## Addresses and links
+
+The first pair tells a CLI where the install is and which key to send; the second sets what links use. Compose loads `.env` into the server and sets some values itself.
+
+### `ROUTLY_URL` and `ROUTLY_KEY`
+
+`ROUTLY_URL` is the install's base address; the CLI accepts it with or without `/v1/mcp`. Unset, it uses the install last signed in to with `routly login`, else `http://localhost:5181`, unpublished by the stock stack; use `https://fleet.example.com` from outside the box.
+
+`ROUTLY_KEY` holds the key as `fsk_…` and wins over a stored key. Keep it in the agent process's environment or a secret manager, never in a committed file or arguments.
+
+`routly login --url https://fleet.example.com` prints a code and link for a signed-in person to approve; the CLI stores the key at `~/.config/routly/credentials.json` (or under `$XDG_CONFIG_HOME`), mode `0600` in a `0700` directory. `routly logout` forgets it here only; revoke keys under **Account** > **API keys**.
+
+### `FS_PUBLIC_HOST` for share links
+
+`FS_PUBLIC_HOST` is the public name cameras are told to dial, set by the installer to the install domain. It must resolve to the box's static public IPv4: a camera keeps the address it was given. The console shows it as the camera host.
+
+`share_clip` builds its link from it, never from the request: `url` is `FS_PUBLIC_HOST` plus `/share/<token>`. Given `https://fleet.example.com` that is a complete link; the installer's bare domain gives a host-and-path string, so set an `https://` address for one. Empty, `url` is only the path `/share/…` with hint `"FS_PUBLIC_HOST is not set, so this is a path and not a link."` Cameras also use it for control and uploads; check them after changing it.
+
+### `FS_CONSOLE_URL` for links back to the console
+
+`FS_CONSOLE_URL` is the console's public address, used in letter links, alert notifications and tool answers. It must be an `http://` or `https://` address; any other value stops the server at start with `FS_CONSOLE_URL must be an http:// or https:// address`. Compose derives it from `FS_DOMAIN` as `https://` plus that domain.
+
+Passkeys need `https` with a domain name (`http://localhost` excepted); at an IP address or plain `http` the console offers none. Empty, an alert letter names the card without linking it.
+
+Saving or updating a dashboard answers a link. With `FS_CONSOLE_URL` set, `url` is absolute:
+
+```json
+{
+  "id": "dash-weekly",
+  "name": "Weekly operations",
+  "cards": 4,
+  "url": "https://fleet.example.com/dashboards/dash-weekly",
+  "version": 1
+}
+```
+
+Without it, `url` is only the path `/dashboards/dash-weekly` with `hint` `"FS_CONSOLE_URL is not set, so this is a path and not a link."` Illustrative; see [Saved report and dashboard tools](/mcp-reference/reports-and-dashboards/) for the current shape.
+
+### `FS_TRUSTED_PROXIES` and forwarded headers
+
+`FS_TRUSTED_PROXIES` is a hop count, not an address list: how many proxies in front append to `X-Forwarded-For`. Default `0`; stock Compose sets `1` in `compose.yaml` because Caddy is the one proxy in front, and a load balancer plus Caddy is `2`.
+
+The rate limit, API request log, audit address and key address restrictions use this caller address. At `0` the socket's peer is the caller and forwarded headers are ignored; at `N` it is the `N`th entry from the right of `X-Forwarded-For`; anything further left is whatever the client wrote. Too high lets a caller forge its address, too low hides everyone behind the proxy.
+
+The setup card ignores this setting: a signed-in `GET /v1/mcp` builds `endpoint` from the browser's `Host` header and `X-Forwarded-Proto` when `http` or `https`; `X-Forwarded-Host` is ignored. Without a forwarded scheme, localhost or loopback gets `http`, other hosts `https`. Open the console at the public name agents use, forwarding that host and scheme.
+
+### HTTPS on standard ports
+
+Caddy publishes ports 80 and 443, gets the install domain's certificate and proxies to the server's internal port; `FS_PORT` defaults to `5181`, unpublished. Point agents at `https://fleet.example.com/v1/mcp`; no second port is open.
+
+Keys travel as bearer secrets, so keep them off plain HTTP; the session cookie is secure unless `FS_SECURE_COOKIE` is `false`, so leave it on.
+
+## Issue a key on the server
+
+Any signed-in person can create a key on **Account** > **API keys**. On the box, `routly key issue` does the same for an existing person:
+
+```bash
+docker compose exec server pnpm routly key issue "Claude" --owner owner@example.com
+```
+
+The name labels the key in the console and audit log. The owner must already exist here, or the command stops with `nobody signs in as <email> here`. It acts as that person with their current role, capped at what the role allows; the token prints once on stdout, status on stderr, and cannot be read back. Over HTTP, a key from another install answers `unknown_key`. Compose supplies the database settings; a checkout uses `FS_DATABASE_URL` or `FS_DATABASE_DIR`.
+
+## Remote HTTP or local stdio
+
+Routly serves 52 tools, 27 reads and 25 writes, over two transports:
+
+| Transport | Address or command | Where it runs | Use it for |
+| --- | --- | --- | --- |
+| Streamable HTTP | `https://fleet.example.com/v1/mcp` | Any machine reaching the install | MCP clients, remote CLI commands, scripts |
+| stdio | `routly mcp` | The server box, with the install's database | A client that starts a local process |
+
+The HTTP endpoint is stateless: each call carries the key as `Authorization: Bearer fsk_…` or an `x-api-key` header. `initialize` and `tools/list` answer without one; every tool call and resource read needs a live key. Rate limits, key address and country restrictions, and **Log** > **API requests** apply to HTTP only; [Connect your AI client](/agents-and-api/connect-ai-clients/) has a snippet per client.
+
+`routly mcp` speaks MCP on stdin and stdout from the install's local database: no HTTP listener, no address or country restrictions, and it still audits under the key's name. It takes the key from `--key` or `ROUTLY_KEY`; prefer the variable, since `--key` shows in `ps`. A client entry:
+
+```json
+{
+  "mcpServers": {
+    "routly": {
+      "command": "routly",
+      "args": ["mcp"],
+      "env": { "ROUTLY_KEY": "fsk_…" }
+    }
+  }
+}
+```
+
+Run it where it can open the install's database: the server box or a checkout pointed at the same one.
+
+### Discovery metadata
+
+A keyless `GET /.well-known/oauth-protected-resource` answers the install's protected-resource metadata, and the same document under `/.well-known/oauth-protected-resource/v1/mcp`: `resource` as the install origin plus `/v1/mcp`, `scopes_supported` as the key action names, `bearer_methods_supported: ["header"]`, `resource_name: "Routly"` and `resource_documentation` on the install origin. It names no authorization server: keys are minted in the console. A keyless `GET /v1/mcp` answers `401` with `WWW-Authenticate` naming the metadata address.
+
+A client expecting to register itself and walk an OAuth sign-in cannot finish; give it the endpoint, a static `Authorization` header and a key, as [Connect an agent to Routly](/agents-and-api/connect-agents/) shows.
+
+## Limits an operator may change
+
+These live in `.env` and apply after `docker compose up -d server caddy`; defaults apply when absent.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `FS_PAGE_MCP` / `FS_PAGE_MCP_MOST` | `50` / `500` | List rows per page and largest `limit`. |
+| `FS_API_BODY` | `4194304` (4 MiB) | Largest `/v1/mcp` body; past it HTTP 413. |
+| `FS_API_BATCH` | `50` | Most messages per batch; past it HTTP 400. |
+| `FS_EDGE_CALLS` / `FS_EDGE_WINDOW_SECONDS` | `1200` per `60` s | API calls per caller per window; past it HTTP 429 with `retry-after`. |
+| `FS_DEVICE_MINUTES` / `FS_DEVICE_POLL_SECONDS` | `10` / `5` | `routly login` code life and terminal poll interval. |
+| `FS_DEVICE_STARTS` / `FS_DEVICE_START_WINDOW_MINUTES` | `10` per `10` | Sign-ins one address may start per window. |
+| `FS_WEBHOOK_TRIES` / `FS_WEBHOOK_DEADLINE_SECONDS` | `15` / `10` | Delivery attempts per alert webhook and seconds per attempt. |
+| `FS_WEBHOOK_KEEP_HOURS` / `FS_WEBHOOK_KEEP_HOURS_MOST` | `24` / `168` | How long an old webhook secret signs after a roll, and the longest a roll may keep it. |
+
+`FS_EDGE_CALLS` counts per caller (key, signed-in person or address); ingest and video have their own buckets.
+
+## Back up and protect secrets first
+
+Back up before changing addresses, proxy settings or anything else:
+
+```bash
+docker compose exec -T postgres pg_dump -U routly -Fc routly > routly.dump
+docker compose cp server:/media/. ./media
+```
+
+The first dumps the database while the server runs; `pg_restore -l routly.dump` lists its contents. Run it as the superuser login (`routly`), not the server's application login. The second copies clips and tachograph files off the box. With `FS_S3_BUCKET` set, copy the bucket with the same key, secret, region and endpoint, and keep those five settings with it:
+
+```bash
+aws s3 sync s3://<bucket>/ ./media-backup --endpoint-url "$FS_S3_ENDPOINT"
+```
+
+Secrets sit in `.env`: the ingest secret, gateway token, `FS_SECRET_KEY`, camera FTP password, database passwords and any S3 key and secret. The installer writes it at `0600`; keep it there, out of git. Changing `FS_SECRET_KEY` makes stored keys of outside services unreadable. `FS_PUBLIC_HOST` also affects the gateway, so recreate both containers; `FS_DOMAIN` changes the console address Compose derives, so recreate `server` and `caddy`. Keep `ROUTLY_KEY` out of arguments and config files.
+
+## Check it worked
+
+1. **The setup card.** Sign in, open **Account** > **API keys** and check **MCP endpoint** shows `https://fleet.example.com/v1/mcp`. A signed-in `GET /v1/mcp` answers `endpoint`, a `snippet` with the `mcpServers` entry, and `tools` with `name`, `does` and `needs` (lowest role allowed); `list_units` needs `viewer`.
+2. **The tools list.** With `ROUTLY_URL` and `ROUTLY_KEY` for this install set, run `routly tools --json` (52 entries) and `routly schema list_units --json`.
+3. **One scoped read.** Run `routly call list_units --limit 1 --json`: an empty fleet answers `rows: []` with `total: 0`, otherwise one row, `total`, and `nextCursor` when there is more.
+4. **The audit log.** Open **Log** > **Audit** as an Owner, or call `list_audit` with an Owner key:
+
+```bash
+routly call list_audit --q Claude --limit 5 --json
+```
+
+Illustrative, not measured. Rows also carry `id`, `at`, target and `ip`; this excerpt keeps the key fields:
+
+```json
+{
+  "rows": [
+    {
+      "actorName": "Claude",
+      "actorKind": "agent",
+      "action": "agent.list_units",
+      "detail": { "limit": 1, "client": "routly-cli" }
+    }
+  ],
+  "total": 1
+}
+```
+
+The same call appears in **Log** > **API requests** when it went over HTTP; a stdio call leaves the audit row only.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The setup card shows `http://` or an internal hostname. | The proxy did not forward the public `Host` and `https` scheme. | Open the console at the public HTTPS name; forward the host and set `X-Forwarded-Proto: https`. |
+| A share or dashboard answer is a path with a hint naming a variable. | That variable is empty, or the server was not restarted. | Set `FS_PUBLIC_HOST` or `FS_DOMAIN` (Compose derives `FS_CONSOLE_URL` from it); recreate the server, and the gateway for `FS_PUBLIC_HOST`. |
+| Address-restricted keys are refused, or logs show a proxy's address for everyone. | `FS_TRUSTED_PROXIES` does not match the proxies in front. | Stock Compose sets `1` in `compose.yaml`; use `2` behind a load balancer plus Caddy, `0` exposed directly; recreate the server. |
+| `routly key issue` stops with `nobody signs in as … here`. | That email has no account here. | Use an existing person's email, or create the person in the console. |
+| A client gets `no_key` or `unknown_key`. | The token is missing, copied short, or from another install. | Export the whole `ROUTLY_KEY`; mint a new key on the box if unsure. |
+| `routly tools` exits 3 with `could not reach …`. | `ROUTLY_URL` is wrong or points at the internal port. | Use `https://fleet.example.com`; check DNS and the certificate. |
+
+## Next step
+
+- [Connect an agent to Routly](/agents-and-api/connect-agents/) goes from a key to a first read.
+- [Make and manage API keys](/agents-and-api/api-keys/) covers restrictions and revocation.
+- [Audit agent access](/agent-workflows/audit-agent-access/) covers reviewing agent work.
