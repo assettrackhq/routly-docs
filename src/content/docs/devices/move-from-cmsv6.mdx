@@ -1,0 +1,93 @@
+---
+title: Move your cameras from CMSV6
+description: Point one camera at a second server so it reports to Routly while CMSV6 keeps working, then move the rest one vehicle at a time.
+roles:
+  - Integrator
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import terminalId from '../../../assets/articles/move-from-cmsv6/terminal-id-channels.png';
+import rightNow from '../../../assets/articles/move-from-cmsv6/right-now.png';
+
+Point one camera at Routly while it keeps reporting to CMSV6, then move the rest of your cameras one vehicle at a time.
+
+## What moves and what stays
+
+Routly has no file import from CMSV6. Routly staff enter your vehicles, cameras, drivers, users, roles, geofences and alarm rules by hand from what you export, or you can add them in the console yourself.
+
+What moves across:
+
+- Vehicles: name, plate, depot or group, and fleet.
+- Cameras: the terminal number, SIM, firmware, and which channel is road, cabin or rear.
+- Channel names, which CMSV6 keeps per device.
+- Drivers and their cards, where the camera reads them.
+- Users, roles and who is allowed to see which fleet.
+- Geofences.
+- Alarm rules: which event raises what, and who is told.
+
+What stays behind:
+
+- Old clips and events stay in the CMSV6 archive. They do not come across; keep the CMSV6 account while that history matters.
+- Footage still on the camera's SD card does come across. You can pull it by date and time in Routly after the camera reports.
+
+You can check plan prices on the [Routly pricing page](https://routly.app/pricing/).
+
+## What you need
+
+- An **Owner** role in Routly. An Operator or Viewer cannot add units. If the company that set up your Routly account manages units, ask that company to add the camera. See [Roles and access](/fleet-and-access/roles-and-access/).
+- The camera installed and powered, with its SIM or data connection active.
+- Access to the camera or recorder's server settings, or the person who installed it.
+- The terminal ID that CMSV6 uses for the camera, from CMSV6 or the camera label.
+- The recorder's manual, because the names of its server settings differ by make and build.
+- The list of what you want to move, in whatever form you can export from CMSV6.
+
+## Steps
+
+1. If you want Routly to enter your records for you, send what you can export from CMSV6 through the [migration page](https://routly.app/migrate/) and wait until they are in the console. Otherwise, go to step 2 and add the camera yourself.
+2. In Routly, open **Objects** > **Units** and look under **A camera is dialling in**. If your camera is there, select **Claim it**. If it is not, select **New unit**. The **New unit** panel opens.
+3. On **Device type**, choose **JT/T 808 camera (BSJ, Jimi, Streamax…)**. Fill in the rest of **New unit** as in [Connect your first camera](/devices/connect-your-first-camera/). In **Terminal ID**, enter the ID the camera sends and CMSV6 shows. If you used **Claim it**, the ID is already filled in from the **Device ID** on the card. Select **Add**. The unit panel opens.
+
+   Routly ignores spaces and dashes in a JT/T 808 terminal ID. It accepts 6 to 20 digits and drops leading zeros, so `0012345678` and `12345678` are the same camera. An ID made only of zeros is refused.
+
+   <Screenshot src={terminalId} alt="Unit panel rows for Terminal ID and Channel 1 to Channel 4 named Road, Cabin, Rear and Load" caption="The Terminal ID and channel names on an existing unit; the Terminal ID must match what the camera sends." />
+
+4. On the unit panel, find **Where it dials** and select the copy button beside **Host** and beside **Port**. The panel shows the host and the JT/T 808 port to enter in the camera.
+
+5. Open the camera or recorder's server settings and find the second server slot. Leave the slot that points at CMSV6 unchanged, enter the **Host** and **Port** in the second slot, and apply the change. Look for a second server, backup server or similar setting and check the recorder's manual for its name. If the recorder offers only one server slot, do not replace the CMSV6 address; ask through the [migration page](https://routly.app/migrate/) first.
+6. Wait for the camera to report. **Where it dials** disappears from the unit panel when the camera is first heard, and **Last seen** under **Objects** > **Units** changes from **never** to a recent time.
+7. Repeat these steps for one camera at a time. Each vehicle reports to both platforms, so CMSV6 keeps working while the rest follow.
+
+## Run both side by side
+
+The camera holds two server addresses and reports to both. The first slot stays on CMSV6 and the second points at Routly.
+
+You can run both platforms as long as you like. There is no cut-over date: move a vehicle at a time, a depot at a time, or all of them together. Keep the CMSV6 account while its older clips and events matter.
+
+## Check it worked
+
+- In **Objects** > **Units**, the camera's **Last seen** shows a recent time, not **never**.
+- On the unit page, open **General**. **Right now** shows **Camera** as **Online** and **Status** as **Moving**, **Stopped** or **Parked**.
+- The unit panel no longer shows **Where it dials**.
+- Open **Video** and watch a live channel or pull a clip from the SD card.
+- The same vehicle still reports in CMSV6.
+
+<Screenshot src={rightNow} alt="Right now card showing Status Moving and Camera Online" caption="Right now on the unit's General tab: Status Moving and Camera Online." />
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| **New unit** and **Claim it** are not shown | You are not an **Owner**, or the company that set up your Routly account manages units | Ask an Owner, or that company, to add the camera. |
+| **Terminal ID is 6 to 20 digits** | The ID has letters or the wrong length for JT/T 808 | Enter the digits of the terminal ID the camera sends, 6 to 20 of them. Spaces and dashes are ignored. |
+| **Terminal ID cannot be all zeros** | The ID you entered is only zeros | Enter the camera's real terminal ID. |
+| A message says **device ... already belongs to a unit** | Another unit already uses that terminal ID; leading zeros do not make it a different camera | Open the existing unit under **Objects** > **Units**, or remove it before adding the camera again. |
+| The camera stays under **A camera is dialling in** after you add it, and the unit's **Last seen** stays **never** | The **Device ID** the camera sends differs from the unit's **Terminal ID**, so Routly does not connect the two | Compare the **Device ID** in the card with the **Terminal ID** on the unit and correct one to match the other. |
+| **Where it dials** stays visible and **Last seen** shows **never** | The camera cannot reach the **Host** or **Port**, has no data connection or power, or the second server setting was not saved | Check power and SIM, enter the **Host** and **Port** exactly as shown for the JT/T 808 camera, and apply the setting on the camera. |
+| **Host** shows **Not set** | The camera host is not set for your account | Ask the company that set up your Routly account, or Routly, to set it. |
+| The unit panel says **This device speaks JT/T 808, not Streamax N9M as it was added** | **Device type** does not match the protocol the camera sends | Open the unit under **Objects** > **Units** and change **Device type** to the protocol the camera speaks; the warning clears. If the ID no longer fits, correct **Terminal ID** too. |
+| The recorder has no second server setting | Recorder menus and builds differ | Check the recorder's manual. If it offers only one server slot, do not change the CMSV6 address; ask through the [migration page](https://routly.app/migrate/) before moving the camera. |
+| Old clips and events are missing from Routly | They stay in CMSV6; nothing is imported from it | Keep the CMSV6 account while the history matters. Pull footage still on the SD card in Routly after the camera reports. |
+| The unit shows **Offline** | The camera has no open session and has not been heard for 10 minutes | Follow [Why is my device offline?](/devices/why-is-my-device-offline/). |
+
+## Next step
+
+Watch the camera's live channels and pull footage still on its SD card with [Watch live video and pull footage from the SD card](/footage/watch-live-video-and-pull-sd-card-footage/).
