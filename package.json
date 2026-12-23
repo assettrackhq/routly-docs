@@ -8,7 +8,8 @@
     "build": "astro build && node scripts/ai/build-markdown.mjs dist https://docs.routly.app",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "node --test scripts/ai/page-to-markdown.test.mjs scripts/ai/negotiate.test.mjs"
+    "test": "node --test scripts/ai/page-to-markdown.test.mjs scripts/ai/negotiate.test.mjs scripts/ai/middleware.test.mjs scripts/ai/validate-docs.test.mjs && node scripts/ai/validate-docs.mjs",
+    "validate:full": "node scripts/ai/validate-docs.mjs --full"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.0",
