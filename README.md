@@ -51,6 +51,67 @@ when it was last checked. The platform itself is open source at
 | [Trips and reports](https://docs.routly.app/fleet-and-access/trips-and-reports/) | Build a trip report, read each column, save it to run again, export it and open a trip on the map. | Dispatcher |
 | [Download tachograph files](https://docs.routly.app/fleet-and-access/download-tachograph-files/) | Collect driver card and vehicle unit files without visiting the vehicle, check them and export the originals. Early access. | Dispatcher |
 
+### Agents and API
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Connect an agent to Routly](https://docs.routly.app/agents-and-api/connect-agents/) | Choose an MCP client or the Routly CLI, create an API key and make a first read-only fleet request. | Integrator, Everyone |
+| [Make and manage API keys](https://docs.routly.app/agents-and-api/api-keys/) | Create a scoped key, restrict where it works, keep its one-time secret safe and revoke it when it is no longer needed. | Integrator, Everyone |
+| [Connect your AI client](https://docs.routly.app/agents-and-api/connect-ai-clients/) | Configure Routly in Claude Code, Codex, Cursor, VS Code or another Streamable HTTP client and verify the tool list. | Integrator, Everyone |
+| [MCP requests, answers and safe writes](https://docs.routly.app/agents-and-api/mcp-concepts/) | Read paginated answers, use install-local dates and measurement units, and rehearse or repeat writes without unwanted changes. | Integrator, Dispatcher |
+| [Use the Routly CLI](https://docs.routly.app/agents-and-api/routly-cli/) | Log in, inspect and call MCP tools from a terminal or cron while handling dry runs, destructive calls and exit codes correctly. | Integrator, Dispatcher |
+| [Agent permissions, audit and trust](https://docs.routly.app/agents-and-api/security-and-trust/) | Set a safe trust level for agent keys, understand their hard boundaries and investigate reads, writes and revocations. | Integrator, Everyone |
+| [Troubleshoot an agent connection](https://docs.routly.app/agents-and-api/troubleshooting/) | Diagnose MCP, API-key, CLI and input failures from their exact refusal shape and apply a concrete correction. | Integrator, Everyone |
+| [Agents and API: frequently asked questions](https://docs.routly.app/agents-and-api/faq/) | Get concise answers about OAuth, transports, keys, client plugins, write safety, REST, video, shared dashboards and limits. | Everyone |
+
+### MCP tool reference
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Vehicles, trips and sensor tools](https://docs.routly.app/mcp-reference/vehicles-and-telemetry/) | Inspect units, daily trips and their threads, sensor readings and configuration, and device session logs through seven MCP tools. | Integrator, Dispatcher |
+| [Fleet status, idling, nearby units and commands](https://docs.routly.app/mcp-reference/fleet-status-and-commands/) | Read a fleet digest, idling ranking, nearest units and device command results with four MCP tools. | Dispatcher, Everyone |
+| [Unit groups, zones and zone visits](https://docs.routly.app/mcp-reference/groups-and-zones/) | List groups and zones, read visits, and create, replace or delete groups and zone geometry safely. | Integrator |
+| [Add, import, update and remove units](https://docs.routly.app/mcp-reference/manage-units/) | Rehearse a single-unit change or spreadsheet-shaped import, update a unit's settings and understand removal consequences. | Integrator |
+| [Event cards, comments, footage and clip links](https://docs.routly.app/mcp-reference/events-and-media/) | Find and inspect cards, review or comment on events and trips, queue footage, and create an expiring clip link. | Dispatcher, Everyone |
+| [Alert definitions, firings and tests](https://docs.routly.app/mcp-reference/alerts/) | Read alert scopes and delivery results, test a definition without writing, and save or delete alerts within key restrictions. | Integrator, Dispatcher |
+| [People, settings and schema tools](https://docs.routly.app/mcp-reference/people-settings-and-schema/) | Read the shapes every tool answers with, list accounts without email, read install settings and the audit log, and change settings within key limits. | Integrator, Dispatcher |
+| [Saved report and dashboard tools](https://docs.routly.app/mcp-reference/reports-and-dashboards/) | Run saved or ad-hoc reports, manage their templates, and read, run or replace install-wide dashboard definitions. | Integrator, Dispatcher |
+
+### Agent workflows
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Review the fleet each morning with an agent](https://docs.routly.app/agent-workflows/morning-fleet-triage/) | Use a fleet digest, offline units and new high-severity cards to build a morning attention list. | Dispatcher, Everyone |
+| [Investigate and review an event card](https://docs.routly.app/agent-workflows/investigate-event-card/) | Inspect an event with its sensors and trips, add evidence to its thread and review it without losing the audit trail. | Dispatcher |
+| [Request footage and send a clip to an insurer](https://docs.routly.app/agent-workflows/send-footage-to-insurer/) | Queue footage for an incident window, create a password-protected clip link and explain its expiry to the recipient. | Dispatcher, Everyone |
+| [Find the nearest unit to a place](https://docs.routly.app/agent-workflows/find-nearest-unit/) | Ask an agent for units near coordinates or an address when supported, then check the selected unit before dispatch. | Dispatcher, Everyone |
+| [Turn a fleet question into a recurring report](https://docs.routly.app/agent-workflows/create-recurring-report/) | Use a saved report or a checked specification over a chosen window, inspect its rows and save a reusable template. | Dispatcher, Integrator |
+| [Review idling and utilisation](https://docs.routly.app/agent-workflows/review-idling-utilisation/) | Rank units by idling over a seven-day window and inspect the result against the Utilisation report. | Dispatcher, Everyone |
+| [Investigate and tune a noisy alert](https://docs.routly.app/agent-workflows/tune-noisy-alert/) | Inspect an alert's firings, rehearse a change and test its effect before saving the definition. | Integrator, Dispatcher |
+| [Import units from a spreadsheet](https://docs.routly.app/agent-workflows/import-units-from-spreadsheet/) | Map spreadsheet rows to unit imports, inspect the dry-run tally and then apply a traceable batch. | Integrator |
+| [Build and change a shared dashboard](https://docs.routly.app/agent-workflows/edit-dashboard-safely/) | Read a saved dashboard, run one card to check its numbers, and change it through MCP without overwriting somebody else's edit. | Integrator, Dispatcher |
+| [Check people, keys and agent activity](https://docs.routly.app/agent-workflows/audit-agent-access/) | List who has an account, read what people and agent keys did from the audit log, and see which settings or keys need attention. | Integrator, Everyone |
+| [Check settings before changing them through an agent](https://docs.routly.app/agent-workflows/check-and-change-settings/) | Read an install's settings, check which fields an agent may write, rehearse a change with a dry run and read the result back. | Integrator |
+| [Schedule a fleet digest from cron or CI](https://docs.routly.app/agent-workflows/scheduled-fleet-digest/) | Log the Routly CLI in once or supply a key from a secret store, then run get_fleet_digest from cron or CI and read its output and exit codes. | Integrator |
+
+### Reports and dashboards
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Build report specifications for agents](https://docs.routly.app/reports-and-dashboards/report-specifications/) | Choose a report source, filter its rows, group and aggregate the result, and control columns, sorting, totals and dense output. | Integrator, Dispatcher |
+| [Six report examples you can adapt](https://docs.routly.app/reports-and-dashboards/report-examples/) | Adapt six verified report specifications for distance, daily trips, driving events, zone dwell, camera health and utilisation. | Integrator, Dispatcher |
+| [Build dashboards from three complete examples](https://docs.routly.app/reports-and-dashboards/dashboard-examples/) | Compose report cards and notes on a 12-column dashboard using widget shorthand, saved reports or full cards. | Integrator, Dispatcher |
+
+### Programmatic integrations
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Use the REST API and OpenAPI description](https://docs.routly.app/integrations/rest-api-openapi/) | Find the public OpenAPI document, authenticate a browser-session REST integration and understand why API keys belong only to MCP. | Integrator |
+| [Automate event review with the Routly SDK](https://docs.routly.app/integrations/routly-sdk/) | Create a session-based SDK client, handle two-step sign-in and use typed event, review, comment and media methods. | Integrator |
+| [Receive and verify Routly alert webhooks](https://docs.routly.app/integrations/alerts-webhooks/) | Configure an alert webhook, verify Standard Webhooks signatures and handle retries, rotation and delivery results safely. | Integrator, Dispatcher |
+| [Share clips and dashboards by link](https://docs.routly.app/integrations/share-links/) | Create an expiring link, deliver its one-time password safely and distinguish public recipients from agent-available operations. | Dispatcher, Everyone |
+| [Enable agents on a self-hosted Routly install](https://docs.routly.app/integrations/self-host-agents/) | Configure HTTPS, public links and trusted proxy handling, issue a server-local key and test HTTP and stdio MCP safely. | Integrator |
+
 ## For AI assistants and agents
 
 - [`llms.txt`](https://docs.routly.app/llms.txt) lists every article with a one-line summary.

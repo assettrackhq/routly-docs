@@ -9,7 +9,7 @@ export const GET: APIRoute = async ({ site }) => {
   const lines = [
     '# Routly Help',
     '',
-    '> Step-by-step help for Routly, a fleet platform for GPS tracking and dash-cam video: connecting JT/T 808 and Streamax N9M cameras and Teltonika trackers, finding and sharing footage, tachograph downloads, roles and white-label customer fleets.',
+    '> Step-by-step help for Routly, a fleet platform for GPS tracking and dash-cam video: connecting JT/T 808 and Streamax N9M cameras and Teltonika trackers, finding and sharing footage, tachograph downloads, roles and white-label customer fleets, connecting AI agents over MCP, using the Routly CLI, building reports and dashboards, and integrating through the REST API, SDK and webhooks.',
     '',
     'Every article is also served as Markdown at its URL followed by `index.md`. The product is at https://routly.app/; the platform source is at https://github.com/assettrackhq/routly.',
   ];
