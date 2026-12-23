@@ -1,0 +1,128 @@
+---
+title: "Agents and API: frequently asked questions"
+description: Get concise answers about OAuth, transports, keys, client plugins, write safety, REST, video, shared dashboards and limits.
+lastChecked: 2026-12-23
+roles:
+  - Everyone
+---
+Short answers to the questions that come up when connecting an agent to Routly. Each answer points to the article that covers the detail.
+
+## Connecting
+
+<details>
+<summary>Is OAuth required?</summary>
+
+No. Routly issues scoped API keys, and a key sent as `Authorization: Bearer fsk_…` or `X-Api-Key` is the whole of authentication. A `GET /v1/mcp` with no credentials answers `401` with a `WWW-Authenticate` header pointing at protected-resource metadata, so some clients try an OAuth discovery flow; configure the key header directly instead. Details in [Connect your AI client](/agents-and-api/connect-ai-clients/).
+</details>
+
+<details>
+<summary>Why does `initialize` work without a key?</summary>
+
+`initialize` and `tools/list` answer without credentials so a client can discover the server and see what is missing. `tools/call` and `resources/read` always need a key, checked before the tool runs; a call without one gets the tool refusal `no_key`. See [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
+</details>
+
+<details>
+<summary>Can I use an API key on the REST API?</summary>
+
+No. A key works only at `/v1/mcp`; REST and console routes use a signed-in console session. A key sent elsewhere is refused with HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp`. REST clients authenticate as a person; see [REST API and OpenAPI](/integrations/rest-api-openapi/).
+</details>
+
+<details>
+<summary>Which AI clients work, and what does the plugin add?</summary>
+
+Claude Code, Codex, Cursor, VS Code and any Streamable HTTP MCP client work. The Claude Code plugin bundles the endpoint and the Routly skill; for the others, or instead of the plugin, paste a `.mcp.json` entry. Setup for each client is in [Connect your AI client](/agents-and-api/connect-ai-clients/).
+</details>
+
+<details>
+<summary>Can a laptop use stdio to reach a remote Routly?</summary>
+
+No. `routly mcp` runs a local stdio process on the server itself and reads the database directly, so it cannot be driven from a laptop without the database. Remote agents use Streamable HTTP at `https://fleet.example.com/v1/mcp`; see [Connect an agent to Routly](/agents-and-api/connect-agents/) and [Use the Routly CLI](/agents-and-api/routly-cli/).
+</details>
+
+## Tools and calls
+
+<details>
+<summary>Why are there 52 tools?</summary>
+
+The endpoint serves 27 reads and 25 writes, each mapped to one fleet question or action; seven writes are annotated destructive. The catalogue is fixed by the product's tool contract, so a client sees the same list over HTTP and stdio. Browse them in the tool reference, for example [Events and media](/mcp-reference/events-and-media/) or [Reports and dashboards](/mcp-reference/reports-and-dashboards/).
+</details>
+
+<details>
+<summary>How do I choose ids, cursors, days and units?</summary>
+
+Take ids from the list tool for that object rather than inventing them. Pass a page's `nextCursor` back as `cursor` unchanged. Days are `YYYY-MM-DD` in the install's time zone, answered by `get_settings`. Measurements use the person's chosen unit. [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) covers each.
+</details>
+
+<details>
+<summary>Does a dry run write to the audit log?</summary>
+
+A dry run changes nothing and rolls back its transaction, so no write audit row survives. A read-style `agent.<tool>` entry marked `dryRun: true` is left instead. The answer begins `Dry run, nothing written.` and a refusal comes back exactly as the real call would refuse it. See [Agent permissions, audit and trust](/agents-and-api/security-and-trust/).
+</details>
+
+<details>
+<summary>Does every write take an idempotency key?</summary>
+
+No. Twelve write tools take `idempotencyKey`: `save_alert`, `save_dashboard`, `comment_on_event`, `comment_on_trip`, `save_report`, `save_unit_group`, `add_unit`, `import_units`, `request_footage`, `share_clip`, `save_zone_group` and `save_zone`. The others take none; repeating the same `idempotencyKey` with identical arguments replays the first answer, and different arguments are refused `key_reused`. See [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/).
+</details>
+
+<details>
+<summary>Why does a replayed `share_clip` answer `password: null`?</summary>
+
+A share password is shown once on the first call. A replay with the same `idempotencyKey` answers `password: null` and `passwordShownOnce: true`, so the password cannot be recovered; revoke the link and share again under a new key for a new password. See [Share clips and dashboards by link](/integrations/share-links/).
+</details>
+
+<details>
+<summary>Why did a refusal arrive with HTTP 200?</summary>
+
+A tool refusal is a successful JSON-RPC answer carrying `isError: true` and `structuredContent` with `error`, `code` and `hint`. HTTP error statuses are reserved for transport failures such as a bad key header, an oversized body or too many requests. [Troubleshoot an agent connection](/agents-and-api/troubleshooting/) shows both shapes.
+</details>
+
+<details>
+<summary>What limits should an agent stay within?</summary>
+
+One caller gets 1,200 API calls a minute, a batch holds at most 50 JSON-RPC messages, and an MCP body is at most 4 MiB. Pages return up to 500 rows and a sensor series spans at most 31 days. Refusals name the limit; see [Troubleshoot an agent connection](/agents-and-api/troubleshooting/).
+</details>
+
+## Keys and access
+
+<details>
+<summary>Can a Viewer's key write?</summary>
+
+No. A key acts as its owner's current role narrowed to the ten key actions. A Viewer's key carries only `report.run` and `alerts.read`, so a save is refused `not_allowed` with a hint naming the role the action wants. Roles and ceilings are in [Agent permissions, audit and trust](/agents-and-api/security-and-trust/).
+</details>
+
+<details>
+<summary>Can an agent see my private dashboard?</summary>
+
+There are no private dashboards. Saved screens belong to the whole install and appear to every person and every key with `report.run` as soon as they are saved. Keep live numbers in report cards and look for an existing screen before saving another. See [Security and trust](/agents-and-api/security-and-trust/).
+</details>
+
+<details>
+<summary>What is the difference between revoking a key and logging out?</summary>
+
+Revoking a key stops every copy at once and cannot be undone; the key stays listed as revoked. `routly logout` only deletes the key stored on that machine, leaving the key live on the server. To stop an agent, revoke its key under **Account** > **API keys**; see [Make and manage API keys](/agents-and-api/api-keys/).
+</details>
+
+<details>
+<summary>How do I update a saved dashboard?</summary>
+
+Read it first: `list_dashboards` with a `dashboardId` answers its `definition` and `version`. Send that `version` with `update_dashboard`; a save naming an older version is refused `conflict`, and the answer carries the new version. `delete_dashboard` takes no version. See [Reports and dashboards](/mcp-reference/reports-and-dashboards/).
+</details>
+
+## Footage, video and the SDK
+
+<details>
+<summary>Can an agent watch live video or download footage?</summary>
+
+No. No key can watch live video, download or hold clips, or stream video bytes through a tool. An agent can request a pull of SD-card footage with `request_footage` and make an expiring share link with `share_clip`; viewing happens in the console or through the link. See [Events and media](/mcp-reference/events-and-media/).
+</details>
+
+<details>
+<summary>Is there an npm package for the SDK or CLI?</summary>
+
+Neither is published on npm. The SDK and the `routly` CLI are part of a Routly source checkout or self-hosted install; the CLI is the `routly` bin there. For HTTP integrations, use the REST API with a console session. See [Routly SDK](/integrations/routly-sdk/) and [REST API and OpenAPI](/integrations/rest-api-openapi/).
+</details>
+
+## Next step
+
+Still stuck on an exact message? [Troubleshoot an agent connection](/agents-and-api/troubleshooting/) lists each refusal by code, and [Security and trust](/agents-and-api/security-and-trust/) explains the boundaries behind them.
