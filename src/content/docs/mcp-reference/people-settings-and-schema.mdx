@@ -29,11 +29,13 @@ The field names and descriptions behind every answer. Read only, no key action.
 
 | Parameter | Required | Default | Notes |
 | --- | --- | --- | --- |
-| `of` | No | All three shapes | One of `unit`, `event` or `report`. |
+| `of` | No | Every shape | One of `unit`, `event`, `report` or `dashboard`. |
 
-Without `of` the answer holds all three shapes; with it, only that one. The answer is `{shapes}`: each shape has `about`, a sentence saying what it describes, and `fields`, a map from field path to its meaning. The text line is "What every tool here answers with." or "What unit answers with." for the named shape.
+Without `of` the answer holds all four shapes; with it, only that one. The answer is `{shapes}`: each shape has `about`, a sentence saying what it describes, and `fields`, a map from field path to its meaning. The text line is "What every tool here answers with." or "What dashboard answers with." for the named shape.
 
 `unit` and `event` list the top-level keys those answers carry, such as `event.id`, `event.severity`, `event.position` and unit fields like `odometer`, `channels` and `cameraHealth`. Their measured fields are named in your units rather than in the stored metric suffix. `report` is the catalogue a report spec may use: one entry per source — `trips`, `events`, `media`, `units`, `health`, `zoneVisits`, `stops` — each an array of `key (Label, kind)` strings, where a dimension groups, a measure aggregates and an attr only shows. A field id stays as written, such as `durationMin` or `distanceKm`, even when a report answer renames it.
+
+`dashboard` is the definition the dashboard routes and `save_dashboard` and `update_dashboard` take: `parameters` (`from`, `to`, `range`, `unitIds`, `groupIds`, `groupBy`, `compare`, `compareFrom`, `compareTo`) and either `cards` or the `widgets` shorthand. Each card has `key`, `w` and `h` (1 to 12) with optional `x` (0 to 11) and `y` (0 or more) on a 12-column, 12-row grid, and `config` (`data`, `show`, `fields`, `only`, optional `widget.query` or `reportId`); a report card's `config.widget.query` is a report spec. `widgets` entries carry `layout`, `view.kind` and `query`. A refused dashboard save hints `describe_schema({ of: 'dashboard' })`; see [Saved report and dashboard tools](/mcp-reference/reports-and-dashboards/) and [MCP concepts](/agents-and-api/mcp-concepts/).
 
 `describe_schema` converts nothing and reads no fleet data. Ask for `report` before writing a spec, and `unit` or `event` before walking a row.
 
@@ -208,7 +210,7 @@ The audit log, newest first, filtered by action, free text and a day window. Rea
 
 Unlike other day windows, an omitted `from` or `to` leaves that side of the log unbounded. The rows are ordered newest first by time, with id breaking ties; the MCP tool offers no sort parameter and no actor, kind or target filter — those belong to the console and REST `GET /v1/audit`. A page holds at most 200 rows, so asking for 500 is held to 200 and the cursor is aligned to that page size. The text line reads for example "2 audit rows match, 1 on this page."
 
-Each row is the stored audit entry: `id`, `at`, `actorId` (null when nobody was signed in), `actorName`, `actorKind` (`person`, `agent`, `public` or `alert`), `action`, `target`, `detail` and `ip`. `target` is an empty string when the row names none, and `detail` is a JSON object holding what was recorded, such as the moved settings fields or the referring key. Over MCP `detail` stays an object; the REST answer serialises it as a string and renames `actorName` to `actor`. Where `detail.trip` carries `movingKmh` or `leastKm`, the answer converts them to `moving` and `least` in your units and adds a top-level `units` object naming the quantities.
+Each row is the stored audit entry: `id`, `at`, `actorId` (null when nobody was signed in), `actorName`, `actorKind` (`person`, `agent`, `public` or `alert`), `action`, `target`, `detail` and `ip`. `target` is an empty string when the row names none, and `detail` is a JSON object holding what was recorded, such as the moved settings fields or the referring key. MCP tool-call rows have an empty `ip`; only rows written by a browser session or REST call carry a client address. Over MCP `detail` stays an object; the REST answer serialises it as a string and renames `actorName` to `actor`. Where `detail.trip` carries `movingKmh` or `leastKm`, the answer converts them to `moving` and `least` in your units and adds a top-level `units` object naming the quantities.
 
 A real write leaves its own audit action, such as `settings.write`. Reads, resource reads and dry runs leave an `agent.<tool>` row naming the key and what was asked, plus the refusal code when a read was refused. A dry run's own action row is rolled back with the write; the `agent.<tool>` row for the rehearsal stays. That is what makes the log worth reading over MCP: a row names the key and what it asked.
 
@@ -245,7 +247,7 @@ Illustrative answer, not measured on a live install.
           "owner": "usr-2b8k1",
           "client": "routly-cli/0.2.2"
         },
-        "ip": "203.0.113.10"
+        "ip": ""
       }
     ],
     "total": 2,
@@ -275,7 +277,7 @@ All fields are checked whole before anything is kept, in one transaction, so a r
 
 The answer is the stored settings without `timezoneSet`, `eventTypes` or `measurement`, with brand images marked `"set"` or `null` as in `get_settings`. A real change answers for example "Changed fleetName, sharing." A call whose values already match answers "Nothing changed." with the same settings and writes no `settings.write` row. A real write leaves one `settings.write` audit row, target `settings`, listing the moved field names — `timezone` covers the first write of a zone, which also flips `timezoneSet`.
 
-With `dryRun: true` the write, its audit row and any receipt are rolled back, and the answer is what the real call would say, refusals included, with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written. Sent without dryRun, the call would answer: …". A key without `settings.write`, or one whose owner is no longer an Owner, is refused as `not_allowed`; the hint names the role or ticked action that is missing.
+With `dryRun: true` the write, its audit row and any receipt are rolled back; a rehearsal that would succeed answers as the real call would, with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written. Sent without dryRun, the call would answer: …". A refused rehearsal returns the same refusal unchanged, with no `dryRun` flag and no prefix. A key without `settings.write`, or one whose owner is no longer an Owner, is refused as `not_allowed`; the hint names the role or ticked action that is missing.
 
 ```json
 {

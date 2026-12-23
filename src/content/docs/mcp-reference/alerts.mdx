@@ -88,11 +88,14 @@ Illustrative answer, not measured on a live install.
         "unitId": "unit-001",
         "unitName": "Van 3",
         "at": "2026-12-22T16:41:07.000Z",
-        "edge": "start",
+        "edge": "end",
         "status": "fired",
         "trigger": {
-          "speed": 84,
-          "duration": 32
+          "lat": 52.52,
+          "lon": 13.405,
+          "duration": 32,
+          "distance": 0.7,
+          "maxSpeed": 84
         },
         "actions": [
           {
@@ -111,7 +114,8 @@ Illustrative answer, not measured on a live install.
     ],
     "total": 1,
     "units": {
-      "speed": "km/h"
+      "speed": "km/h",
+      "distance": "km"
     }
   }
 }
@@ -128,7 +132,7 @@ What a saved or unsaved definition would have fired on one unit over its last da
 | `unitId` | Yes | — | The unit to test over, from `list_units`. |
 | `days` | Yes | — | Whole days back from now, 1 to 31. |
 
-Give exactly one of `alertId` and `alert`; both or neither is `bad_request`. The window ends now and reaches back `days` days or the install's retention period, whichever is shorter, and is reported as `from` and `to`. The test checks the body's name, units, trigger, filters, timing and edges, and judges that unit's stored fixes, events or silences from an empty start, so nothing before the window counts.
+Give exactly one of `alertId` and `alert`; both or neither is `bad_request`. The window ends now and reaches back `days` days or the install's retention period, whichever is shorter, and is reported as `from` and `to`. The test checks the body's name, units, trigger, filters, timing and edges and replays that unit's stored fixes, events or silences from `from`: the calculator's prior state is seeded from the last fix before `from`, so no firing is reported before the window.
 
 Actions are neither run nor checked: the body is judged with a plain task action in place of its own, so an unsaved definition needs no webhook address and no footage permission, and a saved alert's actions are ignored. A camera trigger cannot be tested because a camera keeps no health history; that refusal is `bad_request`, as are an out-of-range `days` and an invalid definition. An unknown alert or unit id is `not_found`.
 
@@ -157,7 +161,7 @@ A save acts from the next batch on; nothing already stored fires because an aler
 
 Two restrictions apply to keys. A key saving an alert that pulls footage needs `sd.request`; without it the refusal is `not_allowed`, hinting to mint a key with `sd.request` or leave video and image actions out. A key may also not aim letters or webhooks at an outside destination the alert does not already hold: outside addresses and webhook URLs set by a person in the console may be kept or dropped, but a new one is refused as `not_allowed` naming it. Reach fleet people through `to` instead.
 
-With `dryRun: true` the write runs inside a transaction and is rolled back, including its audit row and idempotency receipt, so the answer is the one the call would give, refusals included, with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written." With `idempotencyKey`, the first successful answer is kept for that tool and key: repeating the same call replays it with `replayed: true`, while different arguments under the same key are refused as `key_reused`. Refusals are not kept. The answer is the saved alert, shaped as in `list_alerts`, with the text `<name> is saved; it acts on what arrives from now on.`
+With `dryRun: true` the write runs inside a transaction and is rolled back, including its audit row and idempotency receipt; a rehearsal that would succeed returns the real answer with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written." A refused rehearsal returns the same refusal unchanged, with no `dryRun` flag or prefix. With `idempotencyKey`, the first successful answer is kept for that tool and key: repeating the same call replays it with `replayed: true`, while different arguments under the same key are refused as `key_reused`. Refusals are not kept. The answer is the saved alert, shaped as in `list_alerts`, with the text `<name> is saved; it acts on what arrives from now on.`
 
 A small speed alert, rehearsed without writing:
 
