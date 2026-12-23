@@ -6,7 +6,7 @@ roles:
   - Dispatcher
 ---
 
-Ask an agent to open one card from the events board, read the unit’s sensors and the trip around the moment, then add evidence to the thread and record a verdict. Every read and write is named in the audit log, and nothing the agent adds rewrites what was already there.
+Ask an agent to open one card from the events board, read the unit’s sensors and the trip around the moment, then add evidence to the thread and record a verdict. Every read and write is named in the audit log, and nothing the agent adds rewrites what was there.
 
 All JSON here is illustrative, not measured on a live install; ids, names and times are placeholders. Refusals come back as an ordinary tool result with `isError: true` and `{ "error", "code", "hint" }` in `structuredContent`.
 
@@ -122,7 +122,7 @@ This lists the unit’s trips that began on that day (today in the install’s t
 
 ### 5. `comment_on_event` as a dry run
 
-Put the evidence in the thread before acting on it, rehearsing first:
+Put the evidence in the thread before acting, rehearsing first:
 
 ```json
 {
@@ -133,7 +133,7 @@ Put the evidence in the thread before acting on it, rehearsing first:
 }
 ```
 
-A dry run answers what the call would do and writes nothing: the text starts `Dry run, nothing written.`, `structuredContent.dryRun` is `true`, and no write row is left in the audit log. Send the same call without `dryRun` to add the line. The answer reads `Added to the thread on card evt_01HZX4.` and carries `id`, `eventId`, `authorName` and `body`. Threads are append-only: no call edits or deletes a line, so a blind retry can repeat it. `idempotencyKey` makes a retry return the first answer with `replayed: true`; the same key with different arguments is refused `key_reused`, and empty `text` is refused `a comment needs words`.
+A dry run answers what the call would do and writes nothing: the text starts `Dry run, nothing written.`, `structuredContent.dryRun` is `true`, and no write row is left in the audit. Send the same call without `dryRun` to add the line. The answer reads `Added to the thread on card evt_01HZX4.` and carries `id`, `eventId`, `authorName` and `body`. Threads are append-only: no call edits or deletes a line, so a blind retry can repeat it. `idempotencyKey` makes a retry return the first answer with `replayed: true`; the same key with different arguments is refused `key_reused`, and empty `text` is refused `a comment needs words`.
 
 ### 6. `review_event`
 
