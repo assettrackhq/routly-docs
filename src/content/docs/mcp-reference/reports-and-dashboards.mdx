@@ -7,45 +7,45 @@ roles:
   - Dispatcher
 ---
 
-These ten tools answer questions from the fleet and keep what repeats them. A saved report is a template run over dates and units; a dashboard is a screen of report cards, notes and cards the console draws itself.
+These ten tools answer fleet questions and keep what repeats them: saved reports are templates; dashboards are screens of report cards, notes and drawn cards.
 
 ## What it answers
 
-A saved report is a template, not a window: `list_saved_reports` returns specs with no dates or units, and `run_report` supplies `from` and `to` as inclusive days in the install's time zone, plus optional units, or an inline spec. `list_dashboards` lists screens as summaries or returns one whole with its `definition`; `run_dashboard` answers every report card and note over one window, and its own inputs override the screen's.
+`list_saved_reports` returns templates with no window; `run_report` adds inclusive `from` and `to` days in the install's time zone, optional units, and a saved `reportId` or inline spec. `list_dashboards` lists summaries or one screen with `definition`; `run_dashboard` answers its cards and notes over one window, inputs overriding the screen's.
 
-- **Reads** take no `dryRun`; `run_dashboard` is marked not idempotent because the fleet keeps moving.
-- **Writes** accept `dryRun: true`: the call runs, answers, then rolls back, writing nothing. The answer is the real one plus `dryRun: true` in `structuredContent`, and its text starts `Dry run, nothing written. Sent without dryRun, the call would answer: …`. Refusals are unchanged.
-- **Idempotency keys** (at most 200 characters) belong only to `save_report` and `save_dashboard`, where a retry would make a second row. The same key with the same arguments returns the first answer with `replayed: true`; different arguments are refused as `key_reused`. Refusals are never kept.
-- **Destructive tools** are `delete_saved_report` and `delete_dashboard`; both move their target to Trash, restorable during retention.
-- **Lists** page with `cursor` (a `nextCursor` passed back unread) and `limit` (1 to 500, 50 by default), answering `rows`, `total` and `nextCursor` while more remain.
-- **Units**: specs use field ids such as `distanceKm`. Answers convert measured cells and filters to the key's units, drop a free suffix from the column key (`distanceKm` becomes `distance`), add the unit to the label, and include `units`, for example `{"speed": "km/h", "distance": "km"}`.
-- **Visibility**: a key sees install-wide screens only; a private screen answers as missing, and a screen saved from MCP is install-wide.
-- **Roles**: `report.run` suits owner, operator and viewer; `report.save` needs owner or operator, and the key must carry the action. `list_saved_reports` needs only a valid key.
+- **Reads** take no `dryRun`; `run_dashboard` is not idempotent because the fleet keeps moving.
+- **Writes** accept `dryRun: true`: the call runs, answers, rolls back. The answer adds `dryRun: true` to `structuredContent`; its text starts `Dry run, nothing written. Sent without dryRun, the call would answer: …`. Refusals are unchanged.
+- **Idempotency keys** belong only to `save_report` and `save_dashboard`: the same key with the same arguments returns the first answer with `replayed: true`; different arguments are refused as `key_reused`. Refusals are never kept.
+- **Destructive tools** are `delete_saved_report` and `delete_dashboard`; both move to Trash, restorable during retention.
+- **Lists** page with `cursor` (previous `nextCursor`, unread) and `limit` (1 to 500, default 50), returning `rows`, `total` and `nextCursor?`.
+- **Units**: specs use field ids such as `distanceKm`; answers convert measured cells and filters to the key's units, drop the suffix (`distanceKm` becomes `distance`), name the unit in the label, and include `units`, for example `{"speed": "km/h", "distance": "km"}`.
+- **Visibility**: keys see install-wide screens only; private screens answer as missing, and MCP saves are install-wide.
+- **Roles**: `report.run` allows owner, operator and viewer; `report.save` needs owner or operator, and the key must carry the action. `list_saved_reports` needs only a valid key.
 
 | Tool | Answers | Action | Kind | Idempotency key |
 | --- | --- | --- | --- | --- |
-| `list_saved_reports` | Templates, newest first | None | Read | No |
-| `run_report` | Rows over a window | `report.run` | Write | No |
-| `save_report` | A new template | `report.save` | Write | Yes |
-| `update_saved_report` | A renamed or re-specced template | `report.save` | Write | No |
-| `delete_saved_report` | A template to Trash | `report.save` | Write, destructive | No |
-| `list_dashboards` | Summaries, or one with `definition` | `report.run` | Read | No |
-| `run_dashboard` | A screen's cards | `report.run` | Read | No |
-| `save_dashboard` | A new screen | `report.save` | Write | Yes |
-| `update_dashboard` | A renamed or replaced screen | `report.save` | Write | No |
-| `delete_dashboard` | A screen to Trash | `report.save` | Write, destructive | No |
+| `list_saved_reports` | Templates | None | Read | No |
+| `run_report` | Rows | `report.run` | Write | No |
+| `save_report` | New template | `report.save` | Write | Yes |
+| `update_saved_report` | Edited template | `report.save` | Write | No |
+| `delete_saved_report` | Template to Trash | `report.save` | Write, destructive | No |
+| `list_dashboards` | Summaries or definition | `report.run` | Read | No |
+| `run_dashboard` | Screen's cards | `report.run` | Read | No |
+| `save_dashboard` | New screen | `report.save` | Write | Yes |
+| `update_dashboard` | Edited screen | `report.save` | Write | No |
+| `delete_dashboard` | Screen to Trash | `report.save` | Write, destructive | No |
 
 ### `list_saved_reports`
 
-Lists templates so you can pick a `reportId` to run or update. It is a read under any valid key, with no action.
+Lists templates, newest first, to pick a `reportId`. Read under any valid key, with no action, `dryRun` or `idempotencyKey`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `fields` | No | Every field | Only these fields on each row. |
-| `cursor` | No | First page | The `nextCursor` of the previous page. |
-| `limit` | No | 50 | Whole number 1 to 500. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `fields` | No, all fields | Only these fields per row. |
+| `cursor` | No, first page | Previous `nextCursor`, unread. |
+| `limit` | No, 50 | Whole number 1 to 500. |
 
-The answer is `{rows, total, nextCursor?}` with `1 saved report.` Rows hold `id`, `name`, `spec`, `createdByName`, `createdAt`, `lastRunAt`, which is `null` until a run by `reportId`. The `spec` is the template: a stored window and stored units drop out on read, while a `unitId` filter condition stays. Starter templates are `trips`, `utilization` and `camera_health`. A cursor no page issued is refused by name. Illustrative answer, not measured on a live install:
+Answer `{rows, total, nextCursor?}` with `1 saved report.` Rows hold `id`, `name`, `spec`, `createdByName`, `createdAt` and `lastRunAt` (`null` until run by `reportId`). The `spec` drops a stored window and units on read but keeps a `unitId` filter. Starters: `trips`, `utilization`, `camera_health`. A cursor no page issued is refused by name. Illustrative answer, not measured on a live install:
 
 ```json
 {
@@ -71,19 +71,19 @@ The answer is `{rows, total, nextCursor?}` with `1 saved report.` Rows hold `id`
 
 ### `run_report`
 
-Answers a saved template or an inline spec over a window and units. It is a write under `report.run`: it takes `dryRun`, stamps `lastRunAt` on a saved template, and has no `idempotencyKey`.
+Answers a saved template or inline spec over a window and units. Write under `report.run`, not idempotent (`idempotentHint: false`) because it stamps `lastRunAt`; takes `dryRun`, no `idempotencyKey`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `reportId` | No | None | A template from `list_saved_reports`; when sent, its spec is used and an inline `spec` ignored. |
-| `spec` | No | None | Your own template: `source`, `filter`, `groupBy`, `metrics`, `columns`, `sort`, `limit`, `dense`, `totals`. Send this or `reportId`. |
-| `from` | Yes | None | First day, `YYYY-MM-DD`, inclusive in the install's time zone. |
-| `to` | Yes | None | Last day, inclusive. |
-| `unitIds` | No | Every unit | Only these units. |
-| `groupIds` | No | None | Unit groups, read as their members and joined with `unitIds`; empty means every unit. |
-| `dryRun` | No | None | `true` answers the same rows without stamping. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `reportId` | No | Saved template from `list_saved_reports`; when sent, its spec is used and `spec` ignored. |
+| `spec` | No | Your template: `source`, `filter`, `groupBy`, `metrics`, `columns`, `sort`, `limit`, `dense`, `totals`. Send this or `reportId`. |
+| `from` | Yes | First day, `YYYY-MM-DD`, inclusive in the install's time zone. |
+| `to` | Yes | Last day, inclusive. |
+| `unitIds` | No, every unit | Only these units. |
+| `groupIds` | No | Groups read as members, joined with `unitIds`; empty means every unit. |
+| `dryRun` | No | `true` answers without stamping. |
 
-Running the starter template by id:
+Run the starter template:
 
 ```json
 {
@@ -93,29 +93,33 @@ Running the starter template by id:
 }
 ```
 
-The sentence reads `1 row over 8 columns, 1 sent.` The answer holds `columns` (each with `key`, `label`, optional `align`, `shape`, `timeBucket`), `rows`, `totals` (present when the spec sets `totals: true`), `total`, `ranAt`, `credits` (licences read; empty for fleet data) and, when measured columns appear, `units`. `total` counts rows before the spec's `limit` cuts them; a run has no paging cursor. Illustrative answer, not measured on a live install:
+The sentence reads `1 row over 8 columns, 1 sent.` The answer holds `columns` (`key`, `label`, optional `align`, `shape`, `timeBucket`), `rows`, `totals` if `totals: true`, `total`, `ranAt`, `credits` (empty for fleet data) and, with measured columns, `units`. `total` counts rows before `limit`; no paging cursor. Illustrative answer, not measured on a live install:
 
 ```json
 {
   "columns": [
-    { "key": "unit", "label": "Unit" },
+    { "key": "unit", "label": "Unit", "shape": "text" },
     { "key": "began", "label": "Began", "shape": "stamp" },
+    { "key": "ended", "label": "Ended", "shape": "stamp" },
     { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" },
-    { "key": "durationMin", "label": "Driving (min)", "align": "right", "shape": "min" },
-    { "key": "idleMin", "label": "Idling (min)", "align": "right", "shape": "min" },
-    { "key": "maxSpeed", "label": "Top speed (km/h)", "align": "right", "shape": "kmh" }
+    { "key": "durationMin", "label": "Driving", "align": "right", "shape": "min" },
+    { "key": "idleMin", "label": "Idling", "align": "right", "shape": "min" },
+    { "key": "maxSpeed", "label": "Top speed (km/h)", "align": "right", "shape": "kmh" },
+    { "key": "events", "label": "Events", "align": "right", "shape": "int" }
   ],
   "rows": [
     {
       "unit": "Van 3",
       "began": "2026-12-15 09:12",
+      "ended": "2026-12-15 10:04",
       "distance": 34.2,
       "durationMin": 52,
       "idleMin": 7,
-      "maxSpeed": 48
+      "maxSpeed": 48,
+      "events": 2
     }
   ],
-  "totals": { "distance": 34.2, "durationMin": 52, "idleMin": 7 },
+  "totals": { "unit": "Total", "distance": 34.2, "durationMin": 52, "idleMin": 7, "events": 2 },
   "total": 1,
   "ranAt": "2026-12-21T08:15:00.000Z",
   "credits": [],
@@ -123,53 +127,53 @@ The sentence reads `1 row over 8 columns, 1 sent.` The answer holds `columns` (e
 }
 ```
 
-Refusals are `bad_request`: `no such report: <id>`, no `reportId` or spec with a source, an unreal day, `to` before `from`, or a spec that does not compile (unknown field, over two group levels, over 20,000 buckets or 7,320 days). Hints point to `list_saved_reports` and `describe_schema`.
+Refusals are `bad_request`: unknown `reportId` (`no such report: <id>`), no `reportId` or spec source, unreal day, `to` before `from`, or an uncompilable spec (unknown field, over two group levels, 20,000 buckets or 7,320 days). Hints name `list_saved_reports` and `describe_schema`.
 
 ### `save_report`
 
-Keeps a template under a name so it can be run again or shown on a card. It is a write under `report.save`, takes `dryRun`, and takes `idempotencyKey` because a retried save would make a second template. The spec compiles over a probe day first, so a template that cannot run is never kept.
+Keeps a template under a name for reruns or cards. Write under `report.save`, takes `dryRun` and `idempotencyKey`; a retry must not duplicate it. The spec compiles over a probe day, so unrunnable templates are never kept.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `name` | Yes | None | Trimmed, non-empty, at most 80 characters. |
-| `spec` | Yes | None | The template, as for `run_report`. |
-| `idempotencyKey` | No | None | At most 200 characters; a replay returns the first answer. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `name` | Yes | Trimmed, non-empty, at most 80 characters. |
+| `spec` | Yes | The template, as for `run_report`. |
+| `idempotencyKey` | No, at most 200 characters | Replay returns the first answer. |
 
-The answer is `{id, name, spec}` with `Saved as “Trips by week”.` Refusals are `bad_request` (`a name`, `a name is at most 80 characters`, a missing source, a compiler message), `key_reused`, and `not_allowed` without `report.save`.
+Answer `{id, name, spec}` with `Saved as “Trips by week”.` Refusals: `bad_request` (`a name`, `a name is at most 80 characters`, missing source, compiler message), `key_reused`, `not_allowed` without `report.save`.
 
 ### `update_saved_report`
 
-Renames a template, replaces its spec, or both; every card showing it by `reportId` follows on its next run. It is a write under `report.save`, takes `dryRun` and no `idempotencyKey`.
+Renames a template, replaces its spec, or both; cards showing it by `reportId` follow next run. Write under `report.save`, takes `dryRun`, no `idempotencyKey`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `reportId` | Yes | None | The template from `list_saved_reports`. |
-| `name` | No | Unchanged | A new name, same rules as `save_report`. |
-| `spec` | No | Unchanged | A new template in place of the old one. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `reportId` | Yes | Template from `list_saved_reports`. |
+| `name` | No, unchanged | A new name, as `save_report`. |
+| `spec` | No, unchanged | A new template in place of the old one. |
 
-The answer is `{id, name, spec}` with `Saved report “Trips by week” updated; every card showing it follows.` Sending neither `name` nor `spec` is `bad_request`, `nothing to change`, hint ``Send a `name`, a `spec`, or both.`` An unknown id is `not_found`, `no saved report with id <id>`, hint ``List them first: ids come from `list_saved_reports`.`` A spec that does not run is `bad_request`.
+Answer `{id, name, spec}` with `Saved report “Trips by week” updated; every card showing it follows.` With neither `name` nor `spec`: `bad_request`, `nothing to change`, hint ``Send a `name`, a `spec`, or both.`` Unknown id: `not_found`, `no saved report with id <id>`, hint ``List them first: ids come from `list_saved_reports`.`` An unrunnable spec: `bad_request`.
 
 ### `delete_saved_report`
 
-Moves a template to Trash, restorable during retention. It is a destructive write under `report.save`, takes `dryRun` and no `idempotencyKey`. Cards pointing at it by `reportId` stay and answer `This report is gone.` on the next run.
+Moves a template to Trash, restorable during retention. Destructive write under `report.save`, takes `dryRun`, no `idempotencyKey`. Cards pointing at it stay and answer `This report is gone.` next run.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `reportId` | Yes | None | The template from `list_saved_reports`. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `reportId` | Yes | Template from `list_saved_reports`. |
 
-The answer is `{id}` with `Saved report trips is gone.` A missing id is `not_found`, `no saved report with id <id>`; the hint notes an earlier call may already have deleted it after losing its reply.
+Answer `{id}` with `Saved report trips is gone.` Missing id: `not_found`, `no saved report with id <id>`; the hint says an earlier call may have deleted it after losing its reply.
 
 ### `list_dashboards`
 
-Lists screens, or returns one whole. It is a read under `report.run`, with no `dryRun` and no `idempotencyKey`. A private screen is invisible to a key and answers as `not_found`.
+Lists screens, or reads one whole. Read under `report.run`, no `dryRun` or `idempotencyKey`. A private screen is invisible and answers `not_found`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `dashboardId` | No | None | One screen by id, whole with its `definition`. Omit to list every screen, newest updated first. |
-| `cursor` | No | First page | The `nextCursor` of the previous page. |
-| `limit` | No | 50 | 1 to 500. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `dashboardId` | No | One screen by id, with its `definition`. Omit to list all screens, newest updated first. |
+| `cursor` | No, first page | The previous `nextCursor`. |
+| `limit` | No, 50 | 1 to 500. |
 
-Without `dashboardId` the answer is `{rows, total, nextCursor?}` with `2 dashboards saved in this install.` Rows hold `id`, `name`, `cards` (the count), `version` and `updatedAt`; no `definition`, no link. With `dashboardId` it is `{id, name, cards, version, updatedAt, definition}` with ``“Driving this week”: 2 cards, with the definition `update_dashboard` takes.`` The `definition` holds `parameters` and `cards`; each card has `key`, optional `x` and `y`, `w` and `h`, and a `config` with `data`, `show`, `fields`, `only`, and optional `title`, `widget`, `text` or `reportId`. An unknown id is `not_found`, `no dashboard with id <id>`. One screen read, illustrative answer, not measured on a live install:
+Without `dashboardId`: `{rows, total, nextCursor?}` with `2 dashboards saved in this install.` Rows hold `id`, `name`, `cards`, `version` and `updatedAt`; no `definition`, no link. With `dashboardId`: `{id, name, cards, version, updatedAt, definition}` with ``“Driving this week”: 2 cards, with the definition `update_dashboard` takes.`` The `definition` holds `parameters` and `cards`; each card has `key`, optional `x`, `y`, `w`, `h`, and `config` (`data`, `show`, `fields`, `only`, optional `title`, `widget`, `text` or `reportId`). Unknown id: `not_found`, `no dashboard with id <id>`. Illustrative answer, not measured on a live install:
 
 ```json
 {
@@ -218,32 +222,32 @@ Without `dashboardId` the answer is `{rows, total, nextCursor?}` with `2 dashboa
 
 ### `run_dashboard`
 
-Runs every report card and note of one screen over one window, or one card. It is a read under `report.run`, marked not idempotent, with no `dryRun` or `idempotencyKey`.
+Runs every card and note of one screen over one window, or one card. Read under `report.run`, marked not idempotent (`idempotentHint: false`), no `dryRun` or `idempotencyKey`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `dashboardId` | Yes | None | The screen from `list_dashboards`. |
-| `widgetId` | No | Whole screen | One card by its `key`; an unknown key is `bad_request`. |
-| `from` | No | Screen's window | First day, `YYYY-MM-DD`, replacing the saved window. |
-| `to` | No | Screen's window | Last day, inclusive. |
-| `unitIds` | No | Screen's units | Only these units, whatever the screen says. |
-| `groupIds` | No | Screen's units | Groups joined with `unitIds`; either list replaces the screen's scope, and empty means every unit. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `dashboardId` | Yes | Screen from `list_dashboards`. |
+| `widgetId` | No, whole screen | One card's `key`; an unknown key is `bad_request`. |
+| `from` | No, screen window | First day, `YYYY-MM-DD`, replacing the saved window. |
+| `to` | No, screen window | Last day, inclusive. |
+| `unitIds` | No, screen units | Only these units, whatever the screen says. |
+| `groupIds` | No, screen units | Groups joined with `unitIds`; either list replaces the screen's scope, and empty means every unit. |
 
-Without a caller window the screen's own applies: `from` and `to` if saved, or a range (`today`, `yesterday`, `7d`, `30d`) counted back from today in the install's time zone. The answer is `{id, name, widgets}`; when a card failed the sentence reads `“Driving this week”: 2 cards answered, 1 of which would not run.` Each widget has `id`, optional `title`, `layout`, `view` (`kind`, optional `field` or `text`), `answer`, `rowsTotal` and `error`. A widget's `answer` matches a `run_report` answer, capped at 500 rows; `rowsTotal` appears when rows were cut. A failing card carries its own `error` and the rest still answer: a compiler message, `This report is gone.` for a deleted template, or `This card could not be answered.` An unknown `widgetId` is `bad_request`, `no card <id> on this dashboard that a run answers`.
+Without caller dates the screen's window applies: saved `from` and `to`, or a `range` (`today`, `yesterday`, `7d`, `30d`) counted back from today in the install's time zone. Answer `{id, name, widgets}`; a failed card adds the sentence `“Driving this week”: 2 cards answered, 1 of which would not run.` Each widget has `id`, optional `title`, `layout`, `view` (`kind`, optional `field` or `text`), `answer`, `rowsTotal` and `error`. A widget `answer` matches `run_report`, capped at 500 rows; `rowsTotal` appears when rows were cut. A failing card carries `error` while others answer: a compiler message, `This report is gone.` for a deleted template, or `This card could not be answered.` Unknown `dashboardId`: `not_found`; unknown `widgetId`: `bad_request`, `no card <id> on this dashboard that a run answers`.
 
 ### `save_dashboard`
 
-Keeps a screen of cards under a name, visible install-wide, so check `list_dashboards` first. It is a write under `report.save`, takes `dryRun` and `idempotencyKey`, and is not destructive. Every query compiles at save time, so a card that cannot be answered refuses the save.
+Keeps a screen of cards under a name, visible install-wide; check `list_dashboards` first. Write under `report.save`, not destructive, with `dryRun` and `idempotencyKey`; every query compiles at save, so an unanswerable card refuses it.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `name` | Yes | None | Trimmed, non-empty, at most 80 characters. |
-| `definition` | Yes | None | Optional `parameters`, and either `cards` or the shorter `widgets`. |
-| `idempotencyKey` | No | None | At most 200 characters; a replay returns the first answer. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `name` | Yes | Trimmed, non-empty, at most 80 characters. |
+| `definition` | Yes | Optional `parameters`, with `cards` or shorter `widgets`. |
+| `idempotencyKey` | No, at most 200 characters | A replay returns the first answer. |
 
-`parameters` holds optional `from`, `to`, `range` (`today`, `yesterday`, `7d`, `30d`), `unitIds`, `groupIds`, `groupBy` (`day`, `week`, `month`), `compare`, `compareFrom`, `compareTo`. `cards` holds at most 24 cards with unique keys: `key`, optional `x`, `y`, `w`, `h` (1 to 12), and `config` with `data`, `show`, `fields`, `only`, optional `title`, `widget`, `text` or `reportId`. `widgets` is the shorthand: optional `id` and `title`, `layout`, `view` (`kind` such as `number`, `table`, `bar`, `line`, `pie` or `text`, optional `field` or `text`) and `query`, a spec as `run_report` takes; only a `text` view goes without one. Each widget becomes a report card, or a note for a `text` view.
+`parameters` holds optional `from`, `to`, `range` (`today`, `yesterday`, `7d`, `30d`), `unitIds`, `groupIds`, `groupBy` (`day`, `week`, `month`), `compare`, `compareFrom`, `compareTo`. `cards` holds up to 24 cards with unique keys: `key`, optional `x`, `y`, `w`, `h` (1 to 12), and `config` (`data`, `show`, `fields`, `only`, optional `title`, `widget`, `text` or `reportId`). `widgets` is shorthand: optional `id`, `title`, `layout`, `view` (`kind` such as `number`, `table`, `bar`, `line`, `pie` or `text`, optional `field` or `text`) and `query`, a `run_report` spec; only a `text` view omits one. Each widget becomes a report card, or note for `text`.
 
-The answer carries `id`, `name`, `cards`, `version` and a console link, with `Saved as “Driving this week”.` Version starts at 1. The same link rule applies to `update_dashboard`: `url` is absolute when the server's console address is set, otherwise a path with a `hint`. Illustrative answers, not measured on a live install — address set, then unset:
+The answer carries `id`, `name`, `cards`, `version` and a console link, with `Saved as “Driving this week”.` Version starts at 1. `update_dashboard` shares this link rule: `url` is absolute when the console address is set, else a path with a `hint`. Illustrative answers, not measured on a live install — address set, then unset:
 
 ```json
 {
@@ -266,24 +270,24 @@ The answer carries `id`, `name`, `cards`, `version` and a console link, with `Sa
 }
 ```
 
-A definition that does not parse is `bad_request` naming the first thing wrong — a missing name, over 24 cards, duplicate keys, an uncompilable query — with the hint ``A dashboard wants a name and cards (or widgets) whose queries run: `describe_schema` lists every source and field, and a `text` widget takes no query.`` No field path is guaranteed: read the sentence and rehearse small changes with `dryRun: true`.
+An unparseable definition is `bad_request` naming the first fault — missing name, over 24 cards, duplicate keys, uncompilable query — hint ``A dashboard wants a name and cards (or widgets) whose queries run: `describe_schema` lists every source and field, and a `text` widget takes no query.`` No field path is guaranteed: read the sentence, rehearse small changes with `dryRun: true`.
 
 ### `update_dashboard`
 
-Renames a screen, replaces its definition, or both. It is a write under `report.save`, takes `dryRun` and no `idempotencyKey`, and requires the `version` you read so a write never overwrites unseen work.
+Renames a screen, replaces its definition, or both. Write under `report.save`, takes `dryRun`, no `idempotencyKey`, and requires the `version` you read so a write never overwrites unseen work.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `dashboardId` | Yes | None | The screen from `list_dashboards`. |
-| `version` | Yes | None | Whole number at least 1: the `version` from the read this change is based on. |
-| `name` | No | Unchanged | A new name. |
-| `definition` | No | Unchanged | The whole screen in the shape `save_dashboard` takes; replaces the cards. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `dashboardId` | Yes | Screen from `list_dashboards`. |
+| `version` | Yes | Whole number at least 1: the `version` from the read this change is based on. |
+| `name` | No, unchanged | A new name. |
+| `definition` | No, unchanged | The whole screen in the shape `save_dashboard` takes; replaces the cards. |
 
-Sending neither `name` nor `definition` is `bad_request`, `nothing to change`, hint ``Send a `name`, a `definition`, or both.`` A name-only change leaves the cards untouched; a definition-only change leaves the name. An unknown id is `not_found`; a definition that does not parse is `bad_request`, hint ``Ids come from `list_dashboards`; a definition wants cards (or widgets) whose queries run.``, with no guaranteed field path.
+With neither `name` nor `definition`: `bad_request`, `nothing to change`, hint ``Send a `name`, a `definition`, or both.`` A name-only change leaves the cards; a definition-only one leaves the name. Unknown id: `not_found`; an unparseable definition: `bad_request`, hint ``Ids come from `list_dashboards`; a definition wants cards (or widgets) whose queries run.``, with no guaranteed field path.
 
-A read, edit and write back takes three calls:
+Read, edit and write back takes three calls:
 
-1. Read the screen with `list_dashboards`; keep its `definition` and `version` as they are.
+1. Read the screen with `list_dashboards`; keep its `definition` and `version`.
 
    ```json
    {
@@ -291,7 +295,7 @@ A read, edit and write back takes three calls:
    }
    ```
 
-2. Apply your change to the definition and rehearse it under the same version.
+2. Apply your change and rehearse under the same version.
 
    ```json
    {
@@ -322,7 +326,7 @@ A read, edit and write back takes three calls:
    }
    ```
 
-3. Send the same call without `dryRun` to keep it. The sentence reads `“Driving this week (vans)” now has 1 card.` and the answer is `{id, name, cards, version, url}`, with `hint` beside the path when the console address is unset; `version` is the one you sent plus one. Illustrative answer, not measured on a live install:
+3. Send it again without `dryRun` to keep it. The sentence reads `“Driving this week (vans)” now has 1 card.`; the answer `{id, name, cards, version, url}` has `hint` beside the path when the console address is unset, and `version` one above the sent one. Illustrative answer, not measured on a live install:
 
    ```json
    {
@@ -334,7 +338,7 @@ A read, edit and write back takes three calls:
    }
    ```
 
-If someone saved the screen after your read, the write is refused rather than merged. Read it again and retry with its current version. Illustrative refusal, not measured on a live install:
+A save since your read is refused rather than merged: read it again and retry with its current version. Illustrative refusal, not measured on a live install:
 
 ```json
 {
@@ -353,38 +357,36 @@ If someone saved the screen after your read, the write is refused rather than me
 }
 ```
 
-In the console the person holding the older version sees `This dashboard changed since you opened it. Reload to see the latest version.`.
+The console tells the holder of the older version: `This dashboard changed since you opened it. Reload to see the latest version.`.
 
 ### `delete_dashboard`
 
-Moves a screen to Trash, restorable during retention. It is a destructive write under `report.save`, takes `dryRun` and no `idempotencyKey`, and takes no `version`.
+Moves a screen to Trash, restorable during retention. Destructive write under `report.save`, takes `dryRun`, no `idempotencyKey` or `version`.
 
-| Input | Required | Default | Notes |
-| --- | --- | --- | --- |
-| `dashboardId` | Yes | None | The screen from `list_dashboards`. |
+| Input | Required | Notes |
+| --- | --- | --- |
+| `dashboardId` | Yes | Screen from `list_dashboards`. |
 
-The answer is `{id}` with `Dashboard dash-001 is gone.` A missing id is `not_found`, `no dashboard with id <id>`; the hint notes an earlier call may already have deleted it.
+Answer `{id}` with `Dashboard dash-001 is gone.` Missing id: `not_found`, `no dashboard with id <id>`; the hint says an earlier call may have deleted it.
 
 ## Refusals
 
-MCP refusals are not HTTP errors: the call returns HTTP 200 and the tool result carries `isError: true`, its text joining error and hint, its `structuredContent` holding `{error, code, hint}`. Never branch on HTTP status; read `code`.
+MCP refusals are not HTTP errors: the call returns HTTP 200, the result carries `isError: true`, its text joining error and hint, and `structuredContent` `{error, code, hint}`. Read `code`, not the HTTP status.
 
-- `bad_request` — a spec or definition that does not compile, `nothing to change`, an unknown card key, an over-long name.
-- `not_found` — a `reportId` or `dashboardId` that does not exist or is not visible to the key.
-- `conflict` — `update_dashboard` sent a stale `version`; read the screen again and retry.
-- `key_reused` — one `idempotencyKey` sent with different arguments.
-- `not_allowed` — the key or role lacks `report.save`, or the key is revoked.
-- `no_key`, `unknown_key`, `expired` — no usable key, before any tool runs.
+- `bad_request` — a spec or definition that does not compile, `nothing to change`, an unknown card key, an over-long name, or `run_report` with an unknown `reportId`.
+- `not_found` — an unknown `reportId` to `update_saved_report` or `delete_saved_report`, or unknown or invisible `dashboardId`.
+- `conflict` — `update_dashboard` sent a stale `version`; read again and retry.
+- `key_reused` — one `idempotencyKey` with different arguments.
+- `not_allowed` — key or role lacks `report.save`, or key revoked.
+- `no_key`, `unknown_key`, `expired` — no usable key, before any tool.
 
-Input outside the schema is refused before the tool runs and names the field, for example an impossible day: `a real day in the install's time zone, as YYYY-MM-DD, for example 2026-03-01`. A refused dashboard definition currently answers with a general hint and no guaranteed field path: read the sentence, use `describe_schema` for `report`, and rehearse small changes with `dryRun: true`.
+Input outside the schema is refused before the tool runs and names the field, for example `a real day in the install's time zone, as YYYY-MM-DD, for example 2026-03-01`. A refused dashboard definition currently answers a general hint without a guaranteed field path: read the sentence, use `describe_schema` for `report`, and rehearse small changes with `dryRun: true`.
 
 ## Next step
 
-- [Report specifications](/reports-and-dashboards/report-specifications/) — sources, fields, metrics and windows.
-- [Report examples](/reports-and-dashboards/report-examples/) — specs to adapt.
-- [Dashboard examples](/reports-and-dashboards/dashboard-examples/) — definitions and what their cards answer.
-- [MCP concepts](/agents-and-api/mcp-concepts/) — annotations, `dryRun`, idempotency and answer shapes.
-- [Create a recurring report](/agent-workflows/create-recurring-report/) — save a template and run it again.
-- [Edit a dashboard safely](/agent-workflows/edit-dashboard-safely/) — read, rehearse and write a screen.
-- [Review idling utilisation](/agent-workflows/review-idling-utilisation/) — run the Utilisation report.
-- [Trips and reports](/fleet-and-access/trips-and-reports/) — the same reports in the console.
+- [Report specifications](/reports-and-dashboards/report-specifications/) — sources, fields, metrics.
+- [Report examples](/reports-and-dashboards/report-examples/)
+- [Dashboard examples](/reports-and-dashboards/dashboard-examples/)
+- [MCP concepts](/agents-and-api/mcp-concepts/) — annotations, `dryRun`, idempotency.
+- [Create a recurring report](/agent-workflows/create-recurring-report/)
+- [Edit a dashboard safely](/agent-workflows/edit-dashboard-safely/)
