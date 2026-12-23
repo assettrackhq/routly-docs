@@ -165,3 +165,64 @@ test('every Starlight tab panel and label appears in the twin, including hidden 
   assert.ok(md.indexOf('### stdio') < md.indexOf('### Third'))
   assert.doesNotMatch(md, /Section titled/)
 })
+
+test('a numbered step keeps its fenced JSON block inside the list item', () => {
+  const html = page(
+    '<h2>Steps</h2>' +
+      '<ol>' +
+      `<li><p>Open the page.</p>${ecCode(['<span>{</span>', '<span class="indent">  </span><span>"tool"</span><span>: </span><span>"list_units"</span>', '<span>}</span>'])}</li>` +
+      '<li><p>Then call it.</p></li>' +
+      '</ol>',
+  )
+  const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
+  assert.match(
+    md,
+    /\n\n1\. Open the page\.\n   ```json\n   \{\n     "tool": "list_units"\n   \}\n   ```\n2\. Then call it\.\n$/,
+  )
+})
+
+test('a bullet whose only content is a code block keeps the fence under the bullet', () => {
+  const html = page(
+    '<ul><li><pre data-language="json"><code>{\n  "ok": true\n}</code></pre></li><li>Next.</li></ul>',
+  )
+  const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
+  assert.match(md, /\n\n- ```json\n  \{\n    "ok": true\n  \}\n  ```\n- Next\.\n$/)
+})
+
+test('a code block in a blockquote is fenced with every line quoted, blank lines included', () => {
+  const html = page(
+    '<blockquote><p>Important.</p><pre data-language="json"><code>{\n\n  "ok": true\n}</code></pre></blockquote>',
+  )
+  const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
+  assert.match(
+    md,
+    /\n\n> Important\.\n>\n> ```json\n> \{\n>\n>   "ok": true\n> \}\n> ```\n$/,
+  )
+  assert.doesNotMatch(md, /^```/m)
+})
+
+test('a code block alone in a blockquote stays entirely quoted', () => {
+  const md = pageToMarkdown(
+    page('<blockquote><pre class="shiki"><code class="language-json"><span class="line">{</span>\n<span class="line">  "ok": true</span>\n<span class="line">}</span></code></pre></blockquote>'),
+    'https://docs.routly.app/agents/',
+  )
+  assert.match(md, /\n\n> ```json\n> \{\n>   "ok": true\n> \}\n> ```\n$/)
+  assert.doesNotMatch(md, /^```/m)
+})
+
+test('a code block inside a table cell keeps the conversion context and its text', () => {
+  const html = page(
+    '<table><thead><tr><th>Tool</th><th>Example</th></tr></thead><tbody><tr><td><code>add_unit</code></td><td><pre data-language="json"><code>{\n  "ok": true\n}</code></pre></td></tr></tbody></table>',
+  )
+  const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
+  assert.match(md, /\| `add_unit` \|/)
+  assert.match(md, /```json\n\{\n  "ok": true\n\}\n```/)
+})
+
+test('a fenced block inside a list in a blockquote keeps both containers on every line', () => {
+  const html = page(
+    '<blockquote><ol><li>Do this.<pre data-language="json"><code>{\n  "a": 1\n}</code></pre></li><li>Then that.</li></ol></blockquote>',
+  )
+  const md = pageToMarkdown(html, 'https://docs.routly.app/agents/')
+  assert.match(md, /\n\n> 1\. Do this\.\n>    ```json\n>    \{\n>      "a": 1\n>    \}\n>    ```\n> 2\. Then that\.\n$/)
+})

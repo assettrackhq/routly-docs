@@ -175,7 +175,7 @@ function md(node, url, ctx) {
       const items = node.children.filter((c) => c.type === ELEMENT_NODE && c.name === 'li' && !hidden(c))
       const lines = items.map((li, i) => {
         const marker = name === 'ol' ? `${i + 1}. ` : '- '
-        return marker + tidy(children(li, url)).replace(/\n+/g, '\n').replace(/\n/g, `\n${' '.repeat(marker.length)}`)
+        return marker + tidy(children(li, url, ctx)).replace(/\n+/g, '\n').replace(/\n/g, `\n${' '.repeat(marker.length)}`)
       })
       return lines.length ? blocks(lines.join('\n')) : ''
     }
@@ -184,7 +184,7 @@ function md(node, url, ctx) {
       const walk = (n) => {
         for (const c of n.children ?? []) {
           if (c.type !== ELEMENT_NODE) continue
-          if (c.name === 'tr') rows.push(c.children.filter((d) => d.type === ELEMENT_NODE && (d.name === 'td' || d.name === 'th')).map((d) => tidy(children(d, url)).replace(/\s+/g, ' ').replace(/\|/g, '\\|')))
+          if (c.name === 'tr') rows.push(c.children.filter((d) => d.type === ELEMENT_NODE && (d.name === 'td' || d.name === 'th')).map((d) => tidy(children(d, url, ctx)).replace(/\s+/g, ' ').replace(/\|/g, '\\|')))
           else walk(c)
         }
       }
@@ -230,6 +230,43 @@ const quoteAttributes = (html) =>
     return `<${name}${quoted}${slash ? ' /' : ''}>`
   })
 
+/**
+ * The prefix a fenced block's later lines need to stay inside the blockquote or list item it starts in: the
+ * whitespace, quote markers and list marker to the left of the fence, with a list marker turned into spaces of
+ * the same length. Anything else to the left of the fence (ordinary text) means no continuation prefix.
+ */
+function continuationPrefix(before) {
+  if (/^[ \t>]*$/.test(before)) return before
+  const listMarker = /^([ \t>]*?)([ \t]*)([-*+]|\d+[.)])([ \t]+)$/.exec(before)
+  if (listMarker) {
+    return listMarker[1] + ' '.repeat(listMarker[2].length + listMarker[3].length + listMarker[4].length)
+  }
+  return ''
+}
+
+/**
+ * Replaces code placeholders with their fences once the surrounding text is settled. A placeholder that sits
+ * inside a blockquote or a list item gets its continuation lines prefixed too, so the whole fence stays inside
+ * the quote or item instead of breaking out of it.
+ */
+function restoreCode(text, codeBlocks) {
+  return text.replace(/\uE000CODE(\d+)\uE001/g, (match, index, offset, full) => {
+    const block = codeBlocks[Number(index)]
+    const lineStart = full.lastIndexOf('\n', offset - 1) + 1
+    const before = full.slice(lineStart, offset)
+    const lineEnd = full.indexOf('\n', offset + match.length)
+    const after = full.slice(offset + match.length, lineEnd === -1 ? full.length : lineEnd)
+    const continuation = after.trim() === '' ? continuationPrefix(before) : ''
+    const lines = block.split('\n')
+    return lines
+      .map((line, i) => {
+        if (i === 0 || !continuation) return line
+        return line === '' ? continuation.replace(/[ \t]+$/, '') : continuation + line
+      })
+      .join('\n')
+  })
+}
+
 /** One built page as Markdown with its front matter, or null for a page search engines are told to skip. */
 export function pageToMarkdown(html, url) {
   if (/noindex/i.test(meta(html, 'robots'))) return null
@@ -241,11 +278,19 @@ export function pageToMarkdown(html, url) {
   // Comments go first: ultrahtml drops the text right before one, and React islands put <!-- --> between text runs.
   const ctx = { codeBlocks: [] }
   const converted = md(parse(quoteAttributes(main.replace(/<!--[\s\S]*?-->/g, ''))), url, ctx)
-  const body = tidy(converted)
-    .replace(/ +([.,;:!?)])/g, '$1')
-    .replace(/([(]) +/g, '$1')
-    .replace(/ {2,}/g, ' ')
-    .replace(/\uE000CODE(\d+)\uE001/g, (_, index) => ctx.codeBlocks[Number(index)])
+  const cleaned = tidy(converted)
+    .split('\n')
+    .map((line) =>
+      // A line holding a code placeholder keeps the spacing a list item or blockquote put before it.
+      line.includes('\uE000')
+        ? line
+        : line
+            .replace(/ +([.,;:!?)])/g, '$1')
+            .replace(/([(]) +/g, '$1')
+            .replace(/ {2,}/g, ' '),
+    )
+    .join('\n')
+  const body = restoreCode(cleaned, ctx.codeBlocks)
   const yaml = (s) => JSON.stringify(s)
   return `---\ntitle: ${yaml(title)}\nurl: ${url}\ndescription: ${yaml(description)}\n---\n\n${body}\n`
 }
