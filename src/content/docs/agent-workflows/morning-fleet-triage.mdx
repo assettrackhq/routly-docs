@@ -1,0 +1,112 @@
+---
+title: Review the fleet each morning with an agent
+description: Use a fleet digest, offline units and new high-severity cards to build a morning attention list.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Everyone
+---
+
+Ask an agent for one digest of the fleet, then for the units off the air and the new high-severity cards worth reading before the day starts. Every call here is a read, so the list is safe to build before anyone acts on it.
+
+All JSON here is illustrative, not measured on a live install; names, ids and timestamps are placeholders. Refusals come back as an ordinary tool result with `isError: true` and `{ "error", "code", "hint" }` in `structuredContent`.
+
+## What you need
+
+- Any signed-in role and a live API key. `get_fleet_digest`, `list_units` and `list_events` carry no key action of their own, so a Viewer, Operator or Owner key may call all three.
+- All three are reads: none takes `dryRun` or `idempotencyKey`.
+- `days` as a whole number from 1 to 31; left out, it is 7. One day means today in the install’s time zone, not the last 24 hours.
+
+## Steps
+
+### 1. `get_fleet_digest`
+
+Start with one day, so the list covers today only.
+
+```json
+{ "days": 1 }
+```
+
+The answer holds `window` (today’s date as both `from` and `to`, with `days`), `fleet` counts by status now, `attention` for units whose camera health needs looking at, `cards` by review state for the window, and `driving` for the window with `distance`, `drivingMin` and `idleMin`; `units.distance` names your distance unit. Each `attention` row carries `id`, `name`, `lastSeenAt` and `cameraHealth` with a status and `reasons` worst first: `offline`, `channel_lost`, `storage`, `lens_covered`. A parked unit is not in `attention` unless its camera is unhealthy, so read `fleet.stopped` and `fleet.offline` as well. The digest is computed fresh on every call, not stored. A whole number outside 1 to 31, or a decimal, is refused by input validation.
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "12 units: 3 moving, 1 idle, 6 stopped, 2 off the air; 1 need attention."
+    }
+  ],
+  "structuredContent": {
+    "window": { "from": "2026-12-23", "to": "2026-12-23", "days": 1 },
+    "fleet": { "total": 12, "moving": 3, "idle": 1, "stopped": 6, "offline": 2 },
+    "attention": [
+      {
+        "id": "unit-004",
+        "name": "Van 4",
+        "lastSeenAt": "2026-12-23T07:58:00.000Z",
+        "cameraHealth": {
+          "status": "attention",
+          "reasons": [
+            { "code": "offline", "since": "2026-12-23T07:48:00.000Z", "channel": null }
+          ]
+        }
+      }
+    ],
+    "cards": { "new": 2, "in_review": 1, "action_needed": 0, "done": 4, "total": 7 },
+    "driving": { "distance": 46.2, "drivingMin": 71, "idleMin": 12 },
+    "units": { "distance": "km" }
+  }
+}
+```
+
+### 2. `list_units` with `status: "offline"`
+
+List the units off the air.
+
+```json
+{ "status": "offline", "limit": 50 }
+```
+
+`status` is `moving`, `idle` (a stop inside a trip), `stopped` (parked) or `offline` (no open camera session and no message for ten minutes by default). The console shows them as **Moving**, **Stopped** (for `idle`), **Parked** (for `stopped`) and **Offline**. A row carries `id`, `name`, `plate`, `status`, `stateMs`, `lastSeenAt`, `address`, `position`, `openEvents` and `cameraHealth`. Lists answer `{ rows, total, nextCursor? }`: `limit` is 1 to 500 with 50 by default, `cursor` is the previous `nextCursor` passed back unread, and `fields` keeps only the dotted paths you name.
+
+### 3. `list_events` with `review: "new"` and `severity: 5`
+
+Fetch the new cards at high severity and above.
+
+```json
+{ "review": "new", "severity": 5, "limit": 50 }
+```
+
+`severity` is a number, not a word: low is 0, medium 3, high 5 and critical 7, and the filter takes that level and above, so `5` selects **High** and **Critical** cards; `"high"` is refused. `review` is `new`, `in_review`, `action_needed` or `done`; `q` searches type, unit name, plate and address; `unit` narrows to a unit id from `list_units`. `from` and `to` are real calendar days written `YYYY-MM-DD` in the install’s time zone; left out, the window reaches from the first card stored to today.
+
+A page answers `rows`, `total` and `nextCursor` while more cards remain; `total` counts every matching card, not this page, so pass `nextCursor` back as `cursor` until it is absent. A card landing mid-walk can repeat a row, so track `event.id`. Each row carries `event` (`id`, `type`, `severity`, `occurredAt`, `reviewStatus`, `assigneeId`, `outcome`, `address`, `comments`) beside `vehicleName`, `vehiclePlate`, `clipId` and `clipIds`.
+
+Report only cards you read: quote ids, levels and times from answered rows, and say the list is partial while a `nextCursor` remains.
+
+## Check it worked
+
+- The digest `window` shows today as both `from` and `to` with `days: 1`, and `fleet.total` equals the sum of its four statuses.
+- The offline list’s `total` matches the digest’s `fleet.offline` unless a unit crossed the ten-minute line between calls, and every row has `status: "offline"`.
+- On **Tasks**, the events board, each card id you quoted sits in the **New** column at level **High** or **Critical**.
+- Under **Log** > **Audit**, the reads appear as **Asked get_fleet_digest**, **Asked list_units** and **Asked list_events**, or under **Agent reads**.
+- Nothing changed: no card moved column, no thread line appeared and no **Event updated** row is in the audit log.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `days: 0` or `days: 1.5` is refused | `days` must be a whole number from 1 to 31. | Send a whole number in range. |
+| `severity: "high"` is refused | `severity` is a number; the level words are display only. | Send `severity: 5` for high and critical, or `7` for critical only. |
+| A date is refused as not a real day | The date is not on the calendar or not `YYYY-MM-DD`. | Send a real day such as `2026-12-23`. |
+| Fewer rows are shown than `total` | More pages remain. | Pass `nextCursor` as `cursor` until it is absent. |
+| One card appears on two pages | A card landed on the live board mid-walk. | Track `event.id`, not positions. |
+| Offline count differs from the digest | Each call recomputes status, and the ten-minute line can be crossed between them. | Run both again, or compare `lastSeenAt`. |
+| `attention` is empty while units are offline | `attention` is camera health only. | Read `fleet.offline`, `fleet.stopped` and the unit’s `list_units` row. |
+| `no_key`, `unknown_key`, `expired` or `not_allowed` | No live key, or a key that is expired, revoked or from another install. | Send a live key as `Authorization: Bearer fsk_…`, or make one under **Account** > **API keys**. |
+
+## Next step
+
+Take one of these cards through the evidence and a verdict in [Investigate and review an event card](/agent-workflows/investigate-event-card/), or read the digest and list inputs in full in [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/).

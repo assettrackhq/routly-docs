@@ -1,0 +1,98 @@
+---
+title: Find the nearest unit to a place
+description: Ask an agent for units near coordinates or an address when supported, then check the selected unit before dispatch.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Everyone
+---
+
+Ask an agent which units are closest to a point, then read the chosen unit before anyone dispatches it. Both calls are reads: nothing moves and no command is sent.
+
+All JSON here is illustrative, not measured on a live install; names, ids and coordinates are placeholders.
+
+## What you need
+
+- Any signed-in role and a live API key: `find_nearest_units` and `get_unit` carry no key action, so a Viewer, Operator or Owner key may call both. Neither takes `dryRun` or `idempotencyKey`.
+- A point as `lat` and `lon` in decimal degrees; both are required.
+- Optional `within`, in your distance unit. `get_settings` answers the install’s `measurement`, including `distance` (`km` or `mi`).
+- For an address: the tool takes no `address` argument and does not convert a street address to a point. Convert it with a geocoder you already have and show the point you used, or ask for coordinates; never invent one.
+
+## Steps
+
+### 1. `find_nearest_units`
+
+Search from the coordinates, optionally bounded by `within`.
+
+```json
+{ "lat": 51.5072, "lon": -0.1276, "within": 5 }
+```
+
+`within` is in your own distance unit and is converted before the search, so `5` means 5 kilometres on a metric install and 5 miles on one set to miles; leave it out for no bound. `limit` is rows per page, 1 to 500 with 50 by default; `cursor` is the previous `nextCursor` passed back unread, and `fields` keeps only the dotted paths you name. Rows come nearest first by great-circle distance from each unit’s last fix, not road distance or drive time. Units that have never sent a fix are left out, and no match answers empty `rows` with `total: 0` rather than a refusal.
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "2 units near 51.5072, -0.1276, nearest first." }],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "unit-007",
+        "name": "Van 7",
+        "plate": "AB12 CDE",
+        "status": "moving",
+        "distance": 2.4,
+        "position": { "latitude": 51.4981, "longitude": -0.1298 },
+        "lastSeenAt": "2026-12-23T08:59:00.000Z"
+      },
+      {
+        "id": "unit-003",
+        "name": "Van 3",
+        "plate": "FG34 HI",
+        "status": "stopped",
+        "distance": 4.1,
+        "position": { "latitude": 51.4725, "longitude": -0.141 },
+        "lastSeenAt": "2026-12-23T08:51:00.000Z"
+      }
+    ],
+    "total": 2,
+    "units": { "distance": "km" }
+  }
+}
+```
+
+`status` is `moving`, `idle`, `stopped` or `offline`. The console words `idle` as **Stopped** and `stopped` as **Parked**, so compare by the tool value before telling somebody a unit is free. A missing or non-numeric `lat` or `lon`, or a non-integer `limit`, is refused by input validation.
+
+### 2. `get_unit`
+
+Read the unit you intend to dispatch before saying it is available.
+
+```json
+{ "unitId": "unit-007" }
+```
+
+The answer holds `unit` and `dataByDay`, the camera SIM’s bytes for the last 30 UTC days, oldest first; that says nothing about where the unit has been. In `unit`, check `status` and how long it has held (`stateMs`), how fresh the fix is (`lastSeenAt`, `fix`, `position.satellites`), whether the camera is connected (`connected`, `cameraHealth`), how trips are detected (`trip.settings`: `moving` is in your speed unit, `least` in your distance unit) and `openEvents` for cards nobody has closed. The text line names the unit, plate and channel count, such as `Van 7 (AB12 CDE), 2 channels.` An unknown id answers `not_found` with `no unit with id …`: take ids from `list_units` or `find_nearest_units`, never from a name or a plate.
+
+## Check it worked
+
+- The rows are in ascending `distance`, `units.distance` names your unit, and every row is within `within` when you sent it.
+- The row’s `id` answers `get_unit` with the same name, plate, position and status.
+- **Objects** > **Units** shows the unit with the same status and position, and **Monitoring** shows it at the same point.
+- `get_settings` names the same distance unit as the `units` object in the answer.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Refused for a missing or non-numeric `lat` or `lon` | Both coordinates are required numbers. | Send both in decimal degrees. |
+| Refused for an `address` argument | The tool takes coordinates only and does not geocode. | Convert the address with your own map or geocoder, or ask for coordinates. |
+| `rows` is empty | No unit has sent a fix, or `within` is too small. | Widen or omit `within`; check `list_units`. |
+| `within` leaves out units you expected | `within` is in your distance unit, not always kilometres. | Read `get_settings` and send the distance in that unit. |
+| The console says **Stopped** for a unit the tool calls `idle` | The console words `idle` as **Stopped** and `stopped` as **Parked**. | Compare by the tool value. |
+| `not_found` with `no unit with id …` | The id came from a name or plate, or does not exist. | Send the `id` from `list_units`. |
+| `no_key`, `unknown_key`, `expired` or `not_allowed` | No live key, or a key that is expired, revoked or from another install. | Send a live key as `Authorization: Bearer fsk_…`, or make one under **Account** > **API keys**. |
+
+## Next step
+
+Build the rest of the morning list in [Review the fleet each morning with an agent](/agent-workflows/morning-fleet-triage/), or read the nearby-units inputs in full in [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/).

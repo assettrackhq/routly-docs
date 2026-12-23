@@ -1,0 +1,105 @@
+---
+title: Request footage and send a clip to an insurer
+description: Queue footage for an incident window, create a password-protected clip link and explain its expiry to the recipient.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Everyone
+---
+
+Queue a pull of an incident window from a unit’s camera SD card, then share the clip as a password-protected link an insurer can open without a Routly account. The password is shown once, and retrying with the same `idempotencyKey` makes no second link.
+
+All JSON here is illustrative, not measured on a live install; names, ids and times are placeholders. Refusals come back as an ordinary tool result with `isError: true` and `{ "error", "code", "hint" }` in `structuredContent`.
+
+## What you need
+
+- An Owner or Operator key: `request_footage` needs **Pull footage** (`sd.request`), `share_clip` **Share clips** (`media.share`); a Viewer can read but not write.
+- A unit id from `list_units`, and channels 1 to 16 for its camera.
+- A window `from` before `to` in ISO 8601 with a zone, at most five minutes in one pull by default.
+- A `mediaId` MCP can see: a clip on a card’s `media` in `get_event`, from an alert or a console pull from that card. An MCP pull attaches to no card; share its clip from the console.
+
+## Steps
+
+### 1. `request_footage`
+
+Queue a pull of the incident window.
+
+```json
+{
+  "vehicleId": "unit-007",
+  "channels": [1],
+  "from": "2026-12-23T08:14:00Z",
+  "to": "2026-12-23T08:18:00Z",
+  "mode": "now",
+  "quality": "sd",
+  "idempotencyKey": "claim-8841-pull"
+}
+```
+
+Nothing streams; no video bytes cross MCP. `channels` is required, 1 to 16; a channel switched off is refused `that channel is switched off`. `mode` is `now` (default; wakes the link, costs data) or `when_online` (waits for wi-fi). `quality` is `sd` (default, light sub stream) or `hd` (about five times the data). Longer windows are refused `5 minutes at the most in one pull`; `from` after `to` is refused `a window: from before to`.
+
+The answer carries `id`, `unit`, `channels`, `status` and the rest of the request, with a line such as `Queued 1 channel off Van 7, now.` Send `idempotencyKey` so a retry with the same key returns the first answer with `replayed: true` rather than queueing another download; a call without a key runs directly and queues another pull. The same key with different arguments is refused `key_reused`.
+
+A pull asked through MCP names the unit and window and attaches to no card: its files land in **Video** > **Video library** and do not show in `get_event`. An operator can share it there from the console (`POST /clips/:id/share`, needing `media.share`).
+
+`dryRun: true` rehearses the call in a rolled-back transaction: nothing is queued, no audit row is written, and the answer says `Dry run, nothing written.` It checks input and records, never the camera, so a clean dry run promises no delivery.
+
+### 2. Wait for the pull to land
+
+Watch progress under **Log** > **Video requests**: **Queued**, **Waiting for the unit**, **Downloading**, **Failed** or **Ready**. A finished clip lands in **Video** > **Video library**; only a pull asked from a card in the console files its clips on that card.
+
+### 3. Find the clip’s `mediaId`
+
+If the card already carries the clip, read it with `get_event`.
+
+```json
+{ "eventId": "evt_01HZX4" }
+```
+
+`media` and `clipIds` list the card’s footage, each with `id`, `kind`, `channel`, `startedAt`, `durationMs`, `sizeBytes`, `status`, `expiresAt` and `shared`, which says whether a live link is open. Share only a clip whose `status` is `ready`; its `id` is what `share_clip` takes. Empty `media` means no clip.
+
+If you queued the pull through MCP, no MCP read lists that clip. Have an operator share it from **Video** > **Video library**, or ask the pull from the card in the console and read that card with `get_event`.
+
+### 4. `share_clip`
+
+Make the link for the insurer.
+
+```json
+{ "mediaId": "med_01HZX9", "days": 7, "idempotencyKey": "claim-8841-link" }
+```
+
+`days` is 1 to 30; left out, the install’s default from **Settings** > **Sharing** applies (seven by default). Out of range is refused `a link lasts between 1 and 30 days`. The answer carries `url`, `password`, `expiresAt`, `days`, `id` and `mediaId`, with text such as `A link for clip med_01HZX9, good for 7 days. The password is shown here once.` With no public address, `url` is a path with a `hint`.
+
+The recipient needs no account or key: they open the link, type the password and see the clip with its expiry. The password is stored only as a hash and shown once; copy both now and pass them on separately. The link stops opening after `days`, showing the expiry; revoking it in the console ends it earlier.
+
+Retrying with the same `idempotencyKey` and arguments returns the first answer with `replayed: true`, `password: null` and `passwordShownOnce: true`: the password cannot be looked up again. For a new link and password, call under a new key; a call without a key runs directly and makes a new link. Different arguments under the same key are refused `key_reused`.
+
+A `dryRun: true` rehearses the link and shows the answer; the rehearsal link and password are not kept and never open.
+
+Refusals: an unknown or deleted clip answers `not_found` with `no clip with id …`; a role barred from sharing answers `not_allowed` with `this install does not let … share a clip` and a hint naming **Settings** > **Sharing**.
+
+## Check it worked
+
+- Under **Log** > **Video requests**, the pull shows **Ready**, and **Video** > **Video library** holds the clip.
+- **Log** > **Audit** shows **Footage pulled**, **Clip shared** and **Asked get_event** under **Agent reads**; the dry runs left none.
+- If the clip is on a card, `get_event` lists it with `shared: true` while the link is live; an MCP-queued clip shows only in the library.
+- Opening `url` in a private window asks for the password, plays the clip and shows **Expires** with the date.
+- After expiry or revoke, the link says it does not exist or has expired.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `dryRun` passed but the pull ended **Failed** | A rehearsal never checks the camera. | Read the error under **Log** > **Video requests**; check the unit is online and the window is on its card. |
+| `5 minutes at the most in one pull` | Window wider than the limit. | Narrow it, or make more pulls. |
+| `that channel is switched off` | Channel not enabled on that camera. | Send an enabled channel. |
+| `a link lasts between 1 and 30 days` | `days` outside 1 to 30. | Send days in range, or leave `days` out. |
+| A retry answers `password: null` and `passwordShownOnce: true` | Same `idempotencyKey` replayed. | Use the first answer’s password; if lost, share under a new key. |
+| `key_reused` | Same `idempotencyKey`, different arguments. | Repeat the first call exactly, or use a new key. |
+| `not_allowed` with `this install does not let … share a clip` | Sharing is off for that role. | An owner turns it on under **Settings** > **Sharing**. |
+| `not_found` with `no clip with id …` | Wrong id, or the clip is gone. | Take a `mediaId` from `get_event`’s `media` with `status: "ready"`, or share from the console. |
+| `not_allowed` on `request_footage` | The role cannot pull footage. | Use a key allowed **Pull footage** (`sd.request`). |
+
+## Next step
+
+Read how clip links, passwords and expiry work in [Share links](/integrations/share-links/), or every field these tools answer in [Events, media and the review thread](/mcp-reference/events-and-media/).

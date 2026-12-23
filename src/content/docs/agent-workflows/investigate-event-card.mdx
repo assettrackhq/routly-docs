@@ -1,0 +1,179 @@
+---
+title: Investigate and review an event card
+description: Inspect an event with its sensors and trips, add evidence to its thread and review it without losing the audit trail.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+---
+
+Ask an agent to open one card from the events board, read the unit’s sensors and the trip around the moment, then add evidence to the thread and record a verdict. Every read and write is named in the audit log, and nothing the agent adds rewrites what was there.
+
+All JSON here is illustrative, not measured on a live install; ids, names and times are placeholders. Refusals come back as an ordinary tool result with `isError: true` and `{ "error", "code", "hint" }` in `structuredContent`.
+
+## What you need
+
+- A Dispatcher role and a key allowed `card.write`, shown as **Update events**, to comment and review. The reads — `list_events`, `get_event`, `read_sensors`, `list_trips`, `get_trip_thread` and `list_people` — need no key action; a Viewer can read every one and write none.
+- The card id from `list_events`; nothing else identifies a card, not a type and not a time.
+- For an assignee, a user id from `list_people`, never a name.
+- An `outcome` written as one sentence somebody will read.
+
+## Steps
+
+### 1. `list_events`
+
+Find the card and its id.
+
+```json
+{ "review": "new", "limit": 20 }
+```
+
+`review` is `new`, `in_review`, `action_needed` or `done`, and each row holds `event` (`id`, `type`, `severity`, `occurredAt`, `reviewStatus`, `assigneeId`, `outcome`) beside `vehicleName` and `clipIds`. Take `event.id`; `limit` is rows per page, with 50 by default.
+
+### 2. `get_event`
+
+Read the card whole.
+
+```json
+{ "eventId": "evt_01HZX4" }
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "harsh_braking on Van 7, new, 1 clip." }],
+  "structuredContent": {
+    "event": {
+      "id": "evt_01HZX4",
+      "type": "harsh_braking",
+      "severity": 5,
+      "occurredAt": "2026-12-23T08:16:00.000Z",
+      "reviewStatus": "new",
+      "assigneeId": null,
+      "outcome": null,
+      "vehicleId": "unit-007",
+      "address": "12 Mill Lane",
+      "comments": 0
+    },
+    "vehicleName": "Van 7",
+    "vehiclePlate": "AB12 CDE",
+    "clipId": "med_01HZX9",
+    "clipIds": ["med_01HZX9"],
+    "media": [
+      {
+        "id": "med_01HZX9",
+        "kind": "clip",
+        "channel": 1,
+        "startedAt": "2026-12-23T08:15:45.000Z",
+        "durationMs": 15000,
+        "sizeBytes": 3145728,
+        "status": "ready",
+        "expiresAt": "2027-01-22T00:00:00.000Z",
+        "shared": false
+      }
+    ],
+    "thread": [],
+    "trip": {
+      "begin": "2026-12-23T08:02:00.000Z",
+      "end": "2026-12-23T08:40:00.000Z",
+      "purpose": "business"
+    },
+    "related": [
+      {
+        "id": "evt_01HZX2",
+        "type": "harsh_cornering",
+        "occurredAt": "2026-12-23T08:09:00.000Z",
+        "reviewStatus": "done",
+        "assigneeId": "usr_ana",
+        "assigneeName": "Ana Costa"
+      }
+    ]
+  }
+}
+```
+
+`media` holds metadata only — ids, sizes, times and expiry. No video bytes cross MCP. Footage is optional: `clipIds` and `media` can be empty, and a card without a clip is still reviewed the same way. `thread` is the append-only history: comments plus the moves people and agents make, each with its author and time. `trip` is the trip the moment happened in, or `null` when the unit was parked, and its `begin` is exactly what `get_trip_thread` takes; `related` lists the other cards in the same trip or nearby window.
+
+### 3. `read_sensors`
+
+Read the unit’s sensors around the moment.
+
+```json
+{ "unitId": "unit-007", "from": "2026-12-23T08:13:00Z", "to": "2026-12-23T08:19:00Z" }
+```
+
+There is no sensor picker: the series covers every shown sensor of the unit. Leave `from` out and the tool answers each sensor’s last valid value instead; `to` defaults to now. Both are ISO timestamps with a zone. A window longer than 31 days by default is refused as `bad_request` with `a series reaches 31 days at the most` and the hint to ask for a shorter window or run a report; a window holding more messages than the install evaluates is refused as `too_many` with a message saying to narrow the window. A unit that has never sent a message answers `No message from this unit yet.`
+
+### 4. `list_trips` and `get_trip_thread`
+
+Put the moment in its trip.
+
+```json
+{ "unitId": "unit-007", "day": "2026-12-23" }
+```
+
+This lists the unit’s trips that began on that day (today in the install’s time zone when `day` is left out), each row with `begin`, `end`, `distance`, `maxSpeed`, `purpose` and `note`. Then read the trip the card names:
+
+```json
+{ "unitId": "unit-007", "begin": "2026-12-23T08:02:00.000Z" }
+```
+
+`begin` must be the trip start exactly as it was answered. `get_trip_thread` answers the trip, its thread of notes and purpose changes, and the cards that happened during it. A `begin` that starts no trip is refused `not_found`.
+
+### 5. `comment_on_event` as a dry run
+
+Put the evidence in the thread before acting, rehearsing first:
+
+```json
+{
+  "eventId": "evt_01HZX4",
+  "text": "Hard brake at 08:16; the sensor reading and the clip agree. Driver reports a cyclist pulling out.",
+  "idempotencyKey": "evt_01HZX4-evidence",
+  "dryRun": true
+}
+```
+
+A dry run answers what the call would do and writes nothing: the text starts `Dry run, nothing written.`, `structuredContent.dryRun` is `true`, and no write row is left in the audit. Send the same call without `dryRun` to add the line. The answer reads `Added to the thread on card evt_01HZX4.` and carries `id`, `eventId`, `authorName` and `body`. Threads are append-only: no call edits or deletes a line, so a blind retry can repeat it. `idempotencyKey` makes a retry return the first answer with `replayed: true`; the same key with different arguments is refused `key_reused`, and empty `text` is refused `a comment needs words`.
+
+### 6. `review_event`
+
+Record the verdict, again rehearsing first.
+
+```json
+{
+  "eventId": "evt_01HZX4",
+  "status": "action_needed",
+  "assigneeId": "usr_ana",
+  "outcome": "Brake check booked for Thursday.",
+  "dryRun": true
+}
+```
+
+`status` is where the card stands — `new`, `in_review`, `action_needed` or `done`; `assigneeId` is a user id from `list_people`, and `null` hands the card back; `outcome` is what happens next in a sentence, and `null` clears it. Only the fields you send change. Run it with `dryRun: true`, then without; the answer reads `Card evt_01HZX4 is action_needed on Van 7.` and carries `id`, `type`, `status`, `assigneeId`, `outcome` and `unit`. `review_event` takes no `idempotencyKey`: sending the same verdict twice leaves the card in the same state, but it restamps the review time and writes a second audit line, so send it once. An unknown `assigneeId` is refused `no such user`, and a call with none of `status`, `assigneeId` or `outcome` is refused `nothing to change`.
+
+Each move joins the thread as its own line — the status change, the assignee and the outcome — with who made it and when. No move rewrites an older line, and the audit log keeps every step.
+
+## Check it worked
+
+- On **Tasks**, the card sits in the **Action needed** column with the assignee under **Assignee** and the outcome on the card.
+- The card’s **Activity** shows **Ana Costa commented: …**, **Ana Costa moved this to Action needed**, **Ana Costa assigned this to …** and **Ana Costa set the outcome: Brake check booked for Thursday.**
+- Under **Log** > **Audit**, the reads appear as **Asked get_event**, **Asked read_sensors**, **Asked list_trips** and **Asked get_trip_thread** under **Agent reads**, with **Event updated** rows for the comment and the review. The dry runs left no **Event updated** row.
+- Older thread lines still show their original author and wording.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| `no such user` | `assigneeId` is not a user in this install, or a name was sent instead. | Take a user id from `list_people`. |
+| `nothing to change` | None of `status`, `assigneeId` or `outcome` was sent. | Send at least one field, or use `comment_on_event` for a note. |
+| `a series reaches 31 days at the most` | The sensor window is longer than the installed limit. | Narrow `from` and `to`, or run a report for the longer period. |
+| `too_many` with `narrow the window` | The window holds more messages than the install evaluates. | Bring `from` and `to` closer together. |
+| `no card with id …` | The id is wrong, or the event was never put on the board. | Take `event.id` from `list_events`. |
+| `no trip of unit … begins at …` | `begin` was not copied exactly from the trip. | Send `trip.begin` from `get_event`, or `begin` from `list_trips`. |
+| `a comment needs words` | `text` was empty or whitespace. | Send the sentence to add. |
+| `key_reused` | The same `idempotencyKey` was sent with different arguments. | Repeat the first call exactly, or use a new key. |
+| `not_allowed` | The key’s role cannot write cards. | Use a Dispatcher key allowed `card.write`. |
+
+## Next step
+
+Read every field these tools answer in [Events, media and the review thread](/mcp-reference/events-and-media/), or plan the morning list first in [Review the fleet each morning with an agent](/agent-workflows/morning-fleet-triage/).
