@@ -1,0 +1,150 @@
+---
+title: Automate event review with the Routly SDK
+description: Create a session-based SDK client, handle two-step sign-in and use typed event, review, comment and media methods.
+roles:
+  - Integrator
+lastChecked: 2026-12-23
+---
+
+The Routly SDK wraps the session-based reviewer loop: sign in, read the board and its counts, open a card, move it, comment and address its files. Every answer is parsed through the same contract the install serves, so your code works with typed values and learns when the install and the SDK disagree. The SDK is source in a Routly checkout, at `packages/sdk`; it is not published on npm, so there is no install command for it.
+
+## Where the SDK comes from
+
+The SDK is the workspace package `@routly/sdk` in `packages/sdk` of a Routly repository checkout, whether the install is self-hosted or the repository is cloned for development. Its package entry exports TypeScript source directly, at `packages/sdk/src/index.ts`, and depends on the workspace contract package and `zod`. It is type-checked and tested inside that checkout rather than installed from a registry.
+
+Import it from source in that workspace: the package name `@routly/sdk` resolves to the source entry there. There is no published package to install; a project outside the checkout must point its tooling at the source entry itself. The `routly` command-line tool is separate and is likewise not an npm package.
+
+## Create a client
+
+`createClient` takes an optional options object and returns a client whose methods are listed below:
+
+| Option | Purpose |
+| --- | --- |
+| `baseUrl` | The install's origin, such as `https://routly.example.com`. Omit it when the page is served by the same install: the client then calls relative `/v1/...` paths on its own origin. A trailing slash is removed. |
+| `fetch` | A fetch implementation when the runtime has no global one, or a stand-in for tests. Defaults to the global `fetch`. |
+| `headers` | A function returning headers to send with every call. It is read before each request, so a non-browser client can supply its own `Cookie` header. Keep that value out of logs and source control. |
+| `timeoutMs` | How long one call may take, from the request to the end of the body, before it fails with a timeout. Without it, the runtime's fetch waits as long as the socket stays open. |
+
+Every request method takes an optional last argument, `{ signal?: AbortSignal }`, so a screen that closes or a job that is cancelled can stop the request it started. The client combines that signal with the `timeoutMs` timer. It always sets `credentials: 'include'` on the fetch call and parses the answer through the contract.
+
+## Sign in and two-step verification
+
+The client speaks to session routes, not MCP. A session starts with `signIn({ email, password })`, which posts to the sign-in route and resolves to one of two shapes:
+
+- The person's profile, `Me`, including `id`, `email`, `name`, `role` and `twoFactor`. The sign-in response also sets the `HttpOnly` session cookie.
+- `{ twoFactor: true }` when the password was right and the account has two-step verification on. No cookie is set yet. Call `signIn` again with the same email and password plus `code`, either the authenticator's six-digit code or a backup code; that call returns the profile and sets the cookie.
+
+Check for `id` to tell the two apart. Do not test `twoFactor` alone, because the profile carries that boolean too. A wrong password or unknown address throws a `RoutlyError` with status 401 and the install's message; a wrong or spent code throws the same with `wrong code`. Repeated wrong answers are counted on the account and answer 429 with a wait; `RoutlyError` carries the status, message and code but not the `retry-after` header, so back off by status.
+
+`me()` returns the same profile for the live session. `signOut()` ends the session and clears the cookie, resolving to `{ ok: true }`.
+
+The SDK cannot authenticate with an API key. Keys start with `fsk_` and are accepted only at `/v1/mcp`; the SDK calls session routes such as `/v1/auth` and `/v1/events`. If you pass a key through `headers`, the install answers 401 with `a key cannot use this route: speak MCP at /v1/mcp`. Use the [MCP surface](/agents-and-api/connect-agents/) for keys, and a person's session cookie here.
+
+In a browser served from the install's origin, the browser stores and sends the cookie, so `createClient()` needs no options. A server-side runtime does not keep cookies by itself: wrap the `fetch` option to capture `set-cookie` during sign-in, then return it from the `headers` function of later clients.
+
+## Typed methods
+
+| Method | Request | Resolves to |
+| --- | --- | --- |
+| `signIn(input, opts?)` | `POST /v1/auth/sign-in` | `SignInAnswer`: `Me` or `{ twoFactor: true }` |
+| `me(opts?)` | `GET /v1/auth/me` | `Me` |
+| `signOut(opts?)` | `POST /v1/auth/sign-out` | `{ ok: true }` |
+| `events(query?, opts?)` | `GET /v1/events` | `EventPage` |
+| `eventCounts(query?, opts?)` | `GET /v1/events/counts` | `BoardCounts` |
+| `event(id, opts?)` | `GET /v1/events/{id}` | `EventDetails` |
+| `comments(id, opts?)` | `GET /v1/events/{id}/comments` | `Comment[]` |
+| `review(id, patch, opts?)` | `POST /v1/events/{id}/review` | `EventCard` |
+| `comment(id, body, opts?)` | `POST /v1/events/{id}/comments` | `Comment` |
+| `mediaFileUrl(id)` | none | URL string |
+
+`events` resolves to `EventPage` with `events`, `total`, `page` and `pageSize`. Each item is a card with `event`, `vehicleName`, `vehiclePlate`, `clipId` and `clipIds`. `eventCounts` resolves to `BoardCounts`, the five numbers over the board columns: `new`, `in_review`, `action_needed`, `done` and `mine`. `event(id)` resolves to `EventDetails`: the same card fields plus `media`, `thread`, `trip` and `related`. `comments(id)` unwraps the route's `{ comments }` object and returns the array itself. The client URL-encodes every id it puts in a path.
+
+`events` and `eventCounts` accept the route's query names: `type`, `unit`, `units`, `groups`, `severity`, `q`, `from` and `to`. `events` adds `review`, `assignee`, `page` and `pageSize`. `severity`, `page` and `pageSize` may be passed as numbers; the other filters are strings. Unset and empty values are left out of the query string. Day boundaries follow the organisation's time zone when it has one; otherwise send the caller's zone in an `X-Time-Zone` header from `headers`, or days fall back to UTC.
+
+`review(id, patch)` takes only the keys present in `EventReview`: `status` (`new`, `in_review`, `action_needed` or `done`), `assigneeId` (a user id, or `null` to unassign) and `outcome` (text, or `null` to clear). Omitting a key leaves it alone. An empty patch answers 400 with `nothing to change`. Review and comment both need the `card.write` action, which Owner and Operator hold and Viewer does not; the refusal is a `RoutlyError` with status 403 and `not allowed: card.write`. `comment(id, body)` takes a non-empty string; a blank body answers 400.
+
+## Files and errors
+
+`mediaFileUrl(id)` returns the address of one file's bytes, `${baseUrl}/v1/media/{id}/file` (relative when no `baseUrl` was given), and sends no request. `EventDetails.media` lists the card's files as rows with `id`. Because the SDK does not fetch the bytes, open the URL with the session cookie: a browser player on the install's origin sends it, while a server-side fetch must add the `Cookie` header. Appending `?download=1` asks for an attachment and needs `media.download`, which Owner and Operator hold.
+
+A non-success answer throws `RoutlyError` with `status`, `message` and an optional `code`. The message is the contract's `error` text when the body has that shape; if not, the message is a generic `<METHOD> <path> failed` while the HTTP status is kept. Branch on the status. A success whose body does not match the contract throws `ContractError`, carrying the path and the schema `issues`; that means the install and the SDK disagree about the wire, so check versions rather than retrying.
+
+With `timeoutMs` set, a call that runs too long rejects with a `TimeoutError`; aborting through a call's `signal` rejects with the signal's reason. Both are fetch rejections, not `RoutlyError`. The SDK retries nothing. After a review or comment request that got no answer, read the card or its thread before sending again; sending a comment twice creates two comments.
+
+This TypeScript example signs in, handles two-step verification, reviews one page of cards, comments, reads the thread and builds a file URL:
+
+```ts
+import {
+  ContractError,
+  RoutlyError,
+  createClient,
+  type EventReview,
+} from '@routly/sdk';
+
+const api = createClient({
+  baseUrl: 'https://routly.example.com',
+  timeoutMs: 15_000,
+});
+
+async function openSession(email: string, password: string, code?: string) {
+  const first = await api.signIn({ email, password });
+  if (!('id' in first)) {
+    if (!code) throw new Error('This account asks for a two-factor code');
+    const second = await api.signIn({ email, password, code });
+    if (!('id' in second)) throw new Error('The sign-in did not open a session');
+    return second;
+  }
+  return first;
+}
+
+async function reviewNewCards(email: string, password: string, code?: string) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(new Error('review took too long')), 60_000);
+
+  try {
+    const me = await openSession(email, password, code);
+    const counts = await api.eventCounts({}, { signal: stop.signal });
+    const page = await api.events(
+      { review: 'new', assignee: me.id, pageSize: 20 },
+      { signal: stop.signal },
+    );
+
+    for (const row of page.events) {
+      const id = row.event.id;
+      const details = await api.event(id, { signal: stop.signal });
+      const file = details.media[0];
+      if (!file) continue;
+
+      const patch: EventReview = { status: 'in_review', assigneeId: me.id };
+      const card = await api.review(id, patch, { signal: stop.signal });
+      await api.comment(id, `Reviewing ${card.event.type}`, { signal: stop.signal });
+
+      const thread = await api.comments(id, { signal: stop.signal });
+      console.log(id, card.event.reviewStatus, thread.length, api.mediaFileUrl(file.id));
+    }
+
+    console.log(counts.new, counts.mine, page.total);
+  } catch (error) {
+    if (error instanceof RoutlyError) {
+      console.error('refused', error.status, error.message, error.code);
+    } else if (error instanceof ContractError) {
+      console.error('contract mismatch', error.path, error.issues);
+    } else if (error instanceof Error && error.name === 'TimeoutError') {
+      console.error('the call exceeded timeoutMs');
+    } else if (stop.signal.aborted) {
+      console.error('stopped by the caller', stop.signal.reason);
+    } else {
+      throw error;
+    }
+  } finally {
+    clearTimeout(timer);
+    await api.signOut().catch(() => undefined);
+  }
+}
+```
+
+Illustrative example based on the exported API, not measured on a live install. The `EventReview` import is a type from the SDK's re-exports; `createClient`, `RoutlyError` and `ContractError` are values. Run this only with a real person's credentials, supplied from your own secret store, and never a literal password in source.
+
+## Next step
+
+Read [Use the REST API and OpenAPI description](/integrations/rest-api-openapi/) for the same session routes, their status codes and where API keys apply.
