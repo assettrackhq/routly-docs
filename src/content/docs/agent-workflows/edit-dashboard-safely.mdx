@@ -7,7 +7,7 @@ roles:
   - Dispatcher
 ---
 
-Keep a fleet's recurring questions on one screen, so people and agents read the same numbers. This recipe shows how to read a saved dashboard before touching it, rehearse a change, save with the version you read, and recover when somebody else edited it first.
+Keep a fleet's recurring questions on one screen, so people and agents read the same numbers. This recipe reads a saved dashboard, rehearses a change, saves with the version you read, and recovers from a conflict.
 
 ## What you need
 
@@ -62,6 +62,7 @@ Keep a fleet's recurring questions on one screen, so people and agents read the 
                "widget": {
                  "query": {
                    "source": "trips",
+                   "window": { "from": "2026-04-01", "to": "2026-04-07" },
                    "groupBy": [{ "field": "day", "granularity": "day" }],
                    "metrics": [
                      {
@@ -84,7 +85,7 @@ Keep a fleet's recurring questions on one screen, so people and agents read the 
    }
    ```
 
-   Keep the `version` — you send it back when you save. If the id does not exist, the call is refused with `not_found`, `no dashboard with id <id>`.
+   Keep the `version` — you send it back when you save. A native card's `query` carries a `window`; the screen's `parameters` and any `run_dashboard` `from`/`to` override it. If the id does not exist, the call is refused with `not_found`, `no dashboard with id <id>`.
 
 2. **Run the screen and check the card you mean to change.** Call `run_dashboard` with the screen's id, the card's key as `widgetId`, and the window you want to check. Here the window is overridden with `from` and `to`; both are calendar days (`YYYY-MM-DD`) in the install's time zone.
 
