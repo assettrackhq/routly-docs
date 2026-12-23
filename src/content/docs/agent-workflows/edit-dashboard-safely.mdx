@@ -7,17 +7,17 @@ roles:
   - Dispatcher
 ---
 
-Keep a fleet's recurring questions on one screen, so people and agents open the same dashboards and read the same numbers. This recipe shows how to read a saved dashboard before touching it, rehearse a change, save it with the version you read, and recover when somebody else edited it first.
+Keep a fleet's recurring questions on one screen, so people and agents read the same numbers. This recipe shows how to read a saved dashboard before touching it, rehearse a change, save with the version you read, and recover when somebody else edited it first.
 
 ## What you need
 
 - A Routly API key whose owner has the **Operator** or **Owner** role and the `report.run` and `report.save` actions. `list_dashboards` and `run_dashboard` need `report.run`; `save_dashboard` and `update_dashboard` need `report.save`.
-- A dashboard you want to change, or the definition of a new one.
+- A dashboard to change, or the definition of a new one.
 - A client that calls the `/v1/mcp` endpoint, such as the Routly CLI or an agent with the MCP server configured. See [MCP concepts](/agents-and-api/mcp-concepts/).
 
 ## Steps
 
-1. **Look before you save.** Call `list_dashboards` with no arguments to see the screens already saved in this install. The list answers a summary row for each screen (`id`, `name`, `cards`, `version`, `updatedAt`) and does not carry the definition.
+1. **Look before you save.** Call `list_dashboards` with no arguments to see the saved screens in this install. The list answers a summary row for each screen (`id`, `name`, `cards`, `version`, `updatedAt`) and does not carry the definition.
 
    Call it again with a `dashboardId` to read one screen whole, with the `definition` that `update_dashboard` takes unchanged:
 
@@ -100,13 +100,13 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   The answer holds `id`, `name` and one `widgets` entry: `id`, `title`, `layout`, `view` and `answer` with the rows. Leave `widgetId` out to answer every card and note on the screen at once. Card keys come from running the screen once: a `widgetId` that matches no answerable card is refused with `bad_request` and a hint to list the screen and run it once.
+   The answer holds `id`, `name` and one `widgets` entry: `id`, `title`, `layout`, `view` and `answer` with the rows. Leave `widgetId` out to answer every card and note at once. Card keys come from running the screen once: a `widgetId` that matches no answerable card is refused with `bad_request` and a hint to list the screen and run it once.
 
 3. **Keep live numbers in a card, not a note.** A `text` view in `widgets`, or a card with `data: "note"`, is a note: it has no query, `run_dashboard` returns it with neither an answer nor an error, and its words never refresh when the data changes. Put anything that must move with the fleet in a report card with a query and a numeric or chart view, and use notes only for headings and instructions.
 
-4. **Build the edit.** Send the whole definition again: `update_dashboard` replaces the cards, it does not merge them. The short `widgets` form is accepted as well as `cards`; each widget is kept as a report card, and a `text` view as a note. To change one card on the screen you read in step 1, keep the other cards exactly as they came back and edit only that card's `title`, `layout`, `query` or `view`.
+4. **Build the edit.** Send the whole definition again: `update_dashboard` replaces the cards, not merges them. The short `widgets` form is accepted as well as `cards`; each widget is kept as a report card, and a `text` view as a note. To change one card on the screen from step 1, keep the other cards exactly as they came back and edit only that card's `title`, `layout`, `query` or `view`.
 
-   A valid one-card definition for the example above, as a `widgets` entry so the layout and view are easy to see:
+   A valid one-card definition for the example above, as a `widgets` entry so layout and view are easy to see:
 
    ```json
    {
@@ -136,9 +136,9 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   A layout sits on a 12-column grid: `x` is 0 to 11, `y` is 0 or more, `w` is 1 to 12 and `h` is 1 to 12. One screen holds at most 24 cards, and card keys must be unique on the screen. Card titles are at most 80 characters.
+   A layout sits on a 12-column grid: `x` is 0 to 11, `y` is 0 or more, `w` is 1 to 12 and `h` is 1 to 12. One screen holds at most 24 cards, and card keys must be unique. Card titles are at most 80 characters.
 
-5. **Rehearse with `dryRun: true` first.** Send the same `update_dashboard` call with `dryRun: true` added. The call runs the whole handler and rolls it back, so nothing is written and nobody else is disturbed. The answer text starts `Dry run, nothing written. Sent without dryRun, the call would answer: …` and `structuredContent` carries `dryRun: true`. A refusal on a dry run is the same refusal the real call would give, so fix it there.
+5. **Rehearse with `dryRun: true` first.** Send the same `update_dashboard` call with `dryRun: true` added. The call runs the whole handler and rolls it back, so nothing is written. The answer text starts `Dry run, nothing written. Sent without dryRun, the call would answer: …` and `structuredContent` carries `dryRun: true`. A refusal on a dry run is the refusal the real call would give, so fix it there.
 
    ```json
    {
@@ -176,7 +176,7 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   When a definition is refused, the code is `invalid`: the `error` names the first field that is wrong by its path, followed by what that field accepts. For example:
+   When a definition is refused, the code is `invalid`: the `error` names the first wrong field by its path, followed by what it accepts. For example:
 
    ```json
    {
@@ -195,7 +195,7 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   Read the path and fix that field. A refused query hints both `describe_schema({ of: 'report' })` for every source and field a query takes and `describe_schema({ of: 'dashboard' })` for the definition's shape; an unknown key or a wrong view kind names the keys accepted there. Name and "nothing to change" problems are `bad_request` instead, for example `a name is at most 80 characters`.
+   Read the path and fix that field. A refused query hints both `describe_schema({ of: 'report' })` for every source and field a query takes and `describe_schema({ of: 'dashboard' })` for the definition's shape; an unknown key or wrong view kind names the keys accepted there. Name and "nothing to change" problems are `bad_request` instead, for example `a name is at most 80 characters`.
 
 6. **Save it for real.** Send the call again without `dryRun`. This is the main call:
 
@@ -251,9 +251,9 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   The answer carries the new `version` (5 here) and a link back to the screen in the console. The link is built from the install's console address. When that address is not configured, `url` is a path such as `/dashboards/dash-001` and the answer also carries a hint quoting `FS_CONSOLE_URL` verbatim: `FS_CONSOLE_URL is not set, so this is a path and not a link.`
+   The answer carries the new `version` (5 here) and a link back to the screen in the console, built from the install's console address. When that address is not configured, `url` is a path such as `/dashboards/dash-001` and the answer also carries a hint quoting `FS_CONSOLE_URL` verbatim: `FS_CONSOLE_URL is not set, so this is a path and not a link.`
 
-   Every saved dashboard is visible to the whole install, including anyone who opens the console and every agent key. There are no private screens to hide one on, so only save a screen the whole fleet may read.
+   Every saved dashboard is visible to the whole install, including anyone in the console and every agent key. There are no private screens, so only save a screen the whole fleet may read.
 
 7. **Handle a conflict by reading again.** `version` is required on every update. If somebody saved the screen after you read it, the update is refused rather than merged:
 
@@ -274,13 +274,13 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
    }
    ```
 
-   Call `list_dashboards` with the `dashboardId` again, check the new definition still says what you meant, reapply your one-card edit to that definition, and retry with its current version. Never retry with the old version or replay a stale definition over the new one.
+   Call `list_dashboards` with the `dashboardId` again, check the new definition still says what you meant, reapply your one-card edit, and retry with its current version. Never retry with the old version or replay a stale definition over the new one.
 
 ## Check it worked
 
 - `list_dashboards` with the `dashboardId` shows `version` one higher than before and the edited card in `definition`.
 - `run_dashboard` with the `dashboardId` and `widgetId` answers the card with rows, and the title and layout are the ones you sent.
-- In the console, open **Dashboards** and find the screen under its name. The URL in the save answer opens it directly when the console address is configured.
+- In the console, open **Dashboards** and find the screen under its name. The save answer's `url` opens it directly when the console address is configured.
 - `list_audit` with `action: "report.save"` shows the save against the screen's id.
 
 ## If it did not work
@@ -290,7 +290,7 @@ Keep a fleet's recurring questions on one screen, so people and agents open the 
 | Code `invalid`, error like `widgets[0].layout.w: expected a number at most 12` or `widgets[0].query.source: expected one of trips, events, media, units, health, zoneVisits, stops` | A definition field is wrong; the error names its path | Fix that field; read `describe_schema({ of: 'dashboard' })`, or `describe_schema({ of: 'report' })` for a query refusal |
 | Code `invalid`, error like `widgets[0].spec: not accepted here; expected one of id, title, layout, query, view` | An unknown key in the definition | Use only the keys the error lists for that object |
 | Code `conflict`, error `the dashboard changed since it was read: it is now version 5` | Somebody saved the screen after your read, or you resent an old version | Read it again with `list_dashboards`, reapply your edit, retry with the current version |
-| Code `bad_request`, error `a name is at most 80 characters`, `a name` or `nothing to change` | Name missing or too long, or `update_dashboard` sent neither `name` nor `definition` | Send a shorter name, or send a name, a definition or both |
+| Code `bad_request`, error `a name is at most 80 characters`, `a name` or `nothing to change` | Name missing or too long, or `update_dashboard` sent neither `name` nor `definition` | Send a shorter name, or a name, a definition or both |
 | Code `not_found`, error `no dashboard with id dash-001` | The id is wrong or an earlier call deleted the screen | List ids with `list_dashboards` and check you typed the one you meant |
 | A card comes back with `error: "This card could not be answered."` or a query error, and the screen sentence counts it as not running | The query or a referenced report no longer answers | Read the card's error, fix its `query` with `describe_schema({ of: 'report' })`, and update again |
 | Numbers are in a different unit than you expected | Every answer is converted to the key owner's units, and `distanceKm` becomes `distance` with a `units` note on the answer | Read `get_settings` for `measurement`, or run with a key whose owner uses the unit you want |
