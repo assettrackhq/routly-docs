@@ -19,16 +19,115 @@ const blocks = (s) => `\n\n${s.trim()}\n\n`
 const tidy = (s) => s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 
 /** An element's children as Markdown; `url` makes its links absolute. */
-function children(node, url) {
-  return node.children.map((c) => md(c, url)).join('')
+function children(node, url, ctx) {
+  return node.children.map((c) => md(c, url, ctx)).join('')
 }
 
-function md(node, url) {
-  if (node.type === TEXT_NODE) return decode(node.value).replace(/\s+/g, ' ')
-  if (node.type !== ELEMENT_NODE) return node.children ? children(node, url) : ''
+const hasClass = (node, name) =>
+  node.type === ELEMENT_NODE && typeof node.attributes.class === 'string' && node.attributes.class.split(/\s+/).includes(name)
+
+/** Text of a node with its whitespace as written in the markup, decoded, skipping skipped and hidden parts. */
+function rawText(node) {
+  if (node.type === TEXT_NODE) return decode(node.value)
+  if (node.type !== ELEMENT_NODE) return node.children ? node.children.map(rawText).join('') : ''
   const name = node.name.toLowerCase()
   if (SKIP.has(name) || hidden(node)) return ''
-  const inner = () => children(node, url)
+  if (name === 'br') return '\n'
+  return (node.children ?? []).map(rawText).join('')
+}
+
+/** Elements with the given class below `node`, in document order, not descending into a match. */
+function byClass(node, name, found = []) {
+  for (const child of node.children ?? []) {
+    if (child.type !== ELEMENT_NODE || hidden(child) || SKIP.has(child.name.toLowerCase())) continue
+    if (hasClass(child, name)) found.push(child)
+    else byClass(child, name, found)
+  }
+  return found
+}
+
+/** The code text of a <pre>, one line per Expressive Code / Shiki line wrapper, or its raw text. */
+function preText(pre) {
+  const ecLines = byClass(pre, 'ec-line')
+  if (ecLines.length) return ecLines.map((line) => rawText(line).replace(/\r?\n/g, '')).join('\n')
+  const lines = byClass(pre, 'line')
+  if (lines.length) return lines.map((line) => rawText(line).replace(/\r?\n/g, '')).join('\n')
+  return rawText(pre).replace(/\r\n/g, '\n').replace(/\n$/, '')
+}
+
+/** The code block's language: Expressive Code's data-language, or a language-xxx class on pre/code. */
+function preLanguage(pre) {
+  const fromNode = (node) => {
+    if (node.type !== ELEMENT_NODE) return ''
+    const data = node.attributes['data-language']
+    if (typeof data === 'string' && data.trim()) return data.trim()
+    const match = /(?:^|\s)language-([A-Za-z0-9_+#.-]+)/.exec(node.attributes.class ?? '')
+    if (match) return match[1]
+    return ''
+  }
+  const direct = fromNode(pre)
+  if (direct) return /^[A-Za-z0-9_+#.-]+$/.test(direct) ? direct : ''
+  const walk = (node) => {
+    for (const child of node.children ?? []) {
+      if (child.type !== ELEMENT_NODE) continue
+      const language = fromNode(child)
+      if (language) return language
+      const nested = walk(child)
+      if (nested) return nested
+    }
+    return ''
+  }
+  const found = walk(pre)
+  return /^[A-Za-z0-9_+#.-]+$/.test(found) ? found : ''
+}
+
+/** A fenced Markdown code block; the fence is longer than any backtick run in the content. */
+function fenced(language, content) {
+  const runs = content.match(/`+/g) ?? []
+  const longest = runs.reduce((max, run) => Math.max(max, run.length), 0)
+  const fence = '`'.repeat(Math.max(3, longest + 1))
+  return content ? `${fence}${language}\n${content}\n${fence}` : `${fence}${language}\n${fence}`
+}
+
+/** Every panel of Starlight's <Tabs>, in order, each under a heading with its tab label. */
+function tabsToMarkdown(node, url, ctx) {
+  const tabs = []
+  const panels = []
+  const walk = (current) => {
+    for (const child of current.children ?? []) {
+      if (child.type !== ELEMENT_NODE) continue
+      if (child.attributes.role === 'tab') tabs.push(child)
+      else if (child.attributes.role === 'tabpanel') panels.push(child)
+      else walk(child)
+    }
+  }
+  walk(node)
+  const labelsById = new Map()
+  for (const tab of tabs) if (typeof tab.attributes.id === 'string') labelsById.set(tab.attributes.id, rawText(tab))
+  const parts = []
+  panels.forEach((panel, index) => {
+    const label =
+      labelsById.get(panel.attributes['aria-labelledby']) ??
+      (tabs[index] ? rawText(tabs[index]) : `Tab ${index + 1}`)
+    const content = tidy(children(panel, url, ctx))
+    parts.push(blocks(`### ${label.replace(/\s+/g, ' ').trim()}${content ? `\n\n${content}` : ''}`))
+  })
+  return parts.join('')
+}
+
+function md(node, url, ctx) {
+  if (node.type === TEXT_NODE) return decode(node.value).replace(/\s+/g, ' ')
+  if (node.type !== ELEMENT_NODE) return node.children ? children(node, url, ctx) : ''
+  const name = node.name.toLowerCase()
+  if (SKIP.has(name) || hidden(node)) return ''
+  const inner = () => children(node, url, ctx)
+  // Before `code`: a <pre> keeps its lines, indentation and language as a fenced code block.
+  if (name === 'pre') {
+    const block = fenced(preLanguage(node), preText(node))
+    ctx.codeBlocks.push(block)
+    return blocks(`\uE000CODE${ctx.codeBlocks.length - 1}\uE001`)
+  }
+  if (name === 'starlight-tabs') return tabsToMarkdown(node, url, ctx)
   const inline = () => inner().replace(/\s+/g, ' ').trim()
   const heading = /^h([1-6])$/.exec(name)
   // A headline split into words for its animation hides the words and says itself in aria-label.
@@ -140,7 +239,13 @@ export function pageToMarkdown(html, url) {
   if (!main) return null
   // Markdown's own characters in the text stay as they are: the pages use few, and escaping them all reads worse.
   // Comments go first: ultrahtml drops the text right before one, and React islands put <!-- --> between text runs.
-  const body = tidy(md(parse(quoteAttributes(main.replace(/<!--[\s\S]*?-->/g, ''))), url)).replace(/ +([.,;:!?)])/g, '$1').replace(/([(]) +/g, '$1').replace(/ {2,}/g, ' ')
+  const ctx = { codeBlocks: [] }
+  const converted = md(parse(quoteAttributes(main.replace(/<!--[\s\S]*?-->/g, ''))), url, ctx)
+  const body = tidy(converted)
+    .replace(/ +([.,;:!?)])/g, '$1')
+    .replace(/([(]) +/g, '$1')
+    .replace(/ {2,}/g, ' ')
+    .replace(/\uE000CODE(\d+)\uE001/g, (_, index) => ctx.codeBlocks[Number(index)])
   const yaml = (s) => JSON.stringify(s)
   return `---\ntitle: ${yaml(title)}\nurl: ${url}\ndescription: ${yaml(description)}\n---\n\n${body}\n`
 }
