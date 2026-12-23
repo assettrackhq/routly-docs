@@ -67,7 +67,10 @@ deploy to docs.routly.app through Cloudflare Pages.
 - `pnpm dev` starts the local development server.
 - `pnpm build` builds the site into `dist/` and writes the Markdown copy of each page.
 - `pnpm preview` serves the production build.
-- `pnpm check` runs Astro and TypeScript checks; `pnpm test` tests the Markdown conversion.
+- `pnpm check` runs Astro and TypeScript checks.
+- `pnpm test` runs the site tests and the structural docs validator (`scripts/ai/validate-docs.mjs`).
+- `pnpm validate:full` runs the full docs check, which also requires every planned article and 1:1 navigation
+  across the sidebar, home page and the Articles tables above. It is meant for the final integration change.
 
 ### Adding an article
 
@@ -84,8 +87,29 @@ roles:
 ```
 
 `roles` takes `Integrator`, `Dispatcher` or `Everyone`. `lastChecked` is an optional date. `earlyAccess`
-defaults to `false`; set it to `true` for articles that need the early access badge. Add the article to its
-group in `src/sidebar.mjs` so it shows in the menu and in `llms.txt`, and to the table above.
+defaults to `false`; set it to `true` for articles that need the early access badge. `src/sidebar.mjs` is the
+single source of the menu and of `llms.txt`: add the article there, exactly once, and to the table above.
+
+Every article is also served as a Markdown twin at `<article URL>index.md`, and as Markdown at its own URL
+when a client sends `Accept: text/markdown`. Write articles so that twin reads well:
+
+- Keep machine-usable examples (commands, requests, responses, configurations) in fenced code blocks, with a
+  language tag such as `json` or `sh` after the opening fence.
+- A fence tagged `json` must be valid JSON; `pnpm test` parses it.
+- Never put real keys or secrets in an article. Use placeholders such as `fsk_…`, `whsec_…` or
+  `${ROUTLY_KEY}`; the validator rejects anything that looks like a real key.
+- Link between articles with root-relative paths that end in a slash, for example
+  `/devices/connect-your-first-camera/`. Links to pages planned in the current programme are accepted while
+  those pages are being written.
+- Starlight `<Tabs>` are fine: the Markdown twin keeps every panel, each under a heading with its tab label.
+
+For MCP tool reference articles, tool names and their page assignments come from
+`scripts/ai/reference-registry.mjs`. Each tool assigned to a page must have its own subsection heading whose
+text is just the tool name in backticks, for example ``### `add_unit` `` or ``#### `list_units` ``, exactly once
+per article. Prose and table mentions of a tool do not count as its heading.
+
+The structural validator also checks sidebar and file parity, frontmatter, internal links, image and
+`<Screenshot>` files, and JSON code fences. Fix its errors before opening a pull request.
 
 ## Licence
 
