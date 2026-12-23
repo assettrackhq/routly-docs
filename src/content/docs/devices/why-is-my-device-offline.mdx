@@ -18,7 +18,7 @@ Work out why a camera or tracker has stopped reporting, and check that it is sen
 - The unit in Routly, with its vehicle and device details.
 - The device's installation record or label, showing its device ID, SIM and server address.
 
-If you cannot change **Device ID** or **Device type**, your role does not allow settings changes, or the company that set up your Routly account manages the units. Ask that company to change the device details.
+If you cannot change **Device ID** or **Device type**, your role does not allow settings changes, or the company that set up your Routly account manages the units. Ask an owner of your Routly account, or the company if it manages your units, to change the device details. Change device details in the unit panel under **Objects** > **Units**; the unit page's **Settings** tab shows only **Device ID**.
 
 ## What offline means
 
@@ -26,7 +26,7 @@ Routly marks a unit **Offline** when the device has no open connection and no me
 
 Once it has been heard, the **Camera** line changes as soon as the device is not connected: it reads **Offline since ...**, counted from when it was last heard. It can therefore show **Offline since ...** before **Status** changes to **Offline**. When the unit is **Offline**, **In this state** is the time since **Last seen**.
 
-On the unit's **General** tab, **Right now** shows **Status**, **Camera** and **In this state**. In **Objects** > **Units**, **Last seen** shows a time ago, or **never** if the device has not connected. On **Monitoring**, choose **Offline** in the state menu to list units in that state. The **Commands** tab gives the same time in words: "Offline since ...: a command waits in the queue until the device connects, and expires if it does not."
+On the unit's **General** tab, **Right now** shows **Status**, **Camera** and **In this state**. In **Objects** > **Units**, **Last seen** shows a time ago, or **never** if the device has not connected. On **Monitoring**, open the **⋯** menu in the **Units** pane header and choose **Offline** to list units in that state. The **Commands** tab gives the same time in words: "Offline since ...: a command waits in the queue until the device connects, and expires if it does not."
 
 <Screenshot
   src={rightNow}
@@ -40,7 +40,7 @@ On the unit's **General** tab, **Right now** shows **Status**, **Camera** and **
 | --- | --- | --- |
 | **Offline** after reporting | **Status** is **Offline**, **Last seen** is a time ago, **Camera** reads **Offline since ...**, and **In this state** matches the time since **Last seen**. **Connection log** has earlier **Connected** lines. | The device has connected before and has stopped sending. Work through the checks below. |
 | **Never connected** | **Status** is **Offline**, **Last seen** is **never**, **Camera** reads **No data**, and **Where it dials** is shown in the unit panel. **Commands** says "Not connected yet: a command waits in the queue until the device first dials in." | Routly has not heard from the device yet. Check power, SIM, server address, device ID and protocol. |
-| **Connected without a position** | **Status** is **Moving**, **Stopped** or **Parked**, not **Offline**, and **Last seen** keeps updating. **Camera** does not show **Offline since ...**. The unit is missing from the map and adds no distance; in a commissioning table, its GPS value reads **No fix**. | The device has a connection but no satellite fix. It is not offline; positions and trips wait for a valid fix. |
+| **Connected without a position** | **Status** is **Moving**, **Stopped** or **Parked**, not **Offline**, and **Last seen** keeps updating. **Camera** does not show **Offline since ...**. The unit has no pin on the **General** map and adds no distance; in a commissioning table, its GPS value reads **No fix**. | The device has a connection but no satellite fix. It is not offline; positions and trips wait for a valid fix. |
 
 ## What the reasons mean
 
@@ -48,7 +48,7 @@ The **Camera** line and **Camera health** alerts describe the same four reasons,
 
 ### Camera health
 
-The **Camera** status is **Working** when there is no reason, **Needs attention** when any reason is listed, and **No data** when the device has never been heard. The line shows the first reason and the number of others.
+Camera health labels the **Camera** status **Working** when there is no reason, **Needs attention** when any reason is listed, and **No data** when the device has never been heard. When a reason is listed, the **Camera** line shows the first reason and the number of others; with no reason it starts with **Online**, or reads **No data**.
 
 | On the unit | In alerts | What it means |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ The **Connection log** lists the device's sessions and commands, newest first. E
 1. Open **Objects** > **Units** and find the unit. Read **Last seen**: a time ago means the device has connected before; **never** means it has not dialled in yet.
 2. Select the unit, then **Open unit page** from the panel menu.
 3. Select **General**. In **Right now**, read **Status** and **Camera**. If **Camera** shows a reason other than **Offline since ...**, follow that reason in Camera health instead of the offline checks.
-4. Select the gear beside the view tabs, then **Edit view**.
+4. Select the gear at the right end of the view bar, then **Edit view**.
 5. Under **Add a widget**, select **Connection log**, then select **Save**. Read the newest lines first and check the **Reason** column.
 
 ### Cameras
@@ -101,8 +101,8 @@ Work through these checks in order and stop when the device reports again. The s
       caption="Where it dials in the unit panel: Host and Port for a device that has not been heard."
     />
 
-4. **Device ID.** Check that the ID in the unit matches the ID the device sends. The row is labelled **Terminal ID** for a JT/T 808 camera, **Device ID (DSNO)** for a Streamax N9M camera, or **IMEI** for a Teltonika tracker; the list column is **Device ID**. Spaces and dashes are ignored. JT/T 808 drops leading zeros, so `0012345678` and `12345678` are the same ID; Streamax N9M IDs are uppercase. If they differ, correct the ID in Routly or on the device. If **A camera is dialling in** is shown, compare its **Device ID** with the unit's: that is the ID the device is sending.
-5. **Protocol.** Check **Device type** in the unit panel. The choices are **JT/T 808 camera (BSJ, Jimi, Streamax…)**, **Streamax N9M camera (AD Plus…)** and **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to the protocol the device speaks; the warning clears, and the unit's default sensors and alarms follow that protocol. Set the device to the port for that protocol. Both camera types carry video; a tracker has no camera channels.
+4. **Device ID.** Check that the ID in the unit matches the ID the device sends. In the editable unit panel, the row is labelled **Terminal ID** for a JT/T 808 camera, **Device ID (DSNO)** for a Streamax N9M camera, or **IMEI** for a Teltonika tracker; a read-only row and the list column are labelled **Device ID**. Spaces and dashes are ignored. JT/T 808 drops leading zeros, so `0012345678` and `12345678` are the same ID; Streamax N9M IDs are uppercase. If they differ, correct the ID in Routly or on the device. If **A camera is dialling in** is shown, compare its **Device ID** with the unit's: that is the ID the device is sending.
+5. **Protocol.** Check **Device type** in the unit panel. The choices are **JT/T 808 camera (BSJ, Jimi, Streamax…)**, **Streamax N9M camera (AD Plus…)** and **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to the protocol the device speaks; the warning clears, and the unit's default sensors and alarms follow that protocol. Set the device to the port for that protocol. If Routly refuses the new type because the existing ID does not fit it, change the ID first if the current type accepts the new ID; otherwise remove the unit and add it again with the correct type and ID. Both camera types carry video; a tracker has no camera channels.
 
 ### Trackers
 
@@ -112,7 +112,7 @@ Teltonika trackers use the same order. They have no camera channels, so ignore *
 2. **SIM.** Confirm the SIM is active and has data. In **Objects** > **Units**, read **Data this month** and **Data total**. If the SIM is out of data or the totals do not rise when the tracker sends, top up or replace the SIM, then watch **Last seen** update.
 3. **Server address.** In the unit panel on **Objects** > **Units**, read **Where it dials** while the tracker has never been heard. Set the tracker to send to the **Host** and **Port** shown for **Teltonika tracker**. If it worked before, compare the tracker's configured server address and port with the installation record.
 4. **Device ID.** Check that **IMEI** matches the tracker's IMEI. Spaces and dashes are ignored. If they differ, correct the ID in Routly or on the tracker. If **A camera is dialling in** is shown, compare its **Device ID** with the unit's.
-5. **Protocol.** Check that **Device type** is **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to **Teltonika tracker**. The **Connection log** uses **Camera hung up** when the tracker ends a connection too.
+5. **Protocol.** Check that **Device type** is **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to **Teltonika tracker**. If Routly refuses the new type because the existing ID does not fit it, change the ID first if the current type accepts the new IMEI; otherwise remove the unit and add it again with **Teltonika tracker** and the IMEI. The **Connection log** uses **Camera hung up** when the tracker ends a connection too.
 
 ## Check it worked
 
@@ -128,7 +128,7 @@ In **Connection log**, a new **Connected** line is at the top with no **Disconne
 | Newest **Disconnected** line says **Gateway restarted** | The connection service restarted and closed all sessions. | No device change is needed. Wait for the next **Connected** line; if none starts, check power, SIM and server address. |
 | Newest **Disconnected** line says **Error** | The connection closed with another error. | Read **Details** for the error, then check power, SIM and server address. |
 | **Last seen** stays **never** and **Camera** stays **No data** | The device has never dialled in. | Confirm **Where it dials** **Host** and **Port**, the **Device ID**, and **Device type**; check power and SIM. |
-| Panel says **This device speaks ... not ... as it was added** | **Device type** does not match the protocol the device speaks. | Change **Device type** to the protocol it speaks; the warning clears. |
+| Panel says **This device speaks ... not ... as it was added** | **Device type** does not match the protocol the device speaks. | Change **Device type** to the protocol it speaks; the warning clears. If Routly refuses the new type because the existing ID does not fit it, follow the ID and type change order in **Protocol** above. |
 | **Camera** reads **No video on ...**, **Card missing or failing** or **Lens covered** while the unit is not **Offline** | A camera health fault while the unit is connected. | Check that channel's video signal and cable, the SD card, or the lens obstruction. These reasons do not make the unit offline. |
 | **Command failed** with **Not connected** | The device had no connection when the command was sent. | Bring the device online first; a queued command waits until it connects and expires if it does not. |
 | **Command failed** with **No answer** | The device was connected but did not answer in time. | Check power and signal, then send the command again. |
