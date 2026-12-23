@@ -1,0 +1,331 @@
+---
+title: People, settings and schema tools
+description: Read the shapes every tool answers with, list accounts without email, read install settings and the audit log, and change settings within key limits.
+roles:
+  - Integrator
+  - Dispatcher
+lastChecked: 2026-12-23
+---
+
+These five tools cover the install around the fleet: the field shapes other tools answer with, who holds an account, what the install is set to, what the audit log recorded, and the settings an owner may change. People are read-only here: inviting, renaming, changing roles and removing somebody stay in the console and REST routes, never on an API key. For keys and actions see [API keys](/agents-and-api/api-keys/) and [Roles and access](/fleet-and-access/roles-and-access/).
+
+Answers carry a text line and `structuredContent`, with measured values in the key owner's units; refusals have `isError: true`; see [Refusals](#refusals) and [MCP concepts](/agents-and-api/mcp-concepts/).
+
+## What it answers
+
+| Question | Tool | Kind | Key action |
+| --- | --- | --- | --- |
+| Which fields does each tool answer with? | `describe_schema` | Read | None |
+| Who holds an account, and with what role? | `list_people` | Read | None |
+| What is the install set to, and in which units? | `get_settings` | Read | None |
+| What did people, agents and alerts do? | `list_audit` | Read | `audit.read` |
+| Change the install name, zone, sharing or letters? | `update_settings` | Write | `settings.write` |
+
+Every tool needs a live API key. Reads take no `dryRun` or `idempotencyKey`. `update_settings` takes `dryRun`, and no idempotency key: the write is already idempotent by value. `audit.read` and `settings.write` belong to Owner alone, and only an Owner's key can carry them; the other three tools need no action beyond a valid key. A key acts with its owner's current role and ticked actions, so a demotion or a missing action is refused on the next call.
+
+### `describe_schema`
+
+The field names and descriptions behind every answer. Read only, no key action.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `of` | No | All three shapes | One of `unit`, `event` or `report`. |
+
+Without `of` the answer holds all three shapes; with it, only that one. The answer is `{shapes}`: each shape has `about`, a sentence saying what it describes, and `fields`, a map from field path to its meaning. The text line is "What every tool here answers with." or "What unit answers with." for the named shape.
+
+`unit` and `event` list the top-level keys those answers carry, such as `event.id`, `event.severity`, `event.position` and unit fields like `odometer`, `channels` and `cameraHealth`. Their measured fields are named in your units rather than in the stored metric suffix. `report` is the catalogue a report spec may use: one entry per source — `trips`, `events`, `media`, `units`, `health`, `zoneVisits`, `stops` — each an array of `key (Label, kind)` strings, where a dimension groups, a measure aggregates and an attr only shows. A field id stays as written, such as `durationMin` or `distanceKm`, even when a report answer renames it.
+
+`describe_schema` converts nothing and reads no fleet data. Ask for `report` before writing a spec, and `unit` or `event` before walking a row.
+
+```json
+{
+  "of": "event"
+}
+```
+
+Illustrative answer, shortened to a few fields and not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "What event answers with."
+    }
+  ],
+  "structuredContent": {
+    "shapes": {
+      "event": {
+        "about": "One card on the board. `event` holds the row; the rest is what the board shows beside it.",
+        "fields": {
+          "event.id": "The card id review_event and request_footage take.",
+          "event.type": "The catalog's types (harsh_brake, fatigue, overspeed and the rest), or any other a camera sends.",
+          "event.severity": "Higher is worse.",
+          "vehicleName": "The unit it happened on.",
+          "clipId": "The clip to share, or null when there is no footage."
+        }
+      }
+    }
+  }
+}
+```
+
+### `list_people`
+
+A page of everyone who can sign in. Read only, no key action.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `fields` | No | Every field | Only these fields on every row, such as `name` or `lastSeenAt`. |
+| `limit` | No | 50 | Rows per page, 1 to 500. |
+| `cursor` | No | First page | The previous `nextCursor`, passed back unread. |
+
+The answer is `{rows, total, nextCursor?}`, ordered by name and then id. Each row has `id`, `name`, `role` and `lastSeenAt`: `role` is `owner`, `operator` or `viewer`, and `lastSeenAt` is an ISO timestamp or `null` for somebody who has never signed in. No email address, password hash or two-factor secret is included: an assignee is chosen by id, and a leaked key must not hand somebody a list of addresses to write to. The text line reads for example "2 accounts in this install." Invitations are not listed, and no MCP tool invites, renames, re-roles or removes a person.
+
+```json
+{
+  "limit": 2,
+  "fields": ["id", "name", "role", "lastSeenAt"]
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 accounts in this install."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "usr-2b8k1",
+        "name": "Mira Chen",
+        "role": "owner",
+        "lastSeenAt": "2026-12-23T08:14:11.000Z"
+      },
+      {
+        "id": "usr-7p4m2",
+        "name": "Sam Okafor",
+        "role": "viewer",
+        "lastSeenAt": null
+      }
+    ],
+    "total": 2
+  }
+}
+```
+
+### `get_settings`
+
+What the install is set to, plus the units every other tool answers in. Read only, no key action, takes no parameters.
+
+The answer carries `installName`, `fleetName`, `timezone`, `retentionDays`, `sharing`, `letters`, `brand`, `unitsLocked`, `eventTypes` and `measurement`. `timezone` is the IANA zone jobs and days run in, `UTC` until an owner picks one; `timezoneSet` is left out because `timezone` alone says which days apply. `fleetName` is what the screens call the fleet, falling back to `installName` until changed.
+
+`sharing` is `{defaultExpiryDays, whoMayShare}`: how long a share link lasts by default, and which roles may make one at all. `letters` is `{singleButton, sender, names}`: the alert letter button label, a sender `{name, replyTo, signature}`, and event type names renamed in letters. `brand` carries the organisation's public presentation; for an agent, `logo`, `logoDark` and `mark` are the text `"set"` when an image is stored and `null` when not, never the image's base64 bytes. `unitsLocked` says whether the installer has locked the unit list. `eventTypes` lists the cameras' known types first, then any other type this install has stored, sorted. The camera ports, mail state and retention are not here beyond `retentionDays`.
+
+`measurement` holds the key owner's codes for `speed` (`kmh` or `mph`), `distance` (`km` or `mi`), `volume` (`l` or `gal`) and `temperature` (`c` or `f`); a key with no owner gets the plain metric set. The text line appends the matching display units, so an agent never has to guess: "North Freight, Europe/Berlin, 180 days of retention. Every tool answers and takes values in these units: speed km/h, distance km, volume L, temperature °C."
+
+```json
+{}
+```
+
+Illustrative answer, shortened in `brand` and `eventTypes`, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "North Freight, Europe/Berlin, 180 days of retention. Every tool answers and takes values in these units: speed km/h, distance km, volume L, temperature °C."
+    }
+  ],
+  "structuredContent": {
+    "installName": "North Freight",
+    "fleetName": "North Freight",
+    "timezone": "Europe/Berlin",
+    "retentionDays": 180,
+    "sharing": {
+      "defaultExpiryDays": 7,
+      "whoMayShare": ["owner", "operator"]
+    },
+    "letters": {
+      "singleButton": "Open the event",
+      "sender": {
+        "name": "North Freight Ops",
+        "replyTo": "ops@northfreight.example",
+        "signature": "North Freight control room"
+      },
+      "names": {
+        "harsh_brake": "Hard braking"
+      }
+    },
+    "brand": {
+      "shortName": "North",
+      "logo": "set",
+      "logoDark": null,
+      "mark": null,
+      "monogram": "NF",
+      "color": "#1d4ed8",
+      "colorDark": null,
+      "headline": "",
+      "welcome": "",
+      "supportEmail": "ops@northfreight.example",
+      "supportPhone": "",
+      "supportUrl": "https://northfreight.example/help",
+      "privacyUrl": "",
+      "termsUrl": "",
+      "poweredBy": true
+    },
+    "unitsLocked": false,
+    "eventTypes": ["harsh_brake", "fatigue", "overspeed"],
+    "measurement": {
+      "speed": "kmh",
+      "distance": "km",
+      "volume": "l",
+      "temperature": "c"
+    }
+  }
+}
+```
+
+### `list_audit`
+
+The audit log, newest first, filtered by action, free text and a day window. Read only, key action `audit.read`.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `action` | No | Every action | One action or a comma-separated list of prefixes, matched case-insensitively: `media.share`, or `auth`. |
+| `q` | No | No text filter | Free text over the actor name, the action and the target. |
+| `from` | No | No lower bound | First day as `YYYY-MM-DD` in the install's zone. |
+| `to` | No | No upper bound | Last day as `YYYY-MM-DD`, inclusive. |
+| `fields` | No | Every field | Only these dotted fields per row, such as `actorName` or `detail.fields`. |
+| `limit` | No | 50 | Rows per page, 1 to 500; this tool also caps a page at 200 rows. |
+| `cursor` | No | First page | The previous `nextCursor`, passed back unread. |
+
+Unlike other day windows, an omitted `from` or `to` leaves that side of the log unbounded. The rows are ordered newest first by time, with id breaking ties; the MCP tool offers no sort parameter and no actor, kind or target filter — those belong to the console and REST `GET /v1/audit`. A page holds at most 200 rows, so asking for 500 is held to 200 and the cursor is aligned to that page size. The text line reads for example "2 audit rows match, 1 on this page."
+
+Each row is the stored audit entry: `id`, `at`, `actorId` (null when nobody was signed in), `actorName`, `actorKind` (`person`, `agent`, `public` or `alert`), `action`, `target`, `detail` and `ip`. `target` is an empty string when the row names none, and `detail` is a JSON object holding what was recorded, such as the moved settings fields or the referring key. Over MCP `detail` stays an object; the REST answer serialises it as a string and renames `actorName` to `actor`. Where `detail.trip` carries `movingKmh` or `leastKm`, the answer converts them to `moving` and `least` in your units and adds a top-level `units` object naming the quantities.
+
+A real write leaves its own audit action, such as `settings.write`. Reads, resource reads and dry runs leave an `agent.<tool>` row naming the key and what was asked, plus the refusal code when a read was refused. A dry run's own action row is rolled back with the write; the `agent.<tool>` row for the rehearsal stays. That is what makes the log worth reading over MCP: a row names the key and what it asked.
+
+```json
+{
+  "action": "settings.write",
+  "limit": 1
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 audit rows match, 1 on this page."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "aud-9m3x2",
+        "at": "2026-12-21T18:42:05.000Z",
+        "actorId": null,
+        "actorName": "Nightly digest",
+        "actorKind": "agent",
+        "action": "settings.write",
+        "target": "settings",
+        "detail": {
+          "fields": ["fleetName", "sharing"],
+          "keyId": "key-7h2w",
+          "owner": "usr-2b8k1",
+          "client": "routly-cli/0.2.2"
+        },
+        "ip": "203.0.113.10"
+      }
+    ],
+    "total": 2,
+    "nextCursor": "1"
+  }
+}
+```
+
+### `update_settings`
+
+Change the install's shared settings field by field. Write, key action `settings.write`, marked non-destructive and idempotent; accepts `dryRun` and takes no idempotency key.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `installName` | No | Unchanged | What the install calls itself; at most 80 characters. |
+| `fleetName` | No | Unchanged | What the fleet is called on the screens; at most 80 characters. |
+| `timezone` | No | Unchanged | An IANA zone, such as `Europe/Berlin`. |
+| `sharing` | No | Unchanged | `defaultExpiryDays` and `whoMayShare`, which can only narrow what roles allow. |
+| `letters` | No | Unchanged | `singleButton`, `sender` (`name`, `replyTo`, `signature`) and `names`. |
+| `dryRun` | No | `false` | Runs the write inside its transaction and rolls it back. |
+
+The input offers only these fields. Retention stays a console or REST write because lowering it deletes telemetry on the next sweep, and a key is kept away from deleting evidence; the camera address, mail state and `unitsLocked` are read-only here. Every key is optional; an absent key keeps what is stored, and at least one setting must be sent. Sending only `dryRun: false` is `bad_request` with `nothing to change` and the hint "`get_settings` answers what there is to change."
+
+All fields are checked whole before anything is kept, in one transaction, so a refused field never leaves an earlier one written. `installName` and `fleetName` are strings up to 80 characters. `timezone` must be a real IANA zone; `Mars/Olympus` is refused with `no such time zone: Mars/Olympus`. `sharing.defaultExpiryDays` is a whole number of days from 1 to the install's cap (30 in a stock install), and `sharing.whoMayShare` is a list of roles deduplicated here; a role that may never share a clip is refused as `a viewer never shares a clip`, because settings narrow the role table and cannot widen it.
+
+`letters` accepts no unknown key: a misspelt `digestSubject` is `letters has no digestSubject`. `singleButton` is non-empty and at most 40 characters; `sender` accepts only `name`, `replyTo` and `signature`, with a name up to 80 characters, a blank or valid `replyTo` address and a signature up to 600 characters; `names` maps an event type to a display name up to 80 characters. Only values differing from the defaults are stored, and `get_settings` answers the merged set. An alert's own subject and body belong to that alert's email action, not to `letters`.
+
+The answer is the stored settings without `timezoneSet`, `eventTypes` or `measurement`, with brand images marked `"set"` or `null` as in `get_settings`. A real change answers for example "Changed fleetName, sharing." A call whose values already match answers "Nothing changed." with the same settings and writes no `settings.write` row. A real write leaves one `settings.write` audit row, target `settings`, listing the moved field names — `timezone` covers the first write of a zone, which also flips `timezoneSet`.
+
+With `dryRun: true` the write, its audit row and any receipt are rolled back, and the answer is what the real call would say, refusals included, with `dryRun: true` added to `structuredContent` and the text prefixed "Dry run, nothing written. Sent without dryRun, the call would answer: …". A key without `settings.write`, or one whose owner is no longer an Owner, is refused as `not_allowed`; the hint names the role or ticked action that is missing.
+
+```json
+{
+  "fleetName": "North",
+  "sharing": {
+    "defaultExpiryDays": 14,
+    "whoMayShare": ["owner"]
+  },
+  "dryRun": true
+}
+```
+
+Illustrative answer, shortened, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Dry run, nothing written. Sent without dryRun, the call would answer: Changed fleetName, sharing."
+    }
+  ],
+  "structuredContent": {
+    "installName": "North Freight",
+    "fleetName": "North",
+    "timezone": "Europe/Berlin",
+    "retentionDays": 180,
+    "sharing": {
+      "defaultExpiryDays": 14,
+      "whoMayShare": ["owner"]
+    },
+    "dryRun": true
+  }
+}
+```
+
+## Refusals
+
+Every refusal is a normal MCP answer with HTTP 200, `isError: true` and `structuredContent` holding `{error, code, hint}`: `error` says what was wrong, `code` is for branching, and `hint` says what to do instead. Arguments outside the input schema, such as an unknown `of` or an unreal day in `list_audit`, are refused before the handler runs and name the field. The codes you can meet here are:
+
+| Code | Meaning |
+| --- | --- |
+| `no_key` | No API key was sent. |
+| `unknown_key` | The token names no key on this install. |
+| `expired` | The key passed its expiry date. |
+| `not_allowed` | The key is revoked, or its role or ticked actions do not include `audit.read` or `settings.write`. |
+| `bad_request` | A setting value, letter, sharing rule or zone is not accepted, or nothing was sent to change. |
+
+A key that fails the action check names the action it lacks, for example "this key may not settings.write", and its hint says whether the role is too low, the key was not given the action, or no key may ever hold it; see [MCP concepts](/agents-and-api/mcp-concepts/) and [API keys](/agents-and-api/api-keys/).
+
+## Next step
+
+Check inputs with `routly schema <tool>` as described in [Routly CLI](/agents-and-api/routly-cli/), see the connection setup in [Connect agents](/agents-and-api/connect-agents/), read the field catalogue through `describe_schema`, and review the role table in [Roles and access](/fleet-and-access/roles-and-access/).
