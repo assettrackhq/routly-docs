@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Routly">
+  <!--
+    A road in perspective: two lane edges and the centre line, which is the view the camera
+    itself has. Four shapes and nothing else.
+
+    Every end is cut square to its own axis and capped with a true semicircle — radius
+    exactly half the width there, so the two arcs meet with nothing straight between them.
+    The version before this cut the lane ends horizontally, which on a bar leaning 20
+    degrees is 20 degrees off square: the cap came out lopsided and left a visible facet on
+    one side of every stick. Nothing here is a fillet applied to a corner; the ends are the
+    caps.
+
+    What the first attempt at this got wrong, and why these are rules:
+    - The lanes nearly met at the top, so the mark read as a letter A. They now stop 4.4
+      units apart, which is a horizon rather than an apex.
+    - The centre line was a single square. Two dashes carry the depth, and the near one is
+      wider and taller than the far one, because equal dashes read as a colon and not as
+      distance.
+    - No strokes. A 1.9-unit stroke on this 32 grid is 0.95px at 16, which the renderer
+      paints at half alpha, and that was the grey mush the very first mark was made of.
+
+    Built for 16px, which is where a favicon is actually read. Nothing is under 3 units
+    (1.5px at 16): the lanes run 5.8 wide at the bottom to 3 at the top, the near dash is
+    4.6 by 5.8, the far one 3 by 3.2. The 4.6 units between the dashes stay open as 2.3px.
+    The white sits 33 units in from either side at 256 and 4 above centre, which is where a
+    shape this bottom-heavy has to sit to look centred.
+  -->
+  <rect width="32" height="32" rx="8" fill="#0063EB"/>
+  <path fill="#fff" d="M6 25.4A2.9 2.9 0 0 1 4.25 21.85L9.83 7.17A1.5 1.5 0 0 1 11.8 6.2A1.5 1.5 0 0 1 12.9 8.1L9.42 23.41A2.9 2.9 0 0 1 6 25.4Z"/>
+  <path fill="#fff" d="M26 25.4A2.9 2.9 0 0 1 22.58 23.41L19.1 8.1A1.5 1.5 0 0 1 20.2 6.2A1.5 1.5 0 0 1 22.17 7.17L27.75 21.85A2.9 2.9 0 0 1 26 25.4Z"/>
+  <rect x="13.7" y="19.6" width="4.6" height="5.8" rx="1.4" fill="#fff"/>
+  <rect x="14.5" y="11.8" width="3" height="3.2" rx="1.2" fill="#fff"/>
+</svg>

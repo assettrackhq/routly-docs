@@ -1,0 +1,109 @@
+---
+title: Connect your first camera
+description: Add a JT/T 808 or Streamax N9M camera to Routly, point it at the Host and Port shown, and check that it is online.
+roles:
+  - Integrator
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import cameraImage from '../../../assets/connect-first-camera.png';
+import newUnitImage from '../../../assets/articles/connect-your-first-camera/new-unit.png';
+import whereItDialsImage from '../../../assets/articles/connect-your-first-camera/where-it-dials.png';
+import cameraDiallingImage from '../../../assets/articles/connect-your-first-camera/camera-dialling.png';
+import cameraOnlineImage from '../../../assets/articles/connect-your-first-camera/camera-online.png';
+
+Add your first camera to Routly so its position and status appear in the console.
+
+<Screenshot
+  src={cameraImage}
+  alt="Dashcam mounted behind the windscreen of a delivery van"
+  caption="Illustration: a dashcam mounted behind the windscreen of a delivery van."
+/>
+
+## What you need
+
+- A camera that speaks JT/T 808 or Streamax N9M. Check the camera's documentation if you are not sure which type it is.
+- The camera installed and powered as its manufacturer instructs, with its SIM or data connection active.
+- The camera's Terminal ID or Device ID (DSNO), from its label or documentation.
+- The **Owner** role in Routly. If the company that set up your Routly account manages units, ask that company to add the camera.
+
+## Steps
+
+1. In Routly, open **Objects** > **Units**.
+2. Check whether the camera is already trying to connect. If it appears under **A camera is dialling in**, select **Claim it**. To add a camera that is not in the card, select **New unit**. Either way, follow steps 3 to 6.
+
+   <Screenshot
+     src={cameraDiallingImage}
+     alt="The A camera is dialling in card with a device ID and a Claim it button"
+     caption="A camera that is already trying to connect appears under A camera is dialling in."
+   />
+
+3. On **Device type**, choose **JT/T 808 camera (BSJ, Jimi, Streamax…)** or **Streamax N9M camera (AD Plus…)**.
+4. Enter a **Name** for the vehicle and, if you use them, its **Plate**.
+5. Enter or confirm the camera ID in **Terminal ID** or **Device ID (DSNO)**. Set **Channels** to the number of channels the camera uses; you can choose 1 to 4, and 2 is selected by default.
+
+   <Screenshot
+     src={newUnitImage}
+     alt="The New unit panel with the vehicle name, plate, Terminal ID and channels filled in"
+     caption="The New unit panel with the camera type, vehicle details and Terminal ID entered."
+   />
+
+6. Select **Add**. The unit panel opens. Under **Where it dials**, select the copy button beside **Host** and beside **Port**, then enter both values in the camera's connection settings and apply the change.
+
+   <Screenshot
+     src={whereItDialsImage}
+     alt="The Where it dials section of a unit panel showing Host and Port values"
+     caption="Where it dials shows the Host and Port to enter in the camera."
+   />
+
+7. Wait for the camera to connect. **Where it dials** is shown only until the camera is first heard, so it disappears once the camera reports.
+
+## Differences between makes
+
+Both camera types use the **Host** and **Port** shown under **Where it dials**. They differ in the device type you choose, the name and format of the ID, and the port Routly shows for that type.
+
+### JT/T 808 cameras
+
+This covers BSJ, Jimi, Streamax and other cameras added as JT/T 808.
+
+- **Device type:** **JT/T 808 camera (BSJ, Jimi, Streamax…)**
+- **ID field:** **Terminal ID**, 6 to 20 digits.
+- Spaces and dashes are ignored. Leading zeros are removed, so `0012345678` and `12345678` refer to the same camera.
+- A Terminal ID made up only of zeros is refused.
+
+### Streamax N9M cameras
+
+This covers Streamax N9M cameras, including the AD Plus range.
+
+- **Device type:** **Streamax N9M camera (AD Plus…)**
+- **ID field:** **Device ID (DSNO)**, exactly 10 letters or digits.
+- Spaces and dashes are ignored and letters are converted to capitals. Leading zeros are kept, so `00d204c553` and `00D204C553` refer to the same camera.
+
+## Check it worked
+
+- Under **Objects** > **Units**, the camera's **Last seen** value updates instead of showing **never**.
+- On **Monitoring**, select the unit on the map. Its card shows **Camera online** under **Video**.
+
+<Screenshot
+  src={cameraOnlineImage}
+  alt="A selected unit card on the Monitoring map with the Video row showing Camera online"
+  caption="The unit card on Monitoring shows Camera online when the camera has an open session."
+/>
+
+On the unit page, the **Camera** row under **General** also shows **Online**. The vehicle appears on the map once the camera sends a valid position. A unit becomes **Offline** only when it has no open camera session and has not been heard for 10 minutes.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| **New unit** and **Claim it** are not shown | You are not an **Owner**, or the company that set up your Routly account manages units | Ask an owner or the company that set up your Routly account to add the camera |
+| **Terminal ID is 6 to 20 digits** or **Device ID (DSNO) is 10 letters or digits** | The ID does not match the chosen device type, or has the wrong length or characters | Check the ID on the camera label, confirm the device type and enter 6 to 20 digits for JT/T 808 or 10 letters or digits for Streamax N9M |
+| **Terminal ID cannot be all zeros** | A JT/T 808 Terminal ID was entered using only zeros | Enter the camera's real Terminal ID |
+| A message says the device already belongs to a unit | Another unit already uses that Terminal ID or Device ID (DSNO) | Open the existing unit under **Units**, or remove the old unit before adding the camera again |
+| **Where it dials** stays visible and **Last seen** shows **never** | The camera cannot reach the **Host** or **Port**, has no data connection, or is not powered | Check the camera's power and SIM, enter the **Host** and **Port** exactly as shown for the chosen device type, and apply the settings on the camera |
+| **Host** shows **Not set** | The camera host is not set for your account | Ask the company that set up your Routly account to set it |
+| **This device speaks JT/T 808, not Streamax N9M as it was added** | The camera is sending a different protocol from the **Device type** you chose | Open the unit under **Objects** > **Units** and change **Device type** in the unit panel to the protocol the camera speaks; the warning clears. If the existing ID does not fit the new device type, correct **Terminal ID** or **Device ID (DSNO)** as well |
+| The unit shows **Offline** | The camera has no open session and has not been heard for 10 minutes | Check the camera's power and connection, then follow [Why is my device offline?](/devices/why-is-my-device-offline/) |
+
+## Next step
+
+Watch the camera's live channels and pull footage from its SD card with [Watch live video and pull footage from the SD card](/footage/watch-live-video-and-pull-sd-card-footage/). If you also need a tracker without a camera, see [Connect a Teltonika tracker](/devices/connect-a-teltonika-tracker/).

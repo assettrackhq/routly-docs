@@ -1,0 +1,80 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  caption: string;
+  src?: ImageMetadata;
+  alt?: string;
+}
+
+const { caption, src, alt } = Astro.props;
+
+// Screenshots are taken at 2x: half the pixel width is the largest size that stays sharp.
+const maxWidth = src && `${src.width / 2}px`;
+---
+
+<figure class="screenshot">
+  {src ? (
+    <>
+      <a class="screenshot-frame" href={src.src} target="_blank" rel="noopener" style={{ maxWidth }}>
+        <Image src={src} alt={alt ?? caption} quality={90} />
+      </a>
+      <figcaption>{caption}</figcaption>
+    </>
+  ) : (
+    <div class="screenshot-placeholder">
+      <span class="screenshot-label">Screenshot placeholder</span>
+      <span class="screenshot-caption">{caption}</span>
+    </div>
+  )}
+</figure>
+
+<style>
+  .screenshot {
+    margin: 16px 0;
+  }
+
+  .screenshot-frame {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background-color: var(--muted);
+  }
+
+  .screenshot-frame :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  figcaption {
+    margin-top: 6px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .screenshot-placeholder {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px dashed var(--input);
+    border-radius: var(--radius);
+    background-color: var(--muted);
+  }
+
+  .screenshot-label {
+    color: var(--muted-foreground);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .screenshot-caption {
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+</style>

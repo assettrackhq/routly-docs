@@ -1,0 +1,107 @@
+---
+title: Download tachograph files
+description: Collect driver card and vehicle unit files in Routly without visiting the vehicle, check them, see which downloads are due and export the originals you need.
+roles:
+  - Dispatcher
+earlyAccess: true
+---
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import dueList from '../../../assets/articles/download-tachograph-files/due-list.png';
+import filesList from '../../../assets/articles/download-tachograph-files/files-list.png';
+import assignFile from '../../../assets/articles/download-tachograph-files/assign-file.png';
+import exportDialog from '../../../assets/articles/download-tachograph-files/export-dialog.png';
+
+<Aside type="note" title="Early access">
+Early access means we set up your account with you: sign-up is not open yet.
+</Aside>
+
+Collect driver card and vehicle unit files in Routly without visiting the vehicle, see which downloads are due, and export the originals you need.
+
+## What you need
+
+- A Teltonika FMC650 tracker on each vehicle whose files you download over the air, with its tachograph interface wired and the vehicle unit's remote download function enabled by a workshop. Send Routly your vehicle unit models before you fit a tracker. The ignition has to be on when a remote download runs.
+- A company card that can answer the vehicle unit's authentication at download time. A company card has no PIN. Take it out of the vehicle unit before a remote download: a card in the slot takes the authentication the remote session needs.
+- An Owner who has linked your Teltonika TachoSync company under **TachoSync** for automatic imports.
+- Your vehicles and drivers in your account. Routly matches a vehicle unit file by its VIN, and a driver card file by a card number that is an identifier of a driver.
+- An Owner or Operator role to open **Tachograph** and to upload, assign, track or export files. A Viewer cannot open **Tachograph**. Only an Owner sees **TachoSync**.
+- For a manual upload, the tachograph files themselves.
+
+## Steps
+
+Routly imports files from TachoSync, matches each new file to a vehicle or driver by what is written in it, and tracks a vehicle from its first matched vehicle unit file. Uploading a file, assigning an unmatched file, setting a tracking date and exporting are done by hand.
+
+1. In the sidebar, open **Objects** > **Tachograph**. The **Due** tab opens with every tracked vehicle unit and driver card, soonest due first.
+
+   <Screenshot src={dueList} alt="The Tachograph Due tab with the For and Status filters, Track a vehicle, Upload files, TachoSync and Export controls, and a table of vehicle units and driver cards with Covered through, Due by and status badges." caption="The Due list: Overdue, Due soon and On time, with No first download until a counted file arrives and Locked by another company on Truck 4." />
+
+2. Read the due dates and statuses. **Covered through** is the last day counted downloads cover, or **No first download**. **Due by** is the next due date, an estimate from the calendar count and never later than the legal date. **Status** is **Overdue**, **Due soon** (within 7 days, up to and including the due date) or **On time**. Use **For** to filter **Vehicles and drivers**, **Vehicles** or **Drivers**, and **Status** to filter **Any state**, **Overdue**, **Due soon** or **On time**.
+   - A vehicle unit is due every 90 days and a driver card every 28 days, counted in calendar days from the last covered day, or from the tracked-from day while no counted download exists. A full download counts if it ends on or after the tracked-from day. A partial vehicle unit download counts only when it starts on or before the day after what is already covered, so partials that chain from the tracked-from day count and one that leaves a gap does not. **Overview only** and **Damaged** files do not count.
+   - The **Drivers' cards** tab shows driver cards only and adds **Card expires**. A card whose expiry date has passed is marked **Expired**.
+   - A vehicle can also show **Locked by another company** when its unit records a company lock by a card your fleet has not downloaded with.
+   - Driver rows have **Infringements**, an indicative reading of the driver's card files for a period of up to 366 days, and **Driver's copy**.
+
+### Let files arrive automatically
+
+1. An Owner links the one company under **TachoSync**. The dialog then shows the linked company, the last import and the number of files imported, with **Import now** and **Unlink** for an Owner.
+2. Routly imports files downloaded through TachoSync every hour. New originals appear in the **Files** tab, newest received first. A matched vehicle unit file starts tracking its vehicle from the first day the file holds. A driver card file matches the one driver who has that card number and issuing state as an identifier.
+3. Routly emails a reminder for each **Due soon** or **Overdue** download to Owners and Operators who have set **By email** to **Digest** or **At once** in their notification settings. It sends one reminder for each due date.
+
+### Upload a file by hand
+
+1. Click **Upload files** on any Tachograph tab and choose one or more files, or drop `.ddd` files anywhere on the page. The picker accepts `.ddd`, `.esm`, `.tgd`, `.v1b` and `.c1b`. Files go up one at a time. When they finish, the page shows **N files kept**; a refused file is named with its error and the rest still land. A file that cannot be read is still kept, as **Damaged** and **Not checked**, for a person to look at.
+2. Open the **Files** tab to check what arrived. Each row shows **File** and size, **Says it is** (the VIN and plate, or the state and card number written in the file), **Belongs to** when matched, **Days** the file covers, **Status**, **Received** and a download icon. **Status** has two parts: completeness, **Full**, **Partial**, **Overview only** or **Damaged**; and signature, **Valid**, **Invalid**, **Chain incomplete** or **Not checked**.
+3. Use the **Any kind** filter to show **Vehicle unit** or **Driver card** files only, and click the download icon in a row to save that original file.
+
+   <Screenshot src={filesList} alt="The Tachograph Files table with the File, Says it is, Belongs to, Days, Status and Received columns and a download icon on each row. The rows show a damaged vehicle unit file, two unmatched files, and matched files for Anna Kowalska and Piotr Nowak." caption="Files keeps every original. The File column gives the kind, name and size; completeness and signature are shown side by side, and the same bytes uploaded twice are stored once." />
+
+### Match an unmatched file
+
+1. Open the **Unmatched** tab. It lists files no vehicle or driver has claimed: a file from a vehicle whose VIN is not on a unit in your account, a card whose number is not an identifier of one driver, or a file with no readable identity. Click **Assign** on the row.
+2. For a driver card, type in **Search drivers**, choose the driver in **Driver** and click **Assign**. The card number becomes one of the driver's identifiers, so its next file matches on its own. For a vehicle unit, choose the vehicle in **Unit** and click **Assign**; the file is kept under that vehicle and its sessions and company locks are recorded.
+
+   <Screenshot src={assignFile} alt="The Whose file is this? dialog for a driver card file, with Search drivers set to Tomasz, Driver set to Tomasz Lewandowski, and Cancel and Assign buttons." caption="Assigning a driver card file asks for the driver and adds the card number to that driver's identifiers." />
+
+### Track a vehicle or a driver
+
+1. To track a vehicle before any file of it arrives, click **Track a vehicle** on the **Due** tab. Choose the vehicle in **Unit**, set **Tracked from**, and click **Save**. The page shows **Tracking from** and the vehicle appears with **No first download** until a counted file arrives. With no download yet, the 90 days count from that day.
+2. To stop tracking a vehicle, click **Stop tracking** on its row. Its files and locks stay, and the next matched vehicle unit file tracks it again.
+3. A driver is tracked once they are Active and have a current **Tachograph card** identifier. On their record under **Objects** > **Drivers**, click **Add an identifier**, choose **Tachograph card**, and enter the card number in **Number or key**, the **Issuing state** and **Expires on**. The driver is tracked from **Tracking since** on the driver's record, or from the day the card identifier began when **Tracking since** is empty.
+
+### Export a period or a driver's copy
+
+1. Click **Export** on any Tachograph tab. In **Export tachograph files**, set **From** and **To** and click **Download**. The dialog starts with the last 90 days. The browser saves `tachograph_<from>_<to>.zip` with every original whose days overlap the period, matched or not, and `MISSING.txt`. `MISSING.txt` lists each tracked vehicle and driver with days in the period that no file covers, and any original no longer on disk; if nothing is missing it says `Nothing is missing.`
+
+   <Screenshot src={exportDialog} alt="The Export tachograph files dialog with From set to 24 Sept 2026, To set to 22 Dec 2026, and Cancel and Download buttons." caption="Export covers every original whose days overlap the period and adds MISSING.txt with the days no file covers." />
+
+2. To give one driver their own files, click **Driver's copy** on the driver's row in **Due** or **Drivers' cards**. In **Driver's copy for** their name, set **From** and **To** and click **Download**. The dialog starts with the last 28 days. The zip holds only that driver's card files over the period and `MISSING.txt` for that driver's gaps.
+3. An export over 5000 files is refused with **N files overlap this period, over the 5000 an export holds: ask for a shorter one**, and one over 4 GB with **this export is over 4 GB: ask for a shorter period**. Choose shorter dates and download again.
+
+## Check it worked
+
+- The vehicle or driver appears in **Due** with a date under **Covered through** instead of **No first download**, and **Due by** is 90 days after the last covered day for a vehicle unit or 28 days for a driver card. **Status** updates to **On time** or **Due soon** as the dates change.
+- In **Files**, the new row shows the days the file covers, a completeness badge such as **Full** or **Partial**, and a signature badge such as **Valid**. When it matched, **Belongs to** names the vehicle or driver.
+- **Unmatched** shows **Every file has an owner** when no file is waiting.
+- An upload shows **N files kept**, a manual track shows **Tracking from**, an assignment shows **File assigned**, and **Stop tracking** shows **Tracking stopped**.
+- The downloaded zip opens and holds the original `.ddd` files and `MISSING.txt`. For a complete period, `MISSING.txt` says `Nothing is missing.` A driver's copy holds only that driver's card files. Every download of an original and every export is recorded in **Log** > **Audit**.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| An upload shows `file.ddd: file too large` | The file is over the 16 MB upload limit. | Export a shorter period or a smaller file from the tachograph and upload that. |
+| An upload shows `file.ddd: the body is the file, and it is empty` | The selected file has no content. | Choose the original tachograph file, or download it again and upload the new copy. |
+| A file is kept as **Damaged** and **Not checked** | Routly could not read the file, so it has no days or identity. It is kept for a person to look at. | Download it and check it, or ask for a fresh download from the card or vehicle unit and upload that. |
+| A file stays in **Unmatched** | No single vehicle has its VIN, no single driver has its card number and issuing state as an identifier, or the file has no readable identity. | Click **Assign** and choose the unit or driver. Check the VIN on the vehicle and the card identifier on the driver so later files match. |
+| **Assign** says `this card is an ident of another driver` | The card number is already an identifier of a different driver. | Choose the driver who already holds the card, or end that identifier on the other driver's record first. |
+| **Assign** says `only a driver card file has a driver` | The file is a workshop, company or control card, not a driver card. | It cannot be assigned to a driver. Keep or download the original and leave it unassigned. |
+| **Covered through** stays **No first download** | No full file or chained partial covers from the tracked-from day; **Overview only**, **Damaged**, a partial with a gap or a file older than tracking does not count. | Upload or download a full file, or a partial that starts no later than the day after what is covered. Check **Days** in **Files**. |
+| A vehicle is not in the **Due** list | No matched vehicle unit file has tracked it, or it was untracked with **Stop tracking**. | Click **Track a vehicle** and set **Tracked from**, or upload a vehicle unit file that matches the vehicle. |
+| A driver is not in **Drivers' cards** | The driver is not Active, or has no current **Tachograph card** identifier. | Make the driver Active and add the card identifier under **Objects** > **Drivers**. |
+| **Tachograph** is missing from the sidebar or a button is missing | Your role is Viewer, or the button needs an Owner. Only Owners and Operators can open **Tachograph**, upload, assign, track and export; only an Owner sees **TachoSync**. | Ask an Owner to change your role; see [Roles and access](/fleet-and-access/roles-and-access/). |
+| **Export** says `N files overlap this period, over the 5000 an export holds: ask for a shorter one` or `this export is over 4 GB: ask for a shorter period` | Too many files or too much data overlap the chosen period. | Set a later **From** or an earlier **To** and download again. |
+| A vehicle shows **Locked by another company** | The vehicle unit records a company lock made with a card your fleet has not downloaded with. | Your own company card reads nothing while the unit is locked to another company. Use the company that holds the lock. |
+
+## Next step
+
+Review the journeys those vehicles made in [Trips and reports](/fleet-and-access/trips-and-reports/).

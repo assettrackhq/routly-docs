@@ -1,0 +1,93 @@
+---
+title: Find an incident and get the clip
+description: Find a vehicle's footage at the right moment in Playback, then download the clip from Routly or request it from the camera's card.
+roles:
+  - Dispatcher
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import playbackLanes from '../../../assets/articles/find-an-incident-and-get-the-clip/playback-lanes.png';
+import unitPane from '../../../assets/articles/find-an-incident-and-get-the-clip/unit-pane.png';
+import requestFootage from '../../../assets/articles/find-an-incident-and-get-the-clip/request-footage.png';
+import taskDownload from '../../../assets/articles/find-an-incident-and-get-the-clip/task-download-package.png';
+
+In **Playback** you can narrow an approximate place and time down to the unit and second you need, see what its cameras recorded, and either save a clip that Routly already holds or pull one from the camera's card.
+
+## What you need
+
+- The unit's name or number plate, or the task if the camera raised an alarm.
+- The approximate day and time. A narrow **Date range** makes the lane easier to read.
+- An Owner or Operator role to request footage from a card or download a file. A Viewer can search and watch, but cannot request footage from a card or download a file.
+- A camera that is online to use **Watch** and **Photo**. If it is offline, you can still queue a request for when it reconnects.
+
+## Steps
+
+1. In the sidebar, open **Monitoring** and choose **Playback**.
+2. Click **Units** and choose the unit. Then click **Date range** and choose **Today**, **Yesterday**, **Last 7 days** or **Last 30 days**, or pick a start and end day in the calendar and click **Apply**.
+
+   <Screenshot src={playbackLanes} alt="Playback screen for Car 7 on Today, with the Units, Date range, Photo, Watch and Request footage controls above the clock bar and the Car 7 lane." caption="Playback for Car 7 on Today. The blue bars are trips, the grey bands show where footage exists, the orange tick is an event and the dark mark at the bottom right is a clip kept in Routly." />
+
+3. Find the moment on the lane. The black line is the clock's position. Click an event tick to jump to that event, click a dark mark at the bottom to jump to a kept photo or clip, or click or drag the shared clock bar to move the clock yourself. The map shows the unit's track for the selected period and moves its dot with the clock.
+4. Refine the view if you need a closer look. Press **Play** or the space bar to run the clock at 60 times real time, pinch or hold Ctrl while scrolling on the lanes to zoom, and double-click the shared clock bar to fit the whole date range again. The **Sensors** chart in the unit's pane plots speed and any sensor you add over the same window.
+5. Click the unit's name beside its lane, or its dot on the map, to open its pane. It opens automatically when you choose one unit.
+
+   <Screenshot src={unitPane} alt="Car 7 pane with the Video camera buttons, the Gallery section closed and the Sensors chart with the event marked." caption="The focused unit’s pane: Video plays the camera card, Gallery opens to the photos and clips kept in the selected date range, and Sensors plots the clock’s window with the event marked." />
+
+6. In the pane, check what was recorded. Click **Watch**, or a camera button such as **Road** or **Cabin**, to play that camera's card from the clock's second. Use **Photo** to save a still from the card at the clock's second into **Gallery**. **Gallery** plays photos and clips stored in Routly, so it does not need the camera online. It does not download files; use one of the paths below to save a copy.
+
+Choose the path that matches where the footage is now.
+
+### If the camera raised an alarm: open its task
+
+1. Open **Tasks**.
+2. In **Search tasks**, type the unit, event type or person and choose the match from the list, then open the task card. In **View options**, change **Layout** to **List** if you prefer a flat list.
+3. If the task says “The clip is still coming from the camera. It starts at …”, wait for the camera to finish sending the clip and open the task again. If it says **No footage for this event.**, check what kind of task it is. For a **Footage request**, watch its status in **Log** > **Video requests**; the clip appears in the task when it is **Ready**. For any other task, go to [request the footage from the card](#if-the-footage-is-still-on-the-cameras-card) below.
+4. Click the download icon (**Download**) at the top right of the task pane to save the incident package. If the task is open on its own page, for example from an alarm or **Open it**, the button there reads **Download package**.
+
+   <Screenshot src={taskDownload} alt="Task page for a pedestrian event on Truck 1 at 17:27:49, with the Download package button at the top right, Resolve and Assign buttons, event chips and the Cabin and Map tabs." caption="A task on its own page: Download package at the top right saves its clips and report.json as one zip." />
+
+5. To save one camera instead of the whole package, hover over that camera's picture and click the download control labelled with the camera name, such as **Download Cabin**.
+
+The package is a zip containing `report.json` with the task details, clip checksums, track around the event, comments and handling history, plus the clip files still held. Downloading it also holds those clips so retention does not remove them.
+
+### If the clip is already kept in Video
+
+1. Open **Video**.
+2. In **Search video**, choose the unit. Add **Source** to narrow the list if you know where the clip came from. In **View options**, change **Layout** to **List** for a flat list.
+3. Open the story whose date and time match the moment, then click **Download** beside its title. Each story downloads as a zip with `index.csv`, `index.json` and its camera files. To save one camera on its own, hover over its picture and use the download control labelled with the camera name.
+
+### If the footage is still on the camera's card
+
+1. In **Playback**, set the clock to the moment you need and click **Request footage**. The bar changes to the request controls and the lane zooms in around the clock.
+
+   <Screenshot src={requestFootage} alt="Car 7 lane with the request bar open at 06:40, showing the time range, Road and Cabin camera checkboxes, SD and HD controls, a Note field and the Request button." caption="Request footage for Car 7: a one-minute window around 06:40 selected on the lane, both cameras ticked, SD chosen and a note for the task." />
+
+2. Adjust the window on the unit's lane. A click starts with one minute around the clock; drag across the lane or drag the ends of the blue frame to change it. The shortest window is 10 seconds and one request can cover at most 5 minutes.
+3. In the request bar, tick the cameras to include, choose **SD** or **HD**, and add a **Note** if the clip is for a claim or another reference. SD uses much less data from the camera; HD is the main stream. Click **Request**. If the camera is offline, the button reads **Request when online** and the request waits until the camera connects.
+4. In the unit's pane, click **Open it** next to **Task created**. Routly creates a **Footage request** task with your note, and the pull is listed under **Log** > **Video requests**.
+5. In **Log** > **Video requests**, watch the request. It moves through **Queued**, **Waiting for the unit**, **Downloading** and **Ready**, or ends as **Failed**. When it is **Ready**, click the row to open the story in **Video** and download it as above. If it shows **Failed**, click **Try again** (the circular arrow). A request that is still **Queued** or **Waiting for the unit** can be cancelled with the cross (**Cancel**).
+
+## Check it worked
+
+- The browser saves the zip. An incident package contains `report.json` and a `files` folder with the clips still held; a story download contains `index.csv`, `index.json` and the camera files.
+- Open the clip and confirm the unit, time and camera match the moment you found. The camera name is shown on the picture.
+- For a new request, **Log** > **Video requests** shows **Ready**, the **Footage request** task is on the board with your note, and opening the task or the row shows the pulled clip.
+- A still taken with **Photo** appears in **Gallery** at the clock's second.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The task says “The clip is still coming from the camera. It starts at …” | The camera is still uploading the clip for the alarm or request. | Wait a minute or two and open the task again; the player starts when the clip arrives. |
+| The task says **No footage for this event.** | There is no clip or photo in Routly for that task: the camera reported it without uploading one, or a **Footage request** has not delivered its clip yet. | If it is a **Footage request**, check its status in **Log** > **Video requests**. Otherwise find the unit and time in **Playback** and request the footage from the camera’s card. |
+| **Gallery** says **No photos or clips in this period** | Nothing has been kept for that unit in the chosen date range, or the footage is still only on the card. | Widen **Date range**, or request the footage from the card. |
+| **Photo** or **Watch** is greyed out | The camera is offline or the unit has no camera; **Photo** is also unavailable while a card is playing. | Queue a request for when the camera reconnects, or stop the current card playback before taking a still. |
+| **Request footage** is disabled, or a download button is missing | The unit has no camera, or your role is Viewer. Requesting needs permission to ask for footage and write a task; downloading needs permission to download media. | Choose a unit with a camera, or ask an Owner or Operator; see [Roles and access](/fleet-and-access/roles-and-access/). |
+| The request is refused with **5 minutes at the most in one pull** | The selected window is longer than 5 minutes. | Drag the ends of the blue frame until the window is 5 minutes or less, then request again. |
+| A package fails with **this incident is over 4 GB: download its files one by one**, or the story equivalent | Too many or too large files for one zip. | Download each camera clip separately from the download control on its picture. |
+| A request in **Log** > **Video requests** is **Failed**, with **cancelled on the camera** or **the camera could not send it** | The camera or its connection stopped the transfer. | Click **Try again**; if it fails again, check the unit is online and request a shorter window. |
+| **Photo** shows **Nothing on the card** | The card has no frame at that second. | Move the clock a few seconds and try again, or request that stretch from the card. |
+| A clip says **This file is no longer on disk.** | The file has been removed from storage, for example by retention. | Request the stretch from the camera's card if it is still there; otherwise you can still download an existing task's package for its report. |
+
+## Next step
+
+[Share a clip safely](/footage/share-a-clip-safely/).

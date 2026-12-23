@@ -1,0 +1,116 @@
+---
+title: Set up a customer fleet under your brand
+description: Create a customer fleet, apply your brand and add its units and people.
+roles:
+  - Integrator
+---
+import { Aside } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import customerUsers from '../../../assets/articles/set-up-a-customer-fleet/customer-users.png';
+import customerMonitoring from '../../../assets/articles/set-up-a-customer-fleet/customer-monitoring.png';
+
+Create a customer fleet under your integrator account so the customer signs in on your branded address and sees only their own vehicles.
+
+<Aside type="note" title="One brand for all your fleets">
+**Branding** belongs to your integrator account. It applies to every customer fleet under you, and you cannot set a different brand for one fleet. Customers do not have a **Branding** page in their console.
+</Aside>
+
+## What you need
+
+- The **Integrator admin** role. An **Integrator staff** user can read clients and add units, but cannot create clients, invite people, transfer units or change **Branding**.
+- The customer's company name and the plan name you want recorded for the fleet.
+- The email address, and optionally the name, of the person who will be the first **Owner**, if you want to invite them now.
+- Your brand assets: logo, logo on dark, square mark, monogram letters, a light and dark colour, sign-in headline and welcome text, and support and policy details. Images can be PNG, JPEG, WebP or SVG files up to 200 kB each. Colours are `#rrggbb` values, and links start with `http://` or `https://`.
+- The protocol and ID of each unit to add:
+  - **JT/T 808**: **Terminal ID**, 6 to 20 digits.
+  - **Teltonika**: **IMEI**, 15 digits.
+  - **Streamax N9M**: **Device ID (DSNO)**, 10 letters or digits.
+
+## Steps
+
+1. In the admin console, open **Clients** and click **New client**.
+
+   - **Company name**: enter the customer's company name and click **Continue**.
+   - **Plan**: the field starts as `standard`. Enter the plan name you want shown for the client and click **Continue**.
+   - **Client owner**: to invite the first **Owner** now, enter their **Email** and, if you like, **Name**. They receive a link to set a password and become the client owner. To create the fleet without an owner, leave **Email** blank and add people later. Click **Create and invite** when there is an email, or **Create client** when there is not.
+
+   Routly confirms that the client was created and shows the plan. If you invited an owner, it also shows the **Owner invited** line with their email address and the single-use link. If the invitation email does not arrive, copy the link on this screen before you leave it, because it is shown only once. Click the **Open** button for the new client to go to it.
+
+2. Open **Branding** in the admin console. The page edits the brand for your whole integrator account. Changes save when you stop typing and **Saved.** confirms; there is no save button. If a value is refused, it stays on screen with the error.
+
+   - **Identity**: **Subdomain** sets the subdomain of your branded console, using lower-case letters, digits and inner hyphens. A reserved or already used name is refused. Without a subdomain, the console does not use your brand. **Short name** is used in the browser tab and on a home-screen icon. **Logo** is the wide logo at the top of the sign-in page and console; **Logo on dark** is used in dark theme, or **Logo** if it is empty. **Square mark** is used for the browser tab icon, home-screen icon and collapsed sidebar. **Monogram** is one or two letters shown in a square when no mark or logo is set. Use **Upload** to add an image and the remove button to clear one.
+   - **Colour**: enter a `#rrggbb` value in **Colour** and **Colour on dark**. Leave **Colour** empty for console blue, and **Colour on dark** empty to use the same colour as light. The brand colour is used when a person's **Accent** is **Brand**, which is the default; people can choose another accent under **Appearance**.
+   - **Sign-in page**: **Headline** replaces the default sign-in heading, and **Welcome text** adds a line under it. **Show “Powered by Routly”** is on by default; switch it off to hide that line from the sign-in page.
+   - **Support and policies**: **Email**, **Phone**, **Help page**, **Privacy policy** and **Terms of use** appear in the sign-in page footer. In the console, **Get help** opens **Help page**, or emails **Email** when no help page is set.
+
+3. Give the customer units. In **Clients**, open the client and stay on **Units**. Click **Add unit**.
+
+   - Under **Protocol**, choose **JT/T 808**, **Teltonika** or **Streamax N9M**. The dialog asks for the matching ID: **Terminal ID** for JT/T 808, **IMEI** for Teltonika, or **Device ID (DSNO)** for Streamax N9M. Spaces and dashes are ignored; a JT/T 808 terminal ID loses its leading zeros, and a Streamax N9M device ID is uppercased.
+   - Once you choose the protocol, the dialog shows the **Host** and **Port** for that protocol. Copy them to configure the device.
+   - Enter **Name**, click **Add**, and Routly confirms that the unit was added. If the ID is already used by a unit anywhere on Routly, it shows **A unit with this ID already exists.**
+
+   If a unit is already under another of your clients, use **Transfer to client** from its row menu instead of adding it again. Choose the **Client**, optionally enter a **Reason**, and click **Transfer**. Existing tracks, events and video stay with the client the unit leaves. During the transfer, the **Client** list offers only active clients under your account.
+
+   New clients cannot add their own units. If **Allow adding units** appears in the client's actions menu, choose it and confirm to let the fleet's **Owners** add units in their console; every unit they add belongs to that client. Choose **Disallow adding units** to stop them; existing units stay.
+
+4. Give the customer access. Open the client's **Users** section and click **Add user**. Enter **Email** and choose **Role**. The dialog explains each one: **Owner**: manages users. **Operator**: manages the fleet. **Viewer**: read-only. The role starts at **Viewer** in the admin, so choose **Owner** here if you did not invite one when you created the client. Click **Add user**.
+
+   Routly sends a single-use invitation link. If email delivery fails, the link is shown once on screen; copy it before leaving. The person sets a password and joins the fleet, and appears in **Users** after accepting.
+
+   You can also add people from your integrator **Users** page: click **Add user**, choose the **Client**, then the email and role. Open a person's row menu to change their role, disable or enable them, or choose **Sign in as**. To demote an **Owner**, make another **Owner** first; the last Owner keeps the role.
+
+## What the customer sees
+
+The customer opens your branded console at the subdomain set in **Branding**. The sign-in page shows your **Logo** (or **Square mark** or **Monogram** beside your account name) in your accent colour, with your **Headline**, **Welcome text**, and the support and policy links you set. **Powered by Routly** appears only while **Show “Powered by Routly”** is on.
+
+After signing in, the customer sees only their own fleet: their map and units in **Monitoring**, and video, events, reports and settings for that fleet. Your logo (or mark or monogram) and accent colour replace Routly's, and the console's **Get help** link uses your support details. The customer cannot see other fleets or your **Branding** page, and the customer's **Owners** can invite their own people from **Settings** > **Users**.
+
+<Aside type="note" title="First-owner invitation">
+The single-use link for the first **Owner** opens the set-password page, which shows the Routly name rather than your brand. Your brand is on the sign-in page and console you open at your subdomain.
+</Aside>
+
+<Screenshot
+  src={customerMonitoring}
+  alt="A customer's console (demo fleet) on Monitoring with the Units panel on the left and the fleet's vehicles and clusters on the map."
+  caption="A customer's console (demo fleet) on Monitoring: the fleet's map and units. In your setup your logo and accent colour replace the Routly mark and blue."
+/>
+
+<Screenshot
+  src={customerUsers}
+  alt="Settings Users in a customer's console showing Alex Berg as Owner, Sam Lind and Kim Ek as Operator, Example Insurance as Viewer, and a pending invitation."
+  caption="Settings > Users in a customer's console (demo fleet): the fleet's people, roles and pending invitations."
+/>
+
+## What you still see
+
+**Clients** lists every fleet under your account with its plan, unit count, user count and status. Open a client to reach its **Units**, **Users**, **Usage** and **Audit** sections.
+
+- The admin **Users** page lists people across your workspace with the **Client** column, and **Add user** there can invite to any client under you.
+- The admin **Audit** page records admin actions under your workspace with a **Client** column, and each client has an **Audit** section of its own.
+- **Sign in as**, in a client user's row menu, opens the customer console as that person. Choose **Read-only** or **Manage**, enter a **Reason** (recorded in both audit logs), and click **Open client console**. Changes made as **Manage** are logged under your name. Sign out of the customer console to return to admin.
+- As an **Integrator admin**, from the client's **Units**, you can edit a unit or choose **Transfer to client** to move it to another active client under you.
+
+**Integrator staff** see **Clients** and **Users**, can add units and use **Sign in as** read-only. They do not see **Usage**, **Audit**, **Branding** or the transfer action.
+
+## Check it worked
+
+- The client appears in **Clients** with its plan and counts. Open it and check **Units** lists every unit you added.
+- The first **Owner** appears in the client's **Users** list after they accept the invitation and set a password.
+- Open the subdomain you set in **Branding** and sign in as the customer, or use **Sign in as** from their user row. The sign-in page and console show your logo, accent colour and support details, and the customer sees only their own fleet.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The customer does not see your brand | They opened the console at another address, or no **Subdomain** is set | Open the console at the subdomain set in **Branding**. If **Subdomain** is empty, enter one and wait for **Saved.** |
+| **Branding** refuses the subdomain | It contains characters other than lower-case letters, digits or inner hyphens, or it is reserved or already used | Choose another subdomain using only those characters. The error says it is `the platform’s own` or that it is `taken`. |
+| A logo, square mark or monogram will not save | The image is over 200 kB or not PNG, JPEG, WebP or SVG; the monogram has more than two letters | Upload a smaller image in one of those formats, or use one or two letters. |
+| A colour will not save | The value is not a `#rrggbb` colour | Enter a six-digit hex colour such as `#1a73e8`, or clear the field for the default. |
+| A support or policy link will not save | The link does not start with `http://` or `https://` | Enter the full web address. |
+| **Add unit** shows `A unit with this ID already exists.` | Another unit already uses that ID; IDs are unique across Routly | Check the ID. Leading zeros on a JT/T 808 **Terminal ID** are dropped and a Streamax N9M **Device ID (DSNO)** is uppercased. If the unit is under another of your clients, use **Transfer to client** instead. |
+| **Add user** shows `that address already signs in to Routly` | The email address already has a Routly account | Invite a different email address for this person. |
+| Changing a role shows `the last owner keeps their role: make another owner first` | You tried to demote the only **Owner** of the client | Make another person an **Owner** first, then change the role. |
+
+## Next step
+
+Review what each customer role can see and do in [Roles and access](/fleet-and-access/roles-and-access/).

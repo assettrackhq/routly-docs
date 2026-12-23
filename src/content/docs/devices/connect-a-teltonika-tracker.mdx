@@ -1,0 +1,91 @@
+---
+title: Connect a Teltonika tracker
+description: Add a Teltonika tracker to Routly and check that it sends its first position.
+roles:
+  - Integrator
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import newUnit from '../../../assets/articles/connect-a-teltonika-tracker/new-unit.png';
+import whereItDials from '../../../assets/articles/connect-a-teltonika-tracker/where-it-dials.png';
+import unitPanel from '../../../assets/articles/connect-a-teltonika-tracker/unit-panel-details.png';
+import unitTabs from '../../../assets/articles/connect-a-teltonika-tracker/unit-tabs.png';
+
+Add a Teltonika tracker to Routly so its positions appear on the map and its trips are recorded.
+
+## What you need
+
+- A Teltonika tracker installed and powered in the vehicle.
+- The tracker's 15-digit IMEI, printed on its label.
+- A SIM card with a data plan in the tracker, with the mobile provider's APN details.
+- A computer with Teltonika Configurator installed and a connection to the tracker.
+- The **Owner** role in Routly.
+- A place with a clear view of the sky for the first satellite fix.
+
+### Tracker models
+
+Routly accepts Teltonika trackers that connect over TCP and send positions in Codec 8, Codec 8 Extended (8E) or Codec 16. It sends commands to the tracker in Codec 12.
+
+Add the tracker with the **Teltonika tracker** device type and its 15-digit **IMEI**. The form does not ask for a model. Routly includes sensor templates for **Teltonika FMB920**, **Teltonika FMB130** and **Teltonika FMC130**.
+
+## Steps
+
+1. In Routly, open **Objects** > **Units** and click **New unit**. Under **Device type**, select **Teltonika tracker**.
+2. In **Unit**, enter **Name** and, if you want, **Plate**. Under **Teltonika tracker**, enter the 15-digit **IMEI**; spaces and dashes are ignored. Click **Add**. Routly confirms that the unit is registered, and its panel opens.
+
+   <Screenshot
+     src={newUnit}
+     alt="New unit panel with Van 8, TRK 405 and IMEI 356789012345672 under Teltonika tracker"
+     caption="A Teltonika tracker with its name, plate and 15-digit IMEI."
+   />
+
+   <Screenshot
+     src={unitPanel}
+     alt="Teltonika tracker group with Device type set to Teltonika tracker and IMEI 356789012345672"
+     caption="The Teltonika tracker group shows the Device type and IMEI after you add the unit."
+   />
+
+3. In the unit panel, find **Where it dials**. Use the copy icons to copy **Host** and **Port**. Keep both values for the tracker configuration.
+
+   <Screenshot
+     src={whereItDials}
+     alt="Where it dials section showing Host fleet.example.com and Port 5027"
+     caption="Copy Host and Port from Where it dials to set up the tracker."
+   />
+
+4. Open Teltonika Configurator on the computer connected to the tracker. Set the tracker's APN to the one for the SIM, its server address to the copied **Host**, its port to the copied **Port**, its protocol to TCP and its codec to Codec 8, Codec 8 Extended (8E) or Codec 16. Write the configuration to the tracker.
+5. Fit the tracker in the vehicle with the SIM inserted and switch on the vehicle power. The tracker connects to Routly and starts sending its records.
+
+## Check it worked
+
+In the **Units** list, **Last seen** changes from **never** to a recent time when the tracker connects, and **Data total** starts to rise. Open the unit page: **General** shows **Status** as **Parked**, **Stopped** or **Moving** instead of **Offline**. After the first valid satellite fix, **Location** shows the position and the pin appears on the map. **Where it dials** no longer appears in the unit panel.
+
+A Teltonika tracker is not a camera, so its unit page has no **Video** tab, camera channels, live video or SD-card footage. The **Camera** row on **General** is shared with camera units and does not mean the tracker has a camera.
+
+<Screenshot
+  src={unitTabs}
+  alt="Unit page tabs: General, Chronology, Telemetry, Commands and Settings"
+  caption="A Teltonika tracker has no Video tab."
+/>
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| **Add** stays disabled or shows `IMEI is 15 digits` | **Name** is empty or the IMEI does not have 15 digits | Enter a name. Check the 15-digit IMEI on the tracker's label. |
+| Routly says the device already belongs to a unit | Another unit uses the same IMEI | Check the label and the **Units** list. Correct or remove the other unit before adding this one. |
+| The unit is listed but stays **Offline** | The tracker is not connecting to Routly over TCP | Check tracker power and SIM data, then check the APN, **Host**, **Port** and TCP protocol in Teltonika Configurator. Restart the tracker. |
+| The unit is online but **Location** is empty | The tracker has connected but has no satellite fix yet | Move the vehicle into open sky, keep the tracker powered and wait for the next report. Check the GPS antenna as Teltonika directs. |
+| The tracker's IMEI appears under **A camera is dialling in** | The tracker reached Routly before you added it as a unit | Click **Claim it**, select **Teltonika tracker**, enter **Name** and click **Add**. |
+
+## Differences between models
+
+All Teltonika models use the **Teltonika tracker** device type and the same connection steps. The ready sensor templates contain different sensors:
+
+- **Teltonika FMB920**: Ignition, Mileage, Power, Battery and Signal.
+- **Teltonika FMB130** and **Teltonika FMC130**: the same sensors plus Input 1 and Temperature.
+
+To use a template, open the unit page, select **Settings**, find **Sensors**, choose the template in **Template** and confirm.
+
+## Next step
+
+If the tracker stops updating, see [Why is my device offline?](/devices/why-is-my-device-offline/).

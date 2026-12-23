@@ -1,0 +1,120 @@
+---
+title: Roles and access
+description: Choose an Owner, Operator or Viewer for each person, invite people to your fleet, and turn two-step verification on or off.
+roles:
+  - Everyone
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import usersList from '../../../assets/articles/roles-and-access/users.png';
+import invitationPanel from '../../../assets/articles/roles-and-access/invitation.png';
+import personRole from '../../../assets/articles/roles-and-access/person-role.png';
+import twoFactor from '../../../assets/articles/roles-and-access/two-factor.png';
+
+Every person signs in with one role that applies to every unit in your fleet. The role decides what they can see and do, including whether they can change access for anyone else.
+
+## What you need
+
+- An **Owner** account to invite people, change roles or remove someone. Everyone can open **Settings** > **Users** to see who has access, but only an Owner can make changes there.
+- The email address of each person you want to invite, and the role they need.
+- Your password and an authenticator app to turn two-step verification on for yourself. You can do that whatever your role.
+
+## Roles and what they can do
+
+Routly has three roles: **Owner**, **Operator** and **Viewer**. Each role includes everything the role below it can do.
+
+| What someone needs to do | Owner | Operator | Viewer |
+| --- | --- | --- | --- |
+| Watch live and recorded video | Yes | Yes | Yes |
+| See alerts and alert rules, open dashboards and run reports | Yes | Yes | Yes |
+| Review events and add comments to clips or trips | Yes | Yes | No |
+| Record live video or save a new clip | Yes | Yes | No |
+| Download, share or lock clips, and request SD-card footage | Yes | Yes | No |
+| View and manage drivers, and read, upload or export tachograph files | Yes | Yes | No |
+| Send a position request, reboot a unit or read its configuration | Yes | Yes | No |
+| Create, save, edit or delete reports and dashboards | Yes | Yes | No |
+| Delete clips | Yes | No | No |
+| See alert recipient addresses | Yes | No | No |
+| Add, edit or remove units and groups, change fleet settings, zones, sensors or alert rules | Yes | No | No |
+| Switch outputs, change device configuration or send raw commands | Yes | No | No |
+| Invite, change or remove people | Yes | No | No |
+| Read the audit log | Yes | No | No |
+
+A role applies to the whole fleet. There is no way to limit someone to one unit, one group or one camera. A Viewer can watch every unit's video, run reports and see alerts, so give that role only to someone who should see the whole fleet. To show an outside party a single clip, send them a shared link instead: [Share a clip safely](/footage/share-a-clip-safely/).
+
+Only an Owner can see the addresses that alerts are sent to. Operators and Viewers can see alerts and alert rules, but not those recipient addresses.
+
+## Choose a role by job
+
+| Job | Role to give | What to know |
+| --- | --- | --- |
+| A manager who runs the account | **Owner** | Full control, including people, fleet settings and the audit log. |
+| A dispatcher | **Operator** | Day-to-day fleet work, footage, drivers, tachograph files and reports. Cannot change who has access or change fleet settings. |
+| A workshop | **Operator**, or **Owner** if it must change unit configuration or outputs | An Operator can work the fleet and read a unit's configuration. Changing that configuration, switching outputs or sending raw commands needs an Owner. |
+| An outside party such as an insurer | **Viewer** only if it needs ongoing access to the whole fleet | A Viewer can watch, run reports and see alerts, but cannot download, record, share or change anything. For one incident, send a shared clip link instead of giving an account. |
+
+## Steps
+
+1. **Invite someone.** Open **Settings** > **Users** and click **Invite someone**. This button is shown only to Owners.
+
+   <Screenshot src={usersList} alt="The Users list with columns for Name, Email, Two-step, Last seen and Role, and an Invitations list below it." caption="Users shows each person's role. Invitations lists the invitations still outstanding." />
+
+   Under **Invitation**, type the person's full email address in **Email** and choose the role in **Role**. **Operator** is selected by default; change it if the person needs to be an Owner or Viewer. Click **Make a link**. Once the email address contains an **@**, the button is available.
+
+   The invitation opens beside the list and a message says **Link ready for** the address. Use **Copy** in the **Link** row and send the link to the person yourself. **Mailed** shows **Yes** if Routly emailed the link and **No** if it did not; after you reload the page it returns to **No**, even when the message was sent. Copy the link before you reload or close the page: Routly does not keep the link where it can show it again.
+
+   <Screenshot src={invitationPanel} alt="The invitation panel for dana@example.com showing Role Operator, Invited by Alex Berg, Expires in 7d, Link with Copy, and Mailed No." caption="After you make a link, copy it before leaving or reloading the page. Routly cannot show the same link again." />
+
+   The link works once and expires 7 days after it was made or replaced. If the panel shows **Not kept** under **Link**, open the invitation and choose **More** > **New link**. The old link stops working and the new one expires in 7 days. To cancel an invitation, choose **More** > **Withdraw**. Withdrawn invitations move to Trash and their links stop working; restoring one from Trash makes the same link work again until its original expiry.
+
+   Send the link only to the person you mean to invite. They open it, see **Join the console**, choose their **Name** and a **New password** of at least 12 characters, and click **Join**. They then see **You're in** and can sign in with their email and the new password.
+
+2. **Change someone's role.** Open **Settings** > **Users** and click the person's row. In the **Person** group of their panel, choose **Owner**, **Operator** or **Viewer** in **Role**.
+
+   <Screenshot src={personRole} alt="Sam Lind's person panel showing Email, Role set to Operator, Two-step verification On and Last seen 26m ago." caption="Choose a new role directly in the person's panel. The change is saved immediately." />
+
+   The new role is applied at once and a message says that the person is now in that role. The server checks the new role on their next action. If their sidebar or buttons still show the old options, ask them to reload the page.
+
+   The last remaining Owner cannot be demoted. **Role** is disabled for that person, and the server refuses the change with **the last owner keeps the keys: make somebody else owner first**. Make someone else an Owner first, then change the last Owner's role.
+
+3. **Remove someone.** Open **Settings** > **Users** and click the person's row. Choose **More** > **Remove**. In the confirmation dialog, titled **Remove** followed by the person's name, click **Remove them** to confirm, or **Cancel** to keep the account.
+
+   A message confirms that the person can no longer sign in. Their sessions stop working, and any open password reset is cancelled. The person moves to Trash, where an Owner can restore them while they are still there. Restoring returns the person with their role and two-step setting, but they must sign in again; sessions and push subscriptions do not come back.
+
+   You cannot remove your own account, so **Remove** is not offered on your own row. The last remaining Owner cannot be removed either: make someone else an Owner first.
+
+4. **Turn two-step verification on or off.** Open **Settings** > **Account** and find the **Two-factor authentication** section. The **Users** list calls this column **Two-step**, and a person's panel calls it **Two-step verification**.
+
+   <Screenshot src={twoFactor} alt="The Two-factor authentication section in Account with Status On and a Turn off action." caption="In Account, Two-factor authentication shows Status On or Off and offers Turn on or Turn off." />
+
+   To turn it on, click **Turn on**. In **Set up two-factor authentication**, type your password in **Current password** and click **Next**. Add the **Secret** to your authenticator app, or copy the **Link** into an app that accepts a setup link. Click **Next**, then enter the six-digit code from the app in **Code** and click **Turn on**.
+
+   Routly then shows **Your backup codes**: eight one-use codes. Click **Copy all** and keep them somewhere safe, then click **Done**. This is the only time the backup codes are shown. If you close the setup before confirming with **Turn on**, or leave it for more than 10 minutes, nothing is turned on and you must start again. You can turn two-step verification on or off only for your own account; no role lets someone else do it for you.
+
+   To turn it off, click **Turn off**, enter your password in **Current password**, and click **Turn off** again. The backup codes stop working. At sign-in, after your password is accepted, you see **Code from your authenticator** and **Check the code**. Enter the current six-digit code, or any unused backup code, and click **Check the code**.
+
+## Check it worked
+
+- The person you changed appears in **Settings** > **Users** with the new role under **Role**.
+- The person can now use what the role allows and is refused what it does not. For example, a Viewer can watch video and open reports, but cannot record or download; an Operator can work the fleet but cannot open the people controls or change fleet settings.
+- An accepted invitation disappears from **Invitations**, and the new person appears in the **Users** list with the invited role.
+- In **Settings** > **Account**, **Status** shows **On** and the action is **Turn off**. The **Two-step** column in **Users** shows **On**, and the person's panel shows **Two-step verification On**.
+- After you sign out, signing in with your password asks for **Code from your authenticator** before it opens the console.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| **Invite someone**, a role picker or **Remove** is missing or disabled. | Your role is Operator or Viewer. Only an Owner can change people and roles. | Ask an Owner to make the change. If the role picker is disabled on the last Owner, make someone else an Owner first. |
+| **Make a link** is unavailable. | The **Email** field has no **@**, or the address is incomplete. | Type the person's full email address. |
+| The console refuses an invitation with **somebody already signs in with that address**. | That email address already has an account here. | Open the person in **Settings** > **Users** and change their role instead of inviting them again. |
+| The person sees **This link has been used or has expired. Ask for a new one.** | The link was already accepted or withdrawn, was replaced by **New link**, or is more than 7 days old. | Ask an Owner to open the invitation and choose **More** > **New link**, or invite the address again if the invitation is no longer listed. |
+| The invitation panel shows **Not kept** under **Link**. | The page was reloaded or closed after the link was made, and Routly cannot show the same link twice. | Open the invitation and choose **More** > **New link**. The old link stops working. |
+| The server refuses a role change with **the last owner keeps the keys: make somebody else owner first**, or the console refuses to remove your own account. | You are trying to demote or remove the last Owner, or remove yourself. The fleet must keep at least one Owner, and you cannot remove your own account. | Make someone else an Owner first. To leave the fleet, ask another Owner to remove you. |
+| A person sees fewer features than expected, or sees more than they should. | Their role does not include, or includes, that action. A role cannot be limited to one unit. | Compare their role with the table above and choose another role. For an outside party who needs one clip, send a [shared clip link](/footage/share-a-clip-safely/) instead of an account. |
+| Sign-in says **Wrong code.** | The six-digit code was wrong or already used, or the backup code was already spent. | Wait for the next code or use an unused backup code. After five wrong tries, wait for **Too many tries. Wait a moment and try again.** to clear. |
+| Turning on two-step says the code does not match, or the setup has timed out. | The code was wrong, or the setup was left for more than 10 minutes. | Start again from **Turn on** and use the fresh **Secret** and **Link**. |
+| You have lost your authenticator app and no longer have an unused backup code. | Two-step verification is on and Routly cannot verify a code for you. | If you are still signed in, turn two-step verification off and on again to get new backup codes. Otherwise ask an Owner to remove your account and invite your email address again. |
+
+## Next step
+
+Now that everyone has the right role, follow [Set up a customer fleet under your brand](/fleet-and-access/set-up-a-customer-fleet/).

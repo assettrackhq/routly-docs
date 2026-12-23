@@ -1,0 +1,98 @@
+---
+title: Share a clip safely
+description: Create a password-protected link to one clip, limit how long it lasts, check who opened it and stop it at any time.
+roles:
+  - Dispatcher
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import shareDialog from '../../../assets/articles/share-a-clip-safely/share-dialog.png';
+import linkReady from '../../../assets/articles/share-a-clip-safely/link-ready.png';
+import linksList from '../../../assets/articles/share-a-clip-safely/links-list.png';
+import recipientPage from '../../../assets/articles/share-a-clip-safely/recipient-page.png';
+
+Give an insurer or the police one clip through a password-protected link that you can limit in time and revoke at any moment.
+
+## What you need
+
+- An Owner or Operator role. A Viewer can watch the library but cannot make a share link.
+- The clip in **Video**, still on disk. A clip marked Removed, or one deleted by retention, cannot be shared.
+- The recipient's contact details, so you can send them the link and the password.
+
+## Before you share
+
+- Choose the shortest clip that shows what the recipient needs. Untick cameras that show more than the incident, such as a cabin camera, and leave out **Map** and **Sensors** unless the route or sensor readings matter.
+- Footage can show drivers, passengers, bystanders, number plates and where the vehicle was. Send the link only to the person who needs it.
+- Set the shortest expiry that gives the recipient enough time, and revoke the link when they confirm they have watched it.
+- Send the link and the password in separate messages if you can.
+- If the clip must still exist when the recipient opens it, open **Story actions** on the clip and choose **Lock** so retention keeps it.
+
+## Steps
+
+1. In the sidebar, open **Video**. Click the clip's title or thumbnail to open it beside the list. Check the unit, date, time and cameras.
+2. Click **Share** in the open clip's toolbar, or open **Story actions** on its card and choose **Share**. The **Share** dialog opens.
+3. Choose what the link carries. There is one checkbox for each camera still on disk; all are ticked. **Map** adds the unit's route over the clip's time and **Sensors** adds the sensor charts. Clear any camera, **Map** or **Sensors** you do not want the recipient to see. If you clear every camera, **Make the link** is disabled.
+
+   <Screenshot src={shareDialog} alt="The Share dialog for a two-camera clip with only Road ticked, Cabin, Map and Sensors clear, and Expires set to In a day." caption="The Share dialog for a two-camera clip set to share only Road, with a one-day expiry." />
+
+4. Choose when the link stops working in **Expires**. The list offers **In a day**, **In a week**, **As long as allowed (30 days)** and **On a date and time…**, plus an option for your account's default from **Shared links last** when that is another number of days (7 days by default). Choose **On a date and time…** to pick a moment from now up to 30 days ahead. The line under the list shows when the link stops working. A link cannot last longer than 30 days and cannot be extended later.
+5. Click **Make the link**. The dialog changes to **The link is ready**, with a **Link** field and a **Password** field. Routly generates the password for you; there is no field to choose your own. Use the copy button beside each field to copy the link or the password.
+
+   <Screenshot src={linkReady} alt="The link is ready dialog showing a link, a generated password, copy buttons and the expiry date." caption="The password is shown only once, so copy it before you click Done." />
+
+6. Read the **Expires** date and click **Done**. This dialog shows only the date; the stopping time is the one shown under **Expires** before you made the link. The password cannot be shown again, so if you lose it, revoke the link and make a new one. Send the link and the password to the recipient.
+
+### What the recipient sees
+
+The recipient opens the link in any browser. They need no account or sign-in. The page shows **Somebody shared a clip with you**, a **Password** field and a **Watch it** button.
+
+<Screenshot src={recipientPage} alt="A shared clip page with a password field and the Watch it button, with no navigation." caption="The recipient's page has no console navigation, no account and no other clips." />
+
+After the correct password, they see the clip with the unit name and start time, plus an expiry date at the bottom. They only get the cameras you ticked and, when you ticked them, **Map** and **Sensors**. There is no download button, no other clip, no comments or activity, and no console navigation. If they reload the page, they have to enter the password again. A wrong password shows **Wrong password.**; repeated wrong attempts show **Too many tries. Wait a moment and try again.**
+
+### Stop a link
+
+1. In **Video**, open **View options** and click **Links**. The **Links** dialog lists every clip link with **Name**, **Views**, **Created**, **Expires**, **Status** (**Active**, **Expired** or **Revoked**) and **User**, and shows how many links are active.
+2. Find the row and click the **Revoke** button at the end of it. The link stops working at once, even for someone who already has the page open, and the row shows **Revoked**. Revoked rows have no **Revoke** button.
+
+<Screenshot src={linksList} alt="The Links dialog listing three links with Views, Created, Expires, Status and User columns." caption="Links shows each link's views, expiry and status, with a Revoke button on rows that have not been revoked." />
+
+### See who opened it
+
+You cannot see the recipient's name, because they have no account. The **Views** column in **Links** counts each successful opening: it goes up by one every time somebody enters the password and opens the clip. Opening the page without the password does not count, and neither does a wrong password.
+
+An Owner can also open **Log** and choose **Audit**. Each successful opening is a **Shared link opened** row with the clip as its target, and each wrong password is a **Shared link refused** row. The **Looked** tab on the clip lists console users who watched or downloaded it, not people who opened a share link.
+
+### Download the file instead
+
+If the recipient needs a file rather than a link, use **Download** in the open clip's toolbar, or the download icon on the clip's card. A single-file clip downloads as it is from its card; a story with several cameras downloads as one zip with its files and an index. Downloading needs an Owner or Operator role. The recipient's shared page has no download button.
+
+### Who may share
+
+An Owner can change two settings under **View options** in **Video**:
+
+- **Shared links last** sets the starting expiry for new links (1, 3, 7, 14 or 30 days; 7 days by default).
+- **Who may share** lists **Owner**, **Operator** and **Viewer**. **Owner** is always ticked and **Viewer** is unavailable; clear **Operator** to stop operators making new links. A Viewer can watch clips but cannot make a share link.
+
+## Check it worked
+
+- In **Links**, the new link appears with Status **Active**, the expiry you chose and your name under **User**.
+- Open the link in a private browser window and enter the password. Check that the clip plays, that only the cameras, **Map** and **Sensors** you ticked appear, and that the expiry date matches.
+- Watch the clip once, then reopen **Links**. **Views** should show 1.
+- As an Owner, open **Log** and choose **Audit** and find the **Shared link opened** row for the clip.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The recipient sees **This link doesn't exist or has expired.** | The link has expired, has been revoked, or the address is incomplete. | Make a new link. Expired and revoked links cannot be restored or extended. |
+| The recipient sees **Wrong password.** | The password was mistyped or copied incompletely. | Paste the password exactly. If the password is lost, revoke the link and make a new one; it cannot be shown again. |
+| The recipient sees **Too many tries. Wait a moment and try again.** | Too many wrong passwords were entered from the same address for that link. | Wait a moment, then enter the correct password. |
+| The recipient sees **The clip behind this link is gone.** | The clip file, or every file on the link, was deleted or removed by retention after the link was made. | Share another clip that is still on disk. Lock clips you need to keep. |
+| The recipient sees **Couldn't open this link. Try again.** or **The console cannot reach the server.** | The request failed for another reason, or the server could not be reached. | Reload the page and try the password again. If it still fails, make a new link. |
+| The recipient cannot see a camera, **Map** or **Sensors**. | That camera or option was not ticked when the link was made. | Make a new link with those options ticked. An existing link cannot be edited. |
+| **Make the link** shows **this install does not let an operator share a clip** (or the same message for your role). | An Owner cleared your role under **Who may share**. | Ask an Owner to tick **Operator** under **View options** and **Who may share**, or make the link as an Owner. |
+| **Views** stays at 0 although the recipient opened the link. | The page was opened without entering the password, or the password was wrong. | Ask the recipient to enter the password and click **Watch it**. Wrong attempts appear as **Shared link refused** in **Audit**. |
+
+## Next step
+
+See which roles can make links, change settings and read the audit log in [Roles and access](/fleet-and-access/roles-and-access/).

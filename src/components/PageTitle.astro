@@ -1,0 +1,38 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const { entry } = Astro.locals.starlightRoute;
+const isArticle = entry.id !== '' && !entry.id.endsWith('404');
+const roles = entry.data.roles ?? [];
+const earlyAccess = entry.data.earlyAccess ?? false;
+const lastChecked = entry.data.lastChecked;
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const checked = lastChecked ? `Last checked ${dateFormat.format(lastChecked)}` : 'Not checked yet';
+---
+
+<Default />
+{isArticle && (
+  <div class="page-meta" data-pagefind-ignore>
+    {roles.length > 0 && <span class="meta-roles">Roles: {roles.join(', ')}</span>}
+    {earlyAccess && <span class="meta-badge">Early access</span>}
+    <span class="meta-checked">{checked}</span>
+  </div>
+)}
+
+<style>
+  .page-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 8px;
+    color: var(--muted-foreground);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+</style>

@@ -1,0 +1,132 @@
+---
+title: Trips and reports
+description: Build a trip report for a period in Routly, read each column, save the report to run again, export it and open a trip on the map.
+roles:
+  - Dispatcher
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import tripsReport from '../../../assets/articles/trips-and-reports/trips-report.png';
+import dateRange from '../../../assets/articles/trips-and-reports/date-range.png';
+import editReport from '../../../assets/articles/trips-and-reports/edit-report.png';
+import tripOnMap from '../../../assets/articles/trips-and-reports/trip-on-map.png';
+
+Build a report of your fleet's trips for a period, save it to run again, export the table as CSV, Markdown or PDF, and open a trip on the map.
+
+## What you need
+
+- Access to **Reports**. Every role can run and export a report; only an **Owner** or **Operator** can create, edit, duplicate or delete a saved report.
+- Units that record trips. A unit that has not reported, or whose trips fall under the trip limits, adds no rows.
+- The units and dates you want to read. When a report opens, **Units** is **All** and **Date range** is **Last 7 days**.
+
+Which time zone and units apply:
+
+- **Began**, **Ended** and exported times follow the clock and time zone of the device you open the report on. The days that make up **Date range** follow the time zone set for the account in **Settings** > **General**, in **Time and retention** under **Time zone**.
+- Distance and speed follow your own choices in **Settings** > **Measurement**: **Kilometres** or **Miles**, and **Kilometres per hour** or **Miles per hour**. Column headings name the unit in use.
+
+## Steps
+
+1. Open **Reports** in the navigation. The left column lists saved reports under **Template**; type in **Search reports** to narrow the list. Select **Trips**. If your account has no saved reports yet, an **Owner** or **Operator** can create and save the first one, and it then shows in the list for everyone.
+2. Choose what the report reads. Open **Units** (it starts at **All**) and tick one or more groups or units; groups and units combine in one pick, which the button names, such as **Vans + 2 units** or **2 groups + Van 3**. To read every unit again, open **Units** and select **All**.
+
+   Then open **Date range** (it starts at **Last 7 days**). Choose **Today**, **Yesterday**, **Last 7 days** or **Last 30 days**, or choose your own span: pick the first and last day in the calendar, or type them in **Start** and **End**, then select **Apply**. Days after today cannot be chosen. The report runs again as soon as the units or range change.
+
+   <Screenshot
+     src={dateRange}
+     alt="The Date range popup with Today, Yesterday, Last 7 days and Last 30 days presets, Start 16/12/2026 and End 22/12/2026, a calendar for November and December 2026, and Clear and Apply buttons."
+     caption="Pick a named span, or choose your own days in the calendar or in Start and End, then select Apply. Days after today are greyed out."
+   />
+
+3. Read the table. Each row is one trip for one unit; the columns are described under What the table shows. When **Totals row** is on, a **Total** row sits at the bottom, with the number of rows under the table. Click a column heading to sort this view, and click it again to reverse the order; sorting here does not change the saved report.
+
+   <Screenshot
+     src={tripsReport}
+     alt="Units Van 3 and Date range 18 Jun – 24 Jun above the Trips table, whose columns are Unit, Began, Ended, Distance (km), Driving, Idling, Top speed (km/h) and Events and whose single sample row is for Van 3."
+     caption="Sample Trips report for Van 3. The demo's rows are invented data, so only one sample trip is shown; your account shows each time with its date, such as 2 Dec 2026, 09:09."
+   />
+
+4. To save the report for everyone in the account, select the gear button at the right of the controls (its name is **Settings**) and select **Edit report**. A panel opens beside the table. Change the report's **Name**, or change **Data** (**Source**, **Columns**, **Filter**) and **Rows** (**Group by**, **Sort**, **Order**, **Totals row**, **Row limit**); the table follows as you change them. Select **Save** to keep the changes, or **Cancel** to discard them. A saved report keeps its name and layout, not its units or date range: when anyone opens it, **Units** starts at **All** and **Date range** at **Last 7 days**.
+
+   <Screenshot
+     src={editReport}
+     alt="The Edit report panel for Trips: Data shows Source Trips, Columns 8 of 13 and Filter Kind is trip; Rows shows Group by None, Sort Unit, Order A to Z and Z to A, Totals row on and Row limit No limit."
+     caption="Edit report opens beside the table. The table follows each change; Save keeps it for everyone, and Cancel discards it."
+   />
+
+   The same **Settings** menu also holds **New report**, **Duplicate** and **Delete**. **New report** starts a draft from **Trips**; **Duplicate** makes a copy named with **copy** after the report's name; **Delete** asks **Delete this report?** and moves the report to **Trash** when you select **Delete it**.
+5. To see the route of one trip, open **Monitoring** and select the unit. On the unit's card select **Timeline**; the list shows recent days, with a day strip above it. Select a trip in the list by its time and start address. The map draws that trip's route, and the **Trip** card opens beside it with the trip's time, distance, speeds, **Sensors** chart and **Notes**. Rows in the **Reports** table do not open the map themselves.
+
+   <Screenshot
+     src={tripOnMap}
+     alt="The Trip card for Van 3 beside the map, with the trip's route drawn as a blue line between a green flag and a chequered flag."
+     caption="Selecting a trip in Timeline draws its route on the map and opens the Trip card, with its time, distance, speeds, Sensors chart and Notes."
+   />
+
+## What the table shows
+
+### Trips columns
+
+| Column | What it shows |
+| --- | --- |
+| **Unit** | The name of the unit that made the trip. |
+| **Began** and **Ended** | When the trip started and ended, as a date and time on your device's clock and time zone, such as 2 Dec 2026, 09:09. |
+| **Distance (km)** or **Distance (mi)** | The distance covered during the trip, in your distance unit. If the trip crosses the edge of the selected range, only the part inside the range counts. |
+| **Driving** | The trip's length from **Began** to **Ended**, shown in hours and minutes. It is the whole trip time, including any idling and short stops inside it; if the trip crosses the edge of the range, only the part inside the range counts. |
+| **Idling** | The time recorded as idle during the trip, shown in hours and minutes; if the trip crosses the edge of the range, only the part inside the range counts. |
+| **Top speed (km/h)** or **Top speed (mph)** | The highest speed recorded during the trip, in your speed unit. |
+| **Events** | The number of camera events raised during the trip inside the range. |
+
+When **Totals row** is on, the **Total** row adds **Distance**, **Driving**, **Idling** and **Events**. **Began**, **Ended** and **Top speed** are left blank, because adding top speeds does not give a speed.
+
+### What counts as a trip
+
+Trips come from each unit's trip detection. The starting values are:
+
+- **Movement detection** is **Ignition and speed**: a trip opens when the ignition is on and speed is above 3 km/h for at least 60 seconds. A unit with no Ignition sensor uses **Speed only**, so speed above 3 km/h for the same 60 seconds opens the trip.
+- A stop of up to 120 seconds stays inside the same trip; a longer stop ends it.
+- Trips shorter than 120 seconds or 0.3 km are dropped.
+- A gap of more than 15 minutes between messages ends the trip.
+- **Idling** is recorded when speed stays below 5 km/h for at least 5 minutes. A movement of up to 60 seconds does not split an idle. Because the floor is 5 km/h, slow crawling in traffic counts as idle inside the trip.
+
+Each unit has its own values on its page, under **Trip detection** on the **Settings** tab. An **Owner** can change them there for that unit, for example a longer **Minimum parking time** or a different **Movement detection**.
+
+### Other report templates
+
+- **Utilisation**: one row per unit for the period, with **Days used**, **Trips**, **Distance**, **Driving**, **Idling**, **Idle share**, **First move** and **Last move**. **Idling** here is all of the unit's idle time in the period, including idle outside trips, and **Idle share** is idle time as a share of driving plus idling.
+- **Camera health**: one row per unit for the period, with **Online**, **Quiet**, **Clips**, **Events**, **Camera**, **Reason**, **Data** and **Last seen**.
+
+Your account may also have other saved reports that your team added. Open any template from the list; it uses the same **Units** and **Date range** controls.
+
+## Export the table
+
+Open the **Settings** menu at the right of the controls and choose a format. The export is made from the table as it is shown, in your current sort order, units and time zone.
+
+- **Export CSV** downloads a `.csv` file named after the report and its dates, such as `Trips-2026-12-16-to-2026-12-22.csv`. Every cell is quoted, so commas and quotes survive a spreadsheet; the **Total** row is included when **Totals row** is on. Headings name the units and your time zone, for example **Began (Europe/London)** and **Driving (min)**; with miles chosen, the distance and speed headings read **Distance (mi)** and **Top speed (mph)**. Times are written as `YYYY-MM-DD HH:MM` on your device's clock.
+- **Export Markdown** downloads a `.md` file with the same name, a heading with the report name and dates, and a Markdown table with the same headings, rows and totals as the CSV.
+- **PDF** opens your browser's print dialog with an A4 landscape page holding the table, headed with the report name and the date range. Use the browser's save-as-PDF printer, or a printer, to keep a copy.
+
+## Check it worked
+
+- **Trips** is selected under **Template**, and the table has one row per trip for the units and date range you chose, with the row count under it.
+- The **Units** and **Date range** buttons show your choices, and changing either runs the report again.
+- If you changed and saved a report, **Report saved.** appears, its new name is in the list, and the layout stays when you open it again.
+- An exported file downloads with the report's name and dates, or the PDF preview shows the table and the report heading.
+- The trip you selected in **Timeline** draws its route on the map, and the **Trip** card shows the same time and distance.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The table says **Nothing in this period** | No trips match the selected units and date range, or the trips were shorter than 120 seconds or 0.3 km. | Widen **Date range**, select **All** under **Units**, and check that the unit has reported and has trips in **Monitoring** > **Timeline**. |
+| The **Reports** list says **No reports yet** | No report has been saved in the account. | Ask an **Owner** or **Operator** to create and save one; everyone can then open it. |
+| There is no **New report**, **Edit report**, **Duplicate** or **Delete** in the menu | Your role is **Viewer**, which can run and export reports but not save them. | Ask an **Owner** or **Operator** to change the report or your role. |
+| A saved report opens with **All** units and **Last 7 days**, not the period I used before | Reports keep their name and layout, not units or dates. | Choose **Units** and **Date range** again each time you open the report. |
+| A trip is missing, or one journey shows as two trips | The trip fell under **Minimum trip time** or **Minimum trip distance**, a stop lasted longer than **Minimum parking time**, or a gap in messages lasted longer than **Longest gap between messages**. | Ask an **Owner** to change **Trip detection** on the unit's **Settings** tab for that unit. |
+| **Idling** is 0 for a stop, or higher than expected | Idling needs speed below 5 km/h for at least 5 minutes; a move of up to 60 seconds does not split it, and slow crawling below 5 km/h counts as idle. | Check the speed history in the trip's **Sensors** chart. An **Owner** can change **Minimum idling time** in **Trip detection**. |
+| **Driving** is longer than the time spent moving | **Driving** is the whole trip from **Began** to **Ended**, including idling and stops of up to 120 seconds inside the trip. | Read **Idling** for the idle time inside the trip. Stops longer than **Minimum parking time** end the trip and are not counted in it. |
+| **Began** and **Ended** are hours away from the account's time zone | The table shows times on the clock of the device you open it on, while the days in **Date range** follow the account's **Time zone**. | Check the device's time zone. An **Owner** can change **Time zone** in **Settings** > **General**, under **Time and retention**. |
+| The table stops early or hides later rows | **Row limit** is set to **First 10**, **First 25**, **First 50**, **First 100** or **First 500**. | Select **Edit report**, set **Row limit** to **No limit**, and select **Save**. |
+| There is no **Export CSV**, **Export Markdown** or **PDF** in the menu | The report has no result yet, or you are editing it; **Cancel** and **Save** replace the gear button while editing. | Wait for the table to load, or finish editing and select **Save** or **Cancel**. |
+
+## Next step
+
+If a trip has an **Events** count above zero and you need the camera footage or the event details, continue with [Find an incident and get the clip](/footage/find-an-incident-and-get-the-clip/).

@@ -1,0 +1,18 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<button type="button" class="home-search" data-home-search aria-label="Search Routly Help">
+  <Icon name="magnifier" size="16" class="home-search-icon" />
+  <span class="home-search-text">Search Routly Help</span>
+</button>
+
+<script>
+  const homeSearch = document.querySelector<HTMLButtonElement>('[data-home-search]');
+  const headerSearch = document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]');
+
+  homeSearch?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    if (headerSearch && !headerSearch.disabled) headerSearch.click();
+  });
+</script>
