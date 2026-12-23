@@ -1,0 +1,149 @@
+---
+title: Check people, keys and agent activity
+description: List who has an account, read what people and agent keys did from the audit log, and see which settings or keys need attention.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Everyone
+---
+
+Before you trust an agent with a fleet, check who has access and what its keys have been doing. Three MCP reads answer that: `list_people`, `list_audit` and `get_settings`. They show the people and roles, each person's last sign-in, and a dated row for every tool call an agent made, without exposing email addresses.
+
+## What you need
+
+- A Routly API key whose owner is an **Owner**, for the audit log: `list_audit` needs `audit.read`, which only the Owner role holds. `list_people` and `get_settings` need only a valid key.
+- The console open if you intend to change access: no MCP tool creates or revokes a key or changes a role.
+- A date window, or a name or action to search for.
+
+## Steps
+
+1. **List the people.** Call `list_people` with no arguments. Each row answers `id`, `name`, `role` and `lastSeenAt`, and nothing else: **no email address is returned**. An assignee or key owner is chosen by id, so a leaked key cannot hand somebody a list of addresses to write to.
+
+   ```json
+   {
+     "tool": "list_people",
+     "arguments": {}
+   }
+   ```
+
+   Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "content": [{ "type": "text", "text": "2 accounts in this install." }],
+     "structuredContent": {
+       "rows": [
+         {
+           "id": "u-owner",
+           "name": "Sam Okafor",
+           "role": "owner",
+           "lastSeenAt": "2026-04-07T07:40:00.000Z"
+         },
+         {
+           "id": "u-dispatch",
+           "name": "Priya Shah",
+           "role": "operator",
+           "lastSeenAt": "2026-04-06T16:05:00.000Z"
+         }
+       ],
+       "total": 2
+     }
+   }
+   ```
+
+   Rows page with `cursor` and `limit` (1 to 500, 50 by default); narrow them with `fields` when you only need `id` and `role`.
+
+2. **Read the audit log.** This is the main call: `list_audit` filtered to agent activity over a window. `action` matches an action or its prefix, so `agent` selects every row written when an agent called a tool; `from` and `to` are calendar days (`YYYY-MM-DD`) in the install's time zone, with `to` inclusive; `q` searches free text over the actor, the action and the target.
+
+   ```json
+   {
+     "tool": "list_audit",
+     "arguments": {
+       "action": "agent",
+       "from": "2026-04-01",
+       "to": "2026-04-07",
+       "limit": 2
+     }
+   }
+   ```
+
+   Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "content": [
+       { "type": "text", "text": "6 audit rows match, 2 on this page." }
+     ],
+     "structuredContent": {
+       "rows": [
+         {
+           "id": "aud-101",
+           "at": "2026-04-07T07:00:12.000Z",
+           "actorId": null,
+           "actorName": "Nightly digest",
+           "actorKind": "agent",
+           "action": "agent.get_fleet_digest",
+           "target": "",
+           "detail": { "days": 1, "keyId": "key-1" },
+           "ip": "203.0.113.10"
+         },
+         {
+           "id": "aud-100",
+           "at": "2026-04-06T18:22:41.000Z",
+           "actorId": "u-owner",
+           "actorName": "Sam Okafor",
+           "actorKind": "person",
+           "action": "report.save",
+           "target": "dash-001",
+           "detail": { "name": "Weekly operations", "cards": 1 },
+           "ip": "203.0.113.5"
+         }
+       ],
+       "total": 6,
+       "nextCursor": "2"
+     }
+   }
+   ```
+
+   Read the rows like this:
+
+   - `actorKind` tells a person from an agent key: keys answer `agent` with the key's name in `actorName` and `actorId` null; people answer `person` with a user id. The other kinds are `public` and `alert`.
+   - An agent **read** is recorded as `agent.<tool>`, for example `agent.list_units` or `agent.get_fleet_digest`, with the arguments in `detail`. A refused call adds `refused` with the refusal code.
+   - An agent **write** is recorded under the action it performed, such as `report.save`, `settings.write` or `card.write`, with `detail.keyId` and a target.
+   - A call with no key writes no agent row.
+   - Rows come newest first and page at 200 at the most per call, 50 by default; send `nextCursor` back as `cursor`.
+
+3. **Find a particular key or person.** Use `q` for free text, or a narrower `action` prefix. `action: "keys"` finds key creation (`keys.mint`), revocation (`keys.revoke`) and terminal sign-in approvals; `action: "agent.list"` finds agent reads that list things; `q: "Nightly digest"` finds everything that key did. No row contains a key secret, so the log is safe to read and share.
+
+4. **Check the install's settings for context.** Call `get_settings` to see the name, time zone, retention, sharing rules and your measurement units. Its text ends with the units every tool takes and answers in, because a key acts with the units of its owner. A key with `settings.write` can change settings, so read them when an audit row names `settings.write`; see [Check settings before changing them](/agent-workflows/check-and-change-settings/).
+
+5. **Act on what you find in the console.** MCP exposes no tool that creates, restricts or revokes an API key, and none that invites a person or changes a role.
+
+   - **Account → API keys** lists a person's own keys, and **Settings → Access** lists every key and who owns it. Revoke the key there; it stops working on its next call, which is refused with `not_allowed`, `this key is revoked`, and the hint `Make a new one under Account → API keys.`
+   - **Settings → Users** changes a person's role or removes access. A key acts with its owner's role, so lowering the role lowers what their keys may do.
+   - `routly logout` only forgets the key stored on that machine. The key stays valid until somebody revokes it in the console.
+
+## Check it worked
+
+- `list_people` returns one row per person with a role of `owner`, `operator` or `viewer`, and no email field.
+- `list_audit` with `action: "agent"` shows rows for your agent keys with `actorKind: "agent"` and `actorName` equal to the key's name.
+- After a key is revoked in the console, its next call is refused with `not_allowed`, and `list_audit` shows the revocation under `keys.revoke`.
+- `get_settings` answers the install's name, time zone and retention days, plus the units note at the end of its text.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Code `not_allowed` on `list_audit`, error `this key may not audit.read` | The key's owner is not an Owner, or the key was not given `audit.read` | Use an Owner's key; the hint names the role that holds `audit.read` |
+| `list_audit` answers `0 audit rows match` | The window, action or text matches no row | Widen the days, drop `action` or `q`, and remember `to` is inclusive |
+| Code `bad_request` naming `from` or `to` | A date is not a real day in `YYYY-MM-DD` form | Send real calendar days; the refusal names the field |
+| `list_people` rows have no email | Emails are never returned by this tool | Use **Settings → Users** in the console to see or invite by email |
+| No tool creates or revokes a key | Key management is a console action on purpose | Create or revoke under **Account → API keys** or **Settings → Access** |
+| A row names `settings.write` but you did not make the change | An agent key with `settings.write` did | Read `get_settings` and the row's `detail.fields`, then revoke the key if the change was not expected |
+
+## Next step
+
+- [Roles and access](/fleet-and-access/roles-and-access/) — what each role may do in the console.
+- [MCP concepts](/agents-and-api/mcp-concepts/) — keys, roles and refusals.
+- [Check settings before changing them through an agent](/agent-workflows/check-and-change-settings/) — read, rehearse and write settings.
+- [Schedule a fleet digest from cron or CI](/agent-workflows/scheduled-fleet-digest/) — a read that leaves a clear `agent.get_fleet_digest` row.
