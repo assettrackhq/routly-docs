@@ -6,7 +6,7 @@ roles:
 lastChecked: 2026-12-23
 ---
 
-A unit is one vehicle as the fleet list keeps it, registered against the device ID its camera or tracker uses. These four tools add, import, change and remove units.
+A unit is one vehicle as the fleet list keeps it, registered against the device ID its camera or tracker uses.
 
 ## What it answers
 
@@ -28,7 +28,7 @@ Writes need an Owner-minted key carrying `settings.write`, an Owner-only action.
 
 ### `add_unit`
 
-Registers one unit and claims its device ID. The ID is checked against the protocol; one device belongs to one unit.
+Registers one unit and claims its device ID, checked against the protocol; one device belongs to one unit.
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Registers one unit and claims its device ID. The ID is checked against the proto
 | `dryRun` | boolean | Optional. Rehearse without writing. |
 
 - **Action:** `settings.write`; Owner-minted key.
-- **Protocol rules:** `jt808` takes 6 to 20 digits and drops leading zeros; `teltonika` takes a 15-digit IMEI and has no camera, so `cameraChannels` is `null`; `n9m` takes a 10-character DSNO and upper-cases it. Without `protocol`, digits of JT/T 808 length other than 15 are read as a terminal ID, ten characters holding a letter as an N9M DSNO, and anything else kept as typed; spaces and dashes drop only when a protocol applies.
+- **Protocol rules:** `jt808` takes 6 to 20 digits and drops leading zeros; `teltonika` takes a 15-digit IMEI and has no camera, so `cameraChannels` is `null`; `n9m` takes a 10-character DSNO and upper-cases it. Without `protocol`, digits of JT/T 808 length other than 15 are read as a terminal ID and drop leading zeros, ten characters holding a letter as an N9M DSNO and are upper-cased, and anything else kept as typed; spaces and dashes drop only when a protocol applies.
 - **Answer keys:** `id`, `name`, `ident`, `plate` and `cameraChannels`, with a sentence naming the unit and its ident. `ident` is the stored form, which may differ from what you sent.
 - **Refusals:** `units_locked` on a provider-provisioned install; `bad_request` for an empty name or ident, an ID that does not fit its protocol, an all-zero terminal ID, or `cameraChannels` not null or 1 to 16; `conflict` when another unit holds that device ID — find it with `list_units` and change it instead.
 - **Dry run and idempotency:** `dryRun: true` answers the unit it would create with `dryRun: true`. `idempotencyKey` replays the first answer with `replayed: true`; different arguments give `key_reused`; a refusal is not kept. Annotated non-idempotent: the ident is unique, so the same device again without a key answers `conflict`.
@@ -50,7 +50,7 @@ Registers one unit and claims its device ID. The ID is checked against the proto
 
 ### `import_units`
 
-Adds and updates many units from rows matched by ident. A dry run and the write share one plan, so the preview is what the write does; a missing field leaves the unit unchanged, and nothing is removed.
+Adds and updates many units from rows matched by ident. A dry run and the write share one plan, so the preview is what the write does; a missing field leaves the unit unchanged; nothing is removed.
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
@@ -173,7 +173,7 @@ The text reads `Imported: 2 new, 0 changed, 0 as they were, 0 refused. Each line
 
 ### `update_unit`
 
-Changes one unit's details, camera channels, device identity or trip detection settings. Only the fields you send change.
+Changes one unit's details, channels, device identity or trip settings. Only the fields sent change.
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
@@ -190,7 +190,7 @@ Changes one unit's details, camera channels, device identity or trip detection s
 | `dryRun` | boolean | Optional. Rehearse without writing. |
 
 - **Action:** `settings.write`; Owner-minted key.
-- **Channels:** send the whole list in order, 1 to 16 entries. A name is up to 40 characters; `on: false` is a privacy switch — the channel is neither watched live nor pulled from the card. Unnamed channels read back as `Channel 1`.
+- **Channels:** a name is up to 40 characters; `on: false` is a privacy switch — the channel is neither watched live nor pulled from the card; unnamed channels read back as `Channel 1`.
 - **Trip detection:** `get_unit` answers current values under `unit.trip.settings`: `moving` in your speed unit, `least` in your distance unit, `detection` (`ignition` or `speed`), `stillSeconds`, `minMovingSeconds`, `shortestSeconds`, `idleShortestSeconds` and `gapMinutes`. Send only keys that change: `moving` is 1 to 50 km/h; `least` is 0 to 100 km; the seconds settings are whole numbers from 0 to 86400; `gapMinutes` is 1 to 1440; `null` returns a key to the install default. `unit.trip.own` lists keys the unit set itself; `unit.trip.ignitionSensor` says whether it has an Ignition sensor, without which trips use speed and `detection` answers `speed`. A trip change recomputes the unit from every stored message.
 - **Answer keys:** `id`, `name`, `plate`, `vin`, `icon`, `color` and `channels`, with a sentence that the unit is changed. Trip settings and device ID are not echoed; read `get_unit` to confirm.
 - **Refusals:** `units_locked` when `ident` or `protocol` changes on a provider-provisioned install; `not_found` for an unknown `unitId`; `bad_request` when nothing is sent to change, a channel or its name or `on` flag is wrong, a trip key is unknown or out of range (the error names the range in your units), the ID does not fit the protocol, or the ID is another unit's.
@@ -229,7 +229,7 @@ The text reads `Yard tractor 4 is changed.`
 
 ### `remove_unit`
 
-Removes one unit from the fleet. Its events and clips stay, unclaimed under the device ident the camera reports.
+Removes one unit from the fleet.
 
 | Parameter | Type | Notes |
 | --- | --- | --- |
@@ -252,11 +252,11 @@ A refused MCP tool call is not an HTTP error: the HTTP response is 200 and the t
 | `no_key`, `unknown_key`, `expired` | No API key, a key not known here, or an expired key | Send a current key in the Authorization header. |
 | `not_allowed` | The key is revoked, its owner's role lacks `settings.write`, or the key was minted without it | Use an Owner-minted key that includes `settings.write`. Retrying will not help. |
 | `units_locked` | The install's units come from its provider, and the call would add a unit or change a device | Ask your provider; other edits and removal still work. |
-| `bad_request` | A write breaks a rule — a bad ID for the protocol, a channel or trip setting out of range, an unknown protocol | Read `error` and `hint`, correct the call and send it again. |
+| `bad_request` | A write breaks a rule — a bad ID for the protocol, a channel or trip setting out of range, an unknown protocol | Read `error` and `hint`, correct the call and resend it. |
 | `conflict` | `add_unit` names a device ID another unit already holds | Find the unit with `list_units` and change it with `update_unit` instead. |
-| `not_found` | A unit id names no unit | Take ids from `list_units`, never from a name or a plate. On a removal, the unit may already be gone. |
+| `not_found` | A unit id names no unit | Take ids from `list_units`, never a name or plate. On a removal, the unit may already be gone. |
 | `key_reused` | One `idempotencyKey` was sent with different arguments | Send a new key, or repeat the first call exactly. |
-| `internal` | The server failed unexpectedly | Nothing changed by this refusal. Try once more; if it fails again, tell your administrator with the time of the call. |
+| `internal` | The server failed unexpectedly | Nothing changed. Try once more; if it fails again, tell your administrator the time of the call. |
 
 ## Next step
 

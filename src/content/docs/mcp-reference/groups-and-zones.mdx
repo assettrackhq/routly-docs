@@ -139,8 +139,8 @@ Draws a new zone when `zoneId` is absent, or replaces an existing zone whole: an
 | `shape` | Required; a `circle`, `line` or `polygon` object. |
 | `colour` | Required; `#rrggbb`. |
 | `description` | Optional; string or null, at most 2000 characters. |
-| `unitGroups` | Optional; unit group ids from `list_unit_groups`; absent or empty covers every unit. |
-| `zoneGroups` | Optional; zone group ids from `list_zone_groups`, in place of the old ones; absent puts it in none. |
+| `unitGroups` | Optional; unit group ids from `list_unit_groups`, each must exist; absent or empty covers every unit; an unknown id is refused with `bad_request`. |
+| `zoneGroups` | Optional; zone group ids from `list_zone_groups`, each must exist, in place of the old ones; absent puts it in none; an unknown id is refused with `bad_request`. |
 | `idempotencyKey` | Optional; up to 200 characters. |
 | `dryRun` | Optional; boolean. |
 
