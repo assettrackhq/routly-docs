@@ -1,0 +1,380 @@
+---
+title: Event cards, comments, footage and clip links
+description: Find and inspect cards, review or comment on events and trips, queue footage, and create an expiring clip link.
+roles:
+  - Dispatcher
+  - Everyone
+lastChecked: 2026-12-23
+---
+
+These seven tools cover the board and its footage: two read cards, five record verdicts, comments, footage pulls and share links.
+
+No video travels through these tools: a clip leaves as a password-protected link, a pull as a request the camera answers later. Answers carry a text line and `structuredContent`, in the install's units. Refusals have `isError: true`; see [Refusals](#refusals) and [MCP concepts](/agents-and-api/mcp-concepts/).
+
+## What it answers
+
+| Question | Tool | Kind | Key action |
+| --- | --- | --- | --- |
+| What happened, and which cards match? | `list_events` | Read | None |
+| One card whole: clips, thread, trip, verdict? | `get_event` | Read | None |
+| Judge a card, assign it or record the outcome? | `review_event` | Write | `card.write` |
+| Pull a window of footage off a unit's SD card? | `request_footage` | Write | `sd.request` |
+| Make a password-protected, expiring link to a clip? | `share_clip` | Write | `media.share` |
+| Add a line to a card's thread? | `comment_on_event` | Write | `card.write` |
+| Add a note to a trip? | `comment_on_trip` | Write | `card.write` |
+
+Reads take no `idempotencyKey` or `dryRun`. Every write takes `dryRun`; all but `review_event` take `idempotencyKey` (up to 200 characters). The three actions belong to Owner and Operator keys, never a Viewer's; a key acts with its owner's current role and ticked actions, so a demotion is refused on the next call.
+
+### `list_events`
+
+A filtered page of cards, newest first, with the board's own filters in **Tasks**. Read only, no key action.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `from` | No | First card stored | A day as `YYYY-MM-DD` in the install's zone. |
+| `to` | No | Today | Inclusive. |
+| `type` | No | Every type | As answered, such as `overspeed`. |
+| `unit`, `units`, `groups` | No | Every unit | A unit id from `list_units`; `units` takes repeated or comma-separated ids; `groups` adds members. |
+| `assignee` | No | Any card | A user id, or `none`. |
+| `severity` | No | Every level | This number and above; higher is worse. |
+| `review` | No | Every state | `new`, `in_review`, `action_needed` or `done`. |
+| `q` | No | No text filter | Over type, unit name, plate and address. |
+| `fields` | No | Every field | Only these fields per row, such as `event.id`. |
+| `limit` | No | 50 | Paging offers up to 500; capped at 200 cards per page. |
+| `cursor` | No | First page | The previous `nextCursor`, passed back unread. |
+
+A page answers `rows`, `total` (every matching card) and `nextCursor` when more remain; speed and temperature convert to your units and a `units` object names them. Each row is a card: `event` holds the stored row (`id`, `ident`, `vehicleId`, `type`, `severity`, `confidence`, `occurredAt`, `receivedAt`, `position`, `channel`, `alarmNo`, `source`, `detail`, `reviewStatus`, `reviewAt`, `assigneeId`, `outcome`, `weather`, `address` and `comments`, which counts comments, not moves), beside `vehicleName`, `vehiclePlate`, `clipId` (newest ready clip, or null) and `clipIds` (newest ready clip per channel, at most four).
+
+`severity` is the level an alert gave the event: low sets 0, medium 3, high 5, critical 7; an already graded card keeps the higher, so `severity: 5` selects high and critical cards. Cards not on the board never appear. Days are in the install's zone, so `from` starts at local midnight; `q` reads underscores as spaces, so `harsh brake` finds `harsh_brake`. A card landing mid-walk can repeat a row: track ids, not positions.
+
+```json
+{
+  "review": "new",
+  "severity": 5,
+  "to": "2026-12-15",
+  "limit": 2
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "7 cards match, 2 on this page."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      {
+        "event": {
+          "id": "evt-7f3a91",
+          "ident": "cam-0042",
+          "vehicleId": "unit-001",
+          "type": "harsh_brake",
+          "severity": 5,
+          "confidence": 0.92,
+          "occurredAt": "2026-12-15T09:12:04.000Z",
+          "receivedAt": "2026-12-15T09:12:09.000Z",
+          "position": {
+            "latitude": 59.9139,
+            "longitude": 10.7522,
+            "speed": 62
+          },
+          "channel": 1,
+          "alarmNo": null,
+          "source": "",
+          "detail": {},
+          "reviewStatus": "new",
+          "reviewAt": null,
+          "assigneeId": null,
+          "outcome": null,
+          "weather": null,
+          "address": "Storgata 1, Oslo",
+          "comments": 0
+        },
+        "vehicleName": "Van 3",
+        "vehiclePlate": "AB 12345",
+        "clipId": "med-9c1e02",
+        "clipIds": [
+          "med-9c1e02"
+        ]
+      },
+      {
+        "event": {
+          "id": "evt-51b0c4",
+          "ident": "cam-0042",
+          "vehicleId": "unit-001",
+          "type": "overspeed",
+          "severity": 7,
+          "confidence": null,
+          "occurredAt": "2026-12-15T07:48:31.000Z",
+          "receivedAt": "2026-12-15T07:48:40.000Z",
+          "position": {
+            "latitude": 59.9214,
+            "longitude": 10.734,
+            "speed": 94
+          },
+          "channel": null,
+          "alarmNo": null,
+          "source": "",
+          "detail": {},
+          "reviewStatus": "new",
+          "reviewAt": null,
+          "assigneeId": null,
+          "outcome": null,
+          "weather": null,
+          "address": "Ringveien 14, Oslo",
+          "comments": 2
+        },
+        "vehicleName": "Van 3",
+        "vehiclePlate": "AB 12345",
+        "clipId": null,
+        "clipIds": []
+      }
+    ],
+    "total": 7,
+    "nextCursor": "2",
+    "units": {
+      "speed": "km/h"
+    }
+  }
+}
+```
+
+### `get_event`
+
+One card whole: its event row, clips, thread, the trip holding the moment and the other cards around it. Read only, no key action; it takes `eventId` from `list_events`.
+
+| Answer key | What it holds |
+| --- | --- |
+| `event`, `vehicleName`, `vehiclePlate`, `clipId`, `clipIds` | The card as `list_events` answers it. |
+| `media` | Every file on the card: `id`, `ident`, `vehicleId`, `vehicleName`, `eventId`, `recordingId`, `kind`, `source`, `channel`, `startedAt`, `durationMs`, `sizeBytes`, `status`, `contentType`, `fileName`, `expiresAt`, `heldUntil`, `heldReason`, `heldByName`, `heldAt`, `title` and `shared`, true while a live link exists. |
+| `thread` | Oldest first: `id`, `eventId`, `authorId`, `authorName`, `kind` (`comment`, `status`, `assignee` or `outcome`), `body` and `at`. |
+| `trip` | `begin`, `end` and `purpose` of the trip holding the moment, or null when parked. |
+| `related` | Other cards of that trip, or of the moments either side when none: `id`, `type`, `occurredAt`, `reviewStatus`, `assigneeId`, `assigneeName`. |
+
+No video bytes or storage paths come back. The text line reads for example "harsh_brake on Van 3, new, 1 clip." Use `share_clip` to let somebody watch a file; an unknown card, or an event not on the board, is `not_found`. Sensor readings belong to `read_sensors` and `list_sensor_config`, on [Vehicles and telemetry](/mcp-reference/vehicles-and-telemetry/).
+
+### `review_event`
+
+Record a verdict on a card: where it stands, whose it is and what came of it. Write, key action `card.write`; accepts `dryRun` and takes no `idempotencyKey`.
+
+| Parameter | Required | Notes |
+| --- | --- | --- |
+| `eventId` | Yes | The card, from `list_events`. |
+| `status` | No | `new`, `in_review`, `action_needed` or `done`. |
+| `assigneeId` | No | A user id, or `null` to hand the card back unassigned. |
+| `outcome` | No | Why, in a sentence somebody will read. `null` or an empty string clears it. |
+
+Only what the call carries is touched. A status other than `new` stamps the review time; `new` clears it. Each changed field adds a thread line of kind `status`, `assignee` or `outcome`, not counted in `comments`. No fields at all is `bad_request` with "nothing to change"; an `assigneeId` naming nobody is `bad_request` with "no such user". Because the card updates in place there is no idempotency key: a retry carrying `status` restamps the review time and writes another audit line.
+
+The answer carries `id`, `type`, `status`, `assigneeId`, `outcome` and `unit`; the text line reads for example "Card evt-7f3a91 is done on Van 3."
+
+A `dryRun: true` rehearsal writes and rolls back: the answer is the real one with `dryRun: true` added, and no change, audit line or receipt is kept. Refusals come back as refusals too.
+
+```json
+{
+  "eventId": "evt-7f3a91",
+  "status": "done",
+  "outcome": "Driver coached at the depot.",
+  "dryRun": true
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Dry run, nothing written. Sent without dryRun, the call would answer: Card evt-7f3a91 is done on Van 3."
+    }
+  ],
+  "structuredContent": {
+    "id": "evt-7f3a91",
+    "type": "harsh_brake",
+    "status": "done",
+    "assigneeId": null,
+    "outcome": "Driver coached at the depot.",
+    "unit": "Van 3",
+    "dryRun": true
+  }
+}
+```
+
+The same call without `dryRun`:
+
+```json
+{
+  "eventId": "evt-7f3a91",
+  "status": "done",
+  "outcome": "Driver coached at the depot."
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Card evt-7f3a91 is done on Van 3."
+    }
+  ],
+  "structuredContent": {
+    "id": "evt-7f3a91",
+    "type": "harsh_brake",
+    "status": "done",
+    "assigneeId": null,
+    "outcome": "Driver coached at the depot.",
+    "unit": "Van 3"
+  }
+}
+```
+
+### `request_footage`
+
+Queue a pull of one time window off a unit's SD card. It shows no live video and returns no frames: the request joins the pull queue and the files arrive in **Video** once the camera sends them. Write, key action `sd.request`, accepts `dryRun` and `idempotencyKey`. It is the only tool here marked as reaching outside the server.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `vehicleId` | Yes | — | The unit, from `list_units`. |
+| `channels` | Yes | — | Whole numbers 1 to 16; repeats collapse; a channel switched off is refused. |
+| `from` | Yes | — | Window start, ISO 8601. |
+| `to` | Yes | — | Window end, ISO 8601, after `from`. |
+| `mode` | No | `now` | `now` wakes the link and costs SIM data; `when_online` waits for the camera. |
+| `quality` | No | `sd` | `sd` is the light sub stream; `hd` about five times the data. |
+
+A pull covers 5 minutes in a stock install; the tool's description carries the install's limit. `when_online` waits up to a day for the camera; `now` wants it on the air and is tried a few times. An open pull for the same unit, window, mode, quality and channels is answered instead of queued, with its `id`.
+
+The answer carries `id`, `unit`, `unitId`, `channels`, `from`, `to`, `mode`, `quality` and `status` (`queued` on a new pull). The text line reads for example "Queued 2 channels off Van 3, when it is next online."
+
+Keep `id` as your reference. No MCP tool reads or cancels the queue: follow it under **Log** > **Video requests** and find files in **Video**. A pull from here attaches to no card and does not show in `get_event`; one asked from a card in the console attaches to that card. A `dryRun` queues nothing and keeps no key. A `bad_request` names what was wrong: "a window: from before to", "5 minutes at the most in one pull", "a channel is a number from 1 to 16" or "that channel is switched off". An unknown unit is `not_found`.
+
+### `share_clip`
+
+Make a password-protected link to one clip, with an end date. Write, key action `media.share`, accepts `dryRun` and `idempotencyKey`.
+
+| Parameter | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `mediaId` | Yes | — | The clip, from `clipId`/`clipIds` or `media` in `get_event`. |
+| `days` | No | The owner's default | How long the link lasts, 1 to 30 days in a stock install. |
+
+Left out, `days` uses the owner's **Shared links last** setting under **View options** in **Video** (7 days unless changed). A clip already dropped by the camera or retention is `not_found`.
+
+The answer carries `id`, `mediaId`, `url`, `password`, `expiresAt` and `days`. Without a public address, `url` is the path (`/share/…`) with a `hint`. The text line reads for example "A link for clip med-9c1e02, good for 7 days. The password is shown here once."
+
+The password is shown once here and stored only as a hash; nobody — not this tool, the console or a later call — can show it again. The recipient opens the link without a Routly account, types the password and watches until expiry. A link cannot be extended; make a new one. Only the console lists or revokes links.
+
+A replay with the same `idempotencyKey` and arguments returns the first answer with `replayed: true`, `password: null`, `passwordShownOnce: true` and a hint to share again under a new key; its text line says the call was already done under that key. The link still works; share again under a new key for a new one. The same key with different arguments is `key_reused`.
+
+A `dryRun` answers a link and password that are rolled back and never exist; make the real call before sending anything. Where sharing is off for the key's role, the call is `not_allowed` with "this install does not let an operator share a clip" (naming the role); the hint points an owner at the setting. A `days` out of range is `bad_request` with the hint "Send `days` between 1 and 30, or leave it out."
+
+```json
+{
+  "mediaId": "med-9c1e02",
+  "days": 7,
+  "idempotencyKey": "share-001"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "A link for clip med-9c1e02, good for 7 days. The password is shown here once."
+    }
+  ],
+  "structuredContent": {
+    "id": "shr-2b6d10",
+    "mediaId": "med-9c1e02",
+    "url": "https://routly.app/share/6Xq2k0Lm…",
+    "password": "…",
+    "expiresAt": "2026-12-22T09:30:00.000Z",
+    "days": 7
+  }
+}
+```
+
+The same call again under `share-001`:
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Already done under idempotencyKey share-001; this is what the first call answered."
+    }
+  ],
+  "structuredContent": {
+    "id": "shr-2b6d10",
+    "mediaId": "med-9c1e02",
+    "url": "https://routly.app/share/6Xq2k0Lm…",
+    "password": null,
+    "expiresAt": "2026-12-22T09:30:00.000Z",
+    "days": 7,
+    "passwordShownOnce": true,
+    "hint": "The password was answered once, to the first call. Share again under a new idempotencyKey to get a new link and a new password.",
+    "replayed": true
+  }
+}
+```
+
+### `comment_on_event`
+
+Add a line to a card's thread. Write, key action `card.write`, accepts `dryRun` and `idempotencyKey`.
+
+| Parameter | Required | Notes |
+| --- | --- | --- |
+| `eventId` | Yes | The card, from `list_events`. |
+| `text` | Yes | What to add, as somebody will read it. Whitespace only is refused. |
+
+The answer carries `id`, `eventId`, `authorName` and `body`; the text line reads "Added to the thread on card evt-7f3a91." The author is the key's name with "(key)" after it, copied in so the thread stays readable if the key or account is removed.
+
+The thread is append-only, so two calls leave two lines. Send an `idempotencyKey` with every comment; a retry answers the first result with `replayed: true` and adds no line. An unknown or off-board card is `not_found` with "Card ids come from `list_events`. An event nobody put on the board has no thread." Blank text is `bad_request` with "a comment needs words".
+
+### `comment_on_trip`
+
+Add a note to a trip's thread. Write, key action `card.write`, accepts `dryRun` and `idempotencyKey`.
+
+| Parameter | Required | Notes |
+| --- | --- | --- |
+| `unitId` | Yes | The unit, from `list_units`. |
+| `begin` | Yes | The trip start, exactly as `list_trips` answers it. |
+| `text` | Yes | What to add, as somebody will read it. Whitespace only is refused. |
+
+A trip is named by its unit and start moment. The answer carries `id`, `authorName` and `body`, with no `eventId`; the text line reads for example "Added to the thread on trip unit-001@2026-12-15T06:40:00.000Z." No such trip, or an unparseable moment, is `not_found` with "Take `unitId` from `list_units` and `begin` from the trip as `list_trips` answers it." The thread is append-only: use `idempotencyKey` and expect `replayed: true`. Read it back with `get_trip_thread` on [Vehicles and telemetry](/mcp-reference/vehicles-and-telemetry/).
+
+A card's thread also holds review moves, read with `get_event`; a trip's holds notes and purpose changes, never a card move, with `eventId` null.
+
+## Refusals
+
+Every refusal is an ordinary MCP result, not an HTTP error: HTTP 200 with `isError: true` and a text line repeating the error and hint. `structuredContent` is `{ "error": ..., "code": ..., "hint": ... }`. HTTP refusals at the endpoint are separate, in [MCP concepts](/agents-and-api/mcp-concepts/). Fix the call from the hint.
+
+| Code | When it happens here | What to do |
+| --- | --- | --- |
+| `not_found` | Unknown card, unit, clip or trip; event not on the board; dropped clip. | Take ids from `list_events`, `list_units`, `media` or `list_trips`. |
+| `bad_request` | Blank comment, empty review, unknown `assigneeId`, channel switched off, bad window, `days` out of range. | Read `error`: it names the field and limit. |
+| `not_allowed` | Role or key action lacks it, sharing is off for the role under **Who may share**, or key revoked. | Use a key with that role and action, or hand the work to a person in the console. |
+| `key_reused` | Same `idempotencyKey`, different arguments. | Repeat the first call exactly, or send a new key. |
+| `no_key`, `unknown_key`, `expired` | No key, key not minted here, or key past expiry. | Send a live key as `Authorization: Bearer fsk_…`; make one under **Account** > **API keys**. |
+| `internal` | The server failed. | Nothing changed; try once more, then give the administrator the time. |
+
+A refusal is not kept under an idempotency key, so the fixed call can reuse the key. A `dryRun` rehearsal answers the same refusals.
+
+## Next step
+
+- [MCP concepts](/agents-and-api/mcp-concepts/) — keys, actions, `dryRun`, idempotency, paging and refusals.
+- [Investigate an event card](/agent-workflows/investigate-event-card/) — `list_events`, `get_event`, `review_event` and comments in one workflow.
+- [Send footage to an insurer](/agent-workflows/send-footage-to-insurer/) — `request_footage` to `share_clip`.
+- [Share a clip or dashboard by link](/integrations/share-links/) — the recipient's side, revocation and expiry.
+- [Alerts and webhooks](/integrations/alerts-webhooks/) — which alert actions create cards.
+- [Vehicles and telemetry](/mcp-reference/vehicles-and-telemetry/) — `list_units`, `list_trips`, `get_trip_thread`, `read_sensors`, `list_sensor_config`.
