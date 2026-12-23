@@ -1,0 +1,137 @@
+---
+title: Check settings before changing them through an agent
+description: Read an install's settings, check which fields an agent may write, rehearse a change with a dry run and read the result back.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+---
+
+Let an agent change a fleet's name, time zone, sharing rules or letter wording without guessing the current values. Read with `get_settings`, change only fields `update_settings` takes, rehearse with `dryRun: true`, write, then read back.
+
+## What you need
+
+- A Routly API key whose owner is an **Owner** with the `settings.write` action. `get_settings` needs only a valid key; `update_settings` needs `settings.write`, which only an Owner holds. See [Roles and access](/fleet-and-access/roles-and-access/).
+- The values to set: a name, an IANA zone such as `Europe/London`, sharing rules or letter fields.
+- Console access for what `update_settings` does not take, such as retention or branding.
+
+## Steps
+
+1. **Read what is set now.** Call `get_settings` with no arguments. This is the main call:
+
+   ```json
+   {
+     "tool": "get_settings",
+     "arguments": {}
+   }
+   ```
+
+   Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "Routly Core, UTC, 90 days of retention. Every tool answers and takes values in these units: speed km/h, distance km, volume L, temperature °C."
+       }
+     ],
+     "structuredContent": {
+       "installName": "Routly Core",
+       "fleetName": "Routly Core",
+       "timezone": "UTC",
+       "retentionDays": 90,
+       "sharing": { "defaultExpiryDays": 7, "whoMayShare": ["owner", "operator"] },
+       "letters": {
+         "singleButton": "View the alert",
+         "sender": { "name": "", "replyTo": "", "signature": "" },
+         "names": {}
+       },
+       "brand": { "logo": null, "logoDark": null, "mark": null },
+       "unitsLocked": false,
+       "eventTypes": ["harsh_brake", "harsh_accel", "collision"],
+       "measurement": { "speed": "km/h", "distance": "km", "volume": "L", "temperature": "°C" }
+     }
+   }
+   ```
+
+   Read the fields before changing them:
+
+   - `installName`, `fleetName` and `timezone`: the install's name, the fleet name on screens, and the IANA zone every report day and schedule is drawn in.
+   - `sharing`: `defaultExpiryDays` (a whole number of days, 7 by default, at most 30) and `whoMayShare` (who may make share links; `owner` and `operator` by default). Sharing rules only narrow a role's allowance: a viewer never shares a clip.
+   - `letters`: `singleButton` (an alert letter's button label), `sender` (`name`, `replyTo`, `signature`) and `names` (event types renamed in letters).
+   - `retentionDays`: for information only. It is not a field `update_settings` takes, so an agent cannot change retention; change it under **Settings** > **General**.
+   - `brand`: readable here, images reported as `set` or `null`, but not writable through `update_settings`.
+   - `unitsLocked`: set by whoever provides the install; never writable through settings.
+   - `eventTypes` and `measurement`: what a filter may name, and the units this key's owner uses.
+
+2. **Rehearse the change with `dryRun: true`.** Send only the fields to move. A dry run runs the whole handler and rolls it back, so nothing is stored:
+
+   ```json
+   {
+     "tool": "update_settings",
+     "arguments": {
+       "fleetName": "North fleet",
+       "timezone": "Europe/London",
+       "dryRun": true
+     }
+   }
+   ```
+
+   Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "Dry run, nothing written. Sent without dryRun, the call would answer: Changed fleetName, timezone."
+       }
+     ],
+     "structuredContent": {
+       "installName": "Routly Core",
+       "fleetName": "North fleet",
+       "timezone": "Europe/London",
+       "retentionDays": 90,
+       "sharing": { "defaultExpiryDays": 7, "whoMayShare": ["owner", "operator"] },
+       "dryRun": true
+     }
+   }
+   ```
+
+   A dry run answers the same refusals as the real call. A change is checked whole before any field is kept: one refusal writes nothing.
+
+3. **Write the change.** Send the same call without `dryRun`. The answer names the top-level settings whose values moved, such as `Changed fleetName, timezone.` If you send the stored value, the answer is `Nothing changed.` and no audit row is written.
+
+   There is no `idempotencyKey` on `update_settings`. Sending the same values twice is safe: if the first landed, the repeat answers `Nothing changed.` Never send a *different* value on a blind retry; read `get_settings` first.
+
+4. **Read it back.** Call `get_settings` again and check the changed fields. `timezone` also sets the day boundary for every report and schedule, so a wrong zone shows up as a report a day early or late.
+
+5. **Understand the units in the answer.** `get_settings` answers `measurement` and its sentence ends with `Every tool answers and takes values in these units: speed …, distance …, volume …, temperature ….` The server reads the owner's measurement once per call: measured inputs are converted to metric before the handler runs, and answers converted back to the owner's units with a `units` note. A key acts as its owner, so two people with different units see the same data in their own units. `update_settings` takes no measured quantities — names, zones, roles, days and text — so nothing is converted.
+
+## Check it worked
+
+- The real `update_settings` answer is `Changed fleetName, timezone.` (the fields that moved), and its `structuredContent` shows the new values.
+- A second `get_settings` shows the same new values.
+- `list_audit` with `action: "settings.write"` shows one row with `target: "settings"` and `detail.fields` naming the top-level settings changed, such as `["fleetName", "timezone"]`.
+- A repeat of the same call answers `Nothing changed.`
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Code `bad_request`, error `nothing to change` | The call sent no field other than `dryRun`, or only fields `update_settings` does not take, such as `retentionDays` | Send at least one of `installName`, `fleetName`, `timezone`, `sharing` or `letters` |
+| Code `bad_request`, error `no such time zone: Mars/Olympus` | The zone is not an IANA zone | Use a real zone such as `Europe/London` or `UTC` |
+| Code `bad_request`, error `a viewer never shares a clip` | `sharing.whoMayShare` named a role that cannot share | List only roles that already allow sharing; sharing rules may narrow, never widen |
+| Code `bad_request`, error `a link lasts between 1 and 30 days` | `sharing.defaultExpiryDays` is out of range | Send a whole number of days from 1 to 30 |
+| Code `bad_request` naming a `letters` key, such as `letters has no …` or `the reply-to is not an address` | A letter field is unknown or malformed | Send only `singleButton`, `sender` (`name`, `replyTo`, `signature`) and `names`, with a real address for `replyTo` |
+| Code `not_allowed`, error `this key may not settings.write` | The owner is not an Owner, or the key was restricted | Use an Owner's key that carries `settings.write`; the hint names the role needed |
+| `retentionDays` or `brand` does not change | Neither is writable through `update_settings` | Change retention or branding in the console as an Owner |
+| Answer says `Nothing changed.` after you expected a change | You sent the stored values | Read `get_settings` for the current values, then send the value you want |
+| Units in another tool's answer differ from yours | That key's owner uses different units | Read `measurement` from `get_settings` with that key |
+
+## Next step
+
+- [Check people, keys and agent activity](/agent-workflows/audit-agent-access/) — read the `settings.write` row and who owns each key.
+- [Roles and access](/fleet-and-access/roles-and-access/) — the three roles and what each may change.
+- [MCP concepts](/agents-and-api/mcp-concepts/) — dry runs, refusals and audit rows.
+- [Saved report and dashboard tools](/mcp-reference/reports-and-dashboards/) — tools that read the units and sharing rules set here.

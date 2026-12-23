@@ -1,0 +1,135 @@
+---
+title: Schedule a fleet digest from cron or CI
+description: Log the Routly CLI in once or supply a key from a secret store, then run get_fleet_digest from cron or CI and read its output and exit codes.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+---
+
+Send a fleet summary to a chat channel, a ticket or a log every morning without opening the console. The Routly CLI calls `get_fleet_digest` from cron or CI, prints JSON on stdout and nothing else, and gives a script exit codes.
+
+## What you need
+
+- The `routly` CLI on the machine that runs the job. It ships with the Routly server, not on npm; in a checkout run `pnpm routly …`, on Docker `docker compose exec server pnpm routly …`. The examples write `routly`. See [Use the Routly CLI](/agents-and-api/routly-cli/).
+- The install's address, e.g. `https://fleet.example.com`, and an identity: a stored login from `routly login`, or an API key (`fsk_…`) from a secret store.
+- A person who can approve `routly login`, or an Owner who can make a named key for the job. Any valid key may read the digest, including a Viewer's.
+- Your scheduler's or CI's secret store, injected as an environment variable at run time. Never commit the key.
+
+## Steps
+
+1. **Get a key onto the machine, once.** Choose one of two routes.
+
+   - **Interactive machine: `routly login`.** Run `routly login --url https://fleet.example.com`. It prints a link such as `https://fleet.example.com/device?code=QLQH-XVCH` and a short code. A person signed in to the console opens the link, names the key and approves it. The CLI stores the key in `~/.config/routly/credentials.json` (or under `$XDG_CONFIG_HOME`), mode 0600, and prints `{url, name, prefix, role, actions, expiresAt, stored}` on stdout. Later commands reuse it.
+   - **Headless CI: a key from the console.** An Owner creates a named API key narrowed to the actions the job needs and puts it in the CI secret store. Set `ROUTLY_URL` and `ROUTLY_KEY` when the job runs. `ROUTLY_KEY` wins over a stored login, so a one-off run needs no logout.
+
+2. **Run the digest.** This is the main call, as the CLI builds it:
+
+   ```bash
+   routly call get_fleet_digest --days 1 --json
+   ```
+
+   with `ROUTLY_URL` and `ROUTLY_KEY` set, or a stored login from step 1. The equivalent MCP arguments are:
+
+   ```json
+   {
+     "tool": "get_fleet_digest",
+     "arguments": { "days": 1 }
+   }
+   ```
+
+   `--days 1` is parsed as the number `1` against the tool's schema. `days` is optional: a whole number from 1 to 31, 7 when omitted. The window is the last `days` days in the install's zone, today included: `--days 1` is today, `--days 7` today and the six days before.
+
+   Illustrative answer, not measured on a live install:
+
+   ```json
+   {
+     "content": [
+       {
+         "type": "text",
+         "text": "12 units: 4 moving, 3 idle, 2 stopped, 3 off the air; 2 need attention."
+       }
+     ],
+     "structuredContent": {
+       "window": { "from": "2026-04-07", "to": "2026-04-07", "days": 1 },
+       "fleet": { "total": 12, "moving": 4, "idle": 3, "stopped": 2, "offline": 3 },
+       "attention": [
+         {
+           "id": "veh-07",
+           "name": "Van 07",
+           "lastSeenAt": "2026-04-07T05:10:00.000Z",
+           "cameraHealth": {
+             "status": "attention",
+             "reasons": [
+               { "code": "offline", "since": "2026-04-07T05:10:00.000Z", "channel": null }
+             ]
+           }
+         },
+         {
+           "id": "veh-11",
+           "name": "Van 11",
+           "lastSeenAt": "2026-04-07T06:30:00.000Z",
+           "cameraHealth": {
+             "status": "attention",
+             "reasons": [
+               { "code": "storage", "since": "2026-04-06T22:00:00.000Z", "channel": null }
+             ]
+           }
+         }
+       ],
+       "cards": { "new": 5, "in_review": 2, "action_needed": 1, "done": 8, "total": 16 },
+       "driving": { "distance": 412.6, "drivingMin": 283, "idleMin": 96 },
+       "units": { "distance": "km" }
+     }
+   }
+   ```
+
+   The CLI writes only data to stdout: compact JSON, the `structuredContent` object above. With `--json`, when stdout is not a terminal, or under an agent harness, that JSON is on stdout and no sentence is printed. At a terminal without `--json`, stdout is indented JSON and the sentence goes to stderr.
+
+3. **Read the result in a script.** With `--json`, decode stdout as one JSON object: `fleet` tallies units as `moving`, `idle`, `stopped` or `offline`; `attention` lists units needing a look; `cards` counts the board by review state; `driving` holds total `distance` in the key owner's unit (`units.distance` names it), `drivingMin` and `idleMin`; `window` echoes the days covered.
+
+   ```bash
+   digest=$(routly call get_fleet_digest --days 1 --json) || exit $?
+   echo "$digest" | jq -r '"\(.fleet.total) units, \(.attention | length) needing attention"'
+   ```
+
+4. **Schedule it and handle the exit code.** Run it with the environment from the secret store, and branch on the exit code, not on stderr:
+
+   | Code | Meaning | Retry? |
+   | --- | --- | --- |
+   | 0 | The tool answered; stdout carries the JSON | — |
+   | 1 | The install refused: `not_allowed`, `no_key`, `unknown_key`, expired key, bad value | Only after acting on the hint |
+   | 2 | The command line is wrong, e.g. an unknown flag (`get_fleet_digest has no field --week`) | No: fix it |
+   | 3 | The install could not be reached or did not answer | Yes, later |
+
+   In machine mode a refusal is one JSON object `{error, code, hint}` on stderr; at a terminal, `error: …` and `hint: …` lines. Data alone goes to stdout, so `routly call … --json | jq` never mixes a sentence or refusal into the output.
+
+   The CLI retries reads and the handshake itself on a network failure, up to twice with backoff, so `get_fleet_digest` may already have been tried again when you see exit code 3. **Writes are never retried by the CLI**, because it cannot know whether the first attempt landed; a write with no answer says so and points at `idempotencyKey`, leaving the retry to the caller. Never retry a write blindly.
+
+5. **Keep the key tidy.** `routly logout --url https://fleet.example.com` forgets the stored key on that machine; it does not revoke it, so the key keeps working for anyone holding it. To stop a key for good, an Owner revokes it in the console under **Account → API keys** or **Settings → Access**. Rotate a job's key by storing the new one and revoking the old one. `list_audit` with `action: "agent"` shows an `agent.get_fleet_digest` row per run, named after the key; see [Check people, keys and agent activity](/agent-workflows/audit-agent-access/).
+
+## Check it worked
+
+- `routly call get_fleet_digest --days 1 --json` exits 0 and prints one JSON object with `window`, `fleet`, `attention`, `cards` and `driving`.
+- Run it by hand as the scheduler will, with the same environment, and pipe it through `jq .` to confirm stdout is valid JSON.
+- After one run, `list_audit` with `action: "agent"` shows an `agent.get_fleet_digest` row named after the key.
+- A deliberately wrong flag, such as `--week`, exits 2 and sends nothing.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Exit 1, refusal code `not_allowed` | The owner's role or key's actions do not cover the call, or the key is revoked | Read the hint naming the role or action; make a new key and update the secret store |
+| Exit 1, refusal code `no_key`, `unknown_key` or `expired` | No key sent, unknown here, or expired | Set `ROUTLY_KEY` or run `routly login`; check `ROUTLY_URL` |
+| Exit 2, error `get_fleet_digest has no field --week` | A flag the tool does not take; flags are strict | Use `--days` or `--input '{…}'` |
+| Exit 2, refusal code `usage` | Malformed command line | Fix it; nothing was sent |
+| Exit 3, refusal code `unreachable` | `ROUTLY_URL` is wrong, the network is down, or the install did not answer | Check the address and that it is up; reads are safe to retry |
+| Cron fails but a shell run succeeds | Cron starts with a minimal environment and no `ROUTLY_URL` or `ROUTLY_KEY` | Set both in the cron line or job environment |
+| `routly login` prints a code that expires before approval | Nobody approved it in time | Run `routly login` again for a fresh code |
+| `ROUTLY_KEY` was ignored | A stored login was used, or the variable is not exported | `ROUTLY_KEY` wins over the stored key; check the name and export |
+
+## Next step
+
+- [Use the Routly CLI](/agents-and-api/routly-cli/) — flags, `--dry-run`, `--force` and every command.
+- [Check people, keys and agent activity](/agent-workflows/audit-agent-access/) — confirm runs and revoke a key.
+- [Fleet status and commands](/mcp-reference/fleet-status-and-commands/) — the reference for `get_fleet_digest`.
+- [Check settings before changing them through an agent](/agent-workflows/check-and-change-settings/) — the zone sets the digest's day.
