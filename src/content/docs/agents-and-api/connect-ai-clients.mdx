@@ -1,0 +1,203 @@
+---
+title: Connect your AI client
+description: Configure Routly in Claude Code, Codex, Cursor, VS Code or another Streamable HTTP client and verify the tool list.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Everyone
+---
+
+Routly speaks MCP over one stateless Streamable HTTP endpoint, `POST /v1/mcp`. This page configures Claude Code, Codex, Cursor, VS Code and any other client that speaks Streamable HTTP to reach it, then checks that the client lists all 52 tools. If you have not made a key yet, start with [Connect an agent to Routly](/agents-and-api/connect-agents/) and [Make and manage API keys](/agents-and-api/api-keys/).
+
+Every snippet points at `https://fleet.example.com/v1/mcp`. Replace that host with your install's address. `http://localhost:5181/v1/mcp` is the default of a local development install on the same machine; a hosted install needs its `https` address, or the client will find nothing.
+
+Keys are static bearer tokens, not OAuth. Never paste a key into a file you commit; every client below reads it from the environment or asks for it once.
+
+## What you need
+
+- Your install's address, such as `https://fleet.example.com`, and the endpoint `https://fleet.example.com/v1/mcp`.
+- An API key whose owner has the role for what the agent will do: a Viewer key reads the fleet, runs reports and reads alerts; writing cards or changing settings needs an Operator or Owner.
+- The key exported as `ROUTLY_KEY` in the environment that launches the client, or available to paste into VS Code's prompt:
+
+  ```bash
+  export ROUTLY_KEY="fsk_…"
+  ```
+
+- The client installed. Restart or reload it after editing a configuration file, since the file is read at launch.
+
+## Claude Code
+
+Claude Code installs Routly either as a plugin or as a plain MCP server. The plugin adds the MCP entry, a skill that explains the tools and three commands.
+
+### Install the plugin
+
+Run these commands in Claude Code:
+
+```text
+/plugin marketplace add assettrackhq/routly
+/plugin install routly
+```
+
+The single-command form `/plugin install routly --marketplace assettrackhq/routly` does the same. The plugin's own `.mcp.json` reads the address from `ROUTLY_URL` and falls back to `http://localhost:5181` when it is unset, so set the hosted address before launching Claude Code:
+
+```bash
+export ROUTLY_URL="https://fleet.example.com"
+export ROUTLY_KEY="fsk_…"
+```
+
+The plugin brings three commands:
+
+- `/fleet-health` puts the fleet on one screen: it calls `get_fleet_digest` first, then `list_units` for anything off the air, then `get_idling` for the week, and reports what needs attention and nothing else.
+- `/fleet-triage` lists new and action-needed event cards, worst severity first, one line per card, then asks which card to review; it never reviews on its own.
+- `/fleet-report` turns a plain-language question into one `run_report` call, using a saved report such as Trips, Utilisation or Camera health when one already asks it, or building a spec from `describe_schema`; it answers with the table, totals and window.
+
+The plugin is a convenience, not a requirement. A plain client gets the same rules from the server instructions returned on `initialize`; no skill is needed.
+
+### Use a `.mcp.json` entry instead
+
+Add the server to the project's `.mcp.json`, or run `claude mcp add` to write the same entry. Claude Code expands `${ROUTLY_KEY}` and `${ROUTLY_URL}` before reading the file, so the key stays out of the JSON:
+
+```json
+{
+  "mcpServers": {
+    "routly": {
+      "type": "http",
+      "url": "${ROUTLY_URL:-https://fleet.example.com}/v1/mcp",
+      "headers": { "Authorization": "Bearer ${ROUTLY_KEY}" }
+    }
+  }
+}
+```
+
+```bash
+claude mcp add --transport http routly "https://fleet.example.com/v1/mcp" --header 'Authorization: Bearer ${ROUTLY_KEY}'
+```
+
+Restart Claude Code and run `/mcp`; the routly server answers with its 52 tools.
+
+## Codex
+
+Codex keeps MCP servers in `~/.codex/config.toml`, or a project-scoped `.codex/config.toml` in a trusted project. One table per server:
+
+```toml
+[mcp_servers.routly]
+url = "https://fleet.example.com/v1/mcp"
+bearer_token_env_var = "ROUTLY_KEY"
+```
+
+`bearer_token_env_var` names the environment variable that holds the key. Codex reads `ROUTLY_KEY` at launch and sends it as the `Authorization` header, so the key never appears in the file. Restart Codex after editing the table and confirm with `codex mcp list` or `/mcp` inside Codex; the routly tools are listed against the connected server.
+
+## Cursor
+
+Cursor reads MCP servers from `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project, using the same `mcpServers` shape as Claude Code. Its interpolation is `${env:ROUTLY_KEY}` rather than `${ROUTLY_KEY}`, so Cursor fills the header from the environment when it reads the file:
+
+```json
+{
+  "mcpServers": {
+    "routly": {
+      "url": "https://fleet.example.com/v1/mcp",
+      "headers": { "Authorization": "Bearer ${env:ROUTLY_KEY}" }
+    }
+  }
+}
+```
+
+Cursor expands the variable from the environment it was launched with, so start it from the shell where you exported `ROUTLY_KEY`. Restart Cursor and the routly tools appear under Available Tools; MCP Logs in the Output panel shows the server answering.
+
+## VS Code
+
+VS Code reads MCP servers from `.vscode/mcp.json` in the workspace, with each server under a top-level `servers` key. Where the other clients read an environment variable, VS Code uses an `inputs` array: a `promptString` marked `password: true` asks for the key once, keeps it out of the file and fills it into the header.
+
+```json
+{
+  "servers": {
+    "routly": {
+      "type": "http",
+      "url": "https://fleet.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:routly-key}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "id": "routly-key",
+      "type": "promptString",
+      "description": "Routly API key",
+      "password": true
+    }
+  ]
+}
+```
+
+Reload the window, answer the prompt with your key, and the routly tools appear in the Tools picker in Chat. Because the key is an input, `.vscode/mcp.json` can be committed without exposing a secret.
+
+## Another Streamable HTTP client
+
+Any client that speaks Streamable HTTP MCP and accepts static headers works without a Routly-specific extension: point it at `https://fleet.example.com/v1/mcp` and send the key as `Authorization: Bearer fsk_…` with `Accept: application/json, text/event-stream` and `Content-Type: application/json`. The endpoint is stateless: every request carries the key, no session outlives a call, and `initialize` returns the server instructions and tool list.
+
+A generic client entry looks like this; use your client's own interpolation for the key:
+
+```json
+{
+  "mcpServers": {
+    "routly": {
+      "type": "http",
+      "url": "https://fleet.example.com/v1/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:ROUTLY_KEY}",
+        "Accept": "application/json, text/event-stream"
+      }
+    }
+  }
+}
+```
+
+To check the endpoint directly from a shell:
+
+```bash
+curl -sS https://fleet.example.com/v1/mcp \
+  -H "Authorization: Bearer fsk_…" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+```
+
+The answer is a JSON-RPC result whose `tools` array holds 52 entries, 27 reads and 25 writes, from `describe_schema` to `share_clip`.
+
+### Keys are not OAuth
+
+Routly does not run an OAuth sign-in flow for agents. A key is a static bearer token created by a person, with no consent screen and no token to refresh. A client that can send a configured `Authorization` header works; a client that waits for OAuth discovery and cannot send a static header cannot use a key, so call Routly through [Use the Routly CLI](/agents-and-api/routly-cli/) or another client instead.
+
+## Restart and verify
+
+1. Fully restart or reload the client after any configuration change; most clients read MCP configuration only at launch.
+2. Open the tool list: `/mcp` in Claude Code or Codex, Available Tools in Cursor, or the Tools picker in VS Code. You should see 52 tools, 27 reads and 25 writes.
+3. Call `get_fleet_digest` with `days: 1`. It needs no action, so any live key may call it and it is the quickest proof that the header and address are right.
+4. Compare with `routly tools --json` in a terminal, which lists the same 52 tools from the same install.
+5. Check **Log** > **API requests** for the call, showing the key's name and prefix and result **OK**; **Account** > **API keys** shows the key's **Last used** time updating within a minute.
+
+A tool-level refusal still arrives as HTTP 200 with `isError: true` and `structuredContent` holding `error`, `code` and `hint`; it means the client is connected and the tool or role said no. A missing key, a restricted address, a wrong `Accept` header or a rate ceiling is an HTTP-level refusal, which is separate. [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) describes the shapes.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| No tools are listed | The URL lacks `/v1/mcp`, points at `localhost` for a hosted install, or the client was not restarted. | Use the install's `https` address with `/v1/mcp` and restart the client. |
+| The plugin's commands are missing | The marketplace was added but the plugin was not installed, or Claude Code was not restarted. | Run `/plugin install routly` and restart Claude Code. |
+| The client asks for an OAuth sign-in | The client expects an OAuth flow and cannot send a static header. | Configure the `Authorization` header or use the CLI; keys are not OAuth. |
+| HTTP 401 `{"error":"sign in"}` | The request reached `/v1/mcp` with no key header. | Check the environment variable name and that the client expands it. |
+| `no_key`: `this endpoint needs an API key` | No `Authorization` header arrived. | Send `Authorization: Bearer fsk_…`. |
+| `unknown_key`: `this key is not known here` | The token was copied short, or comes from another install. | Copy the whole `fsk_…` token, or mint a key on this install. |
+| `not_allowed`: `this key is revoked` | The key was revoked, or its owner was removed. | Make a new key under **Account** > **API keys**. |
+| `not_allowed`: `this key may not …` | The action is outside the key's role or the owner's current role; the hint says which. | Use a tool the key covers, or an owner with the role the hint names. |
+| HTTP 403 `this API key does not work from this address` or `this API key does not work from this country` | The key's **Restrictions** exclude this caller. | Call from an allowed address, or edit **Restrictions**. |
+| HTTP 406, or an error naming `text/event-stream` | The client accepts only one response media type. | Send `Accept: application/json, text/event-stream`, or let the client set it. |
+| The key works in a terminal but not in the client | The client was launched without `ROUTLY_KEY` in its environment. | Launch the client from the shell that exported the key, then restart it. |
+| HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp` | The key was sent to a console REST route, not the MCP endpoint. | Point the client at `/v1/mcp`. |
+
+More recovery steps are in [Troubleshooting](/agents-and-api/troubleshooting/).
+
+## Next step
+
+Control what the key may do and where it works in [Make and manage API keys](/agents-and-api/api-keys/), or return to [Connect an agent to Routly](/agents-and-api/connect-agents/) for the first read-only call. [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) explains replies and safe writes; [Security and trust](/agents-and-api/security-and-trust/) covers auditing and retention.
