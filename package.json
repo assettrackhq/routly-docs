@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/ai/build-markdown.mjs dist https://docs.routly.app",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --test scripts/ai/page-to-markdown.test.mjs scripts/ai/negotiate.test.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.0",
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "ultrahtml": "^1.7.0"
   }
 }

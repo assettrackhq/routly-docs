@@ -1,0 +1,10 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+
+// Every page with a trailing-slash URL has a Markdown twin at index.md (scripts/ai/build-markdown.mjs); 404 has none.
+const path = Astro.url.pathname;
+const twin = path.endsWith('/') && !Astro.locals.starlightRoute.entry.id.endsWith('404') ? `${path}index.md` : null;
+---
+
+<Default />
+{twin && <link rel="alternate" type="text/markdown" href={twin} />}
