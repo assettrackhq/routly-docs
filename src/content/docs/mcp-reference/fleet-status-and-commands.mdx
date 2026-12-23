@@ -1,0 +1,261 @@
+---
+title: Fleet status, idling, nearby units and commands
+description: Read a fleet digest, idling ranking, nearest units and device command results with four MCP tools.
+lastChecked: 2026-12-23
+roles:
+  - Dispatcher
+  - Everyone
+---
+Use these four MCP tools for the fleet-wide view: a digest of status, attention, cards and driving; a ranking of the units that idle most; the units nearest a point; and the commands sent to one unit's device with how each went. Every tool is a read; every call needs a live API key. Any signed-in role may call all four, subject to the key action model. Confirm inputs with `routly schema <tool>`; see [Routly CLI](/agents-and-api/routly-cli/), [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
+
+Every answer carries a one-line sentence in `content[0].text` and data in `structuredContent`; strings that look like API keys are redacted to `fsk_…`.
+
+**How every tool behaves.** Measured distance arrives in your units and the answer adds a `units` object such as `{"distance": "km"}` or `{"distance": "mi"}`. Paged lists answer `{rows, total, nextCursor?}`: `limit` runs 1 to 500 (50 by default, clamped), and `nextCursor` returns unread as `cursor` (digits only). `fields` keeps only the dotted paths you name, such as `driving.distance`. A day is a `YYYY-MM-DD` date in the install's time zone; `2026-02-30` or `yesterday` is refused.
+
+## What it answers
+
+| Question | Call | Main inputs |
+| --- | --- | --- |
+| How is the fleet doing, what needs attention, which cards are open and how much did it drive? | `get_fleet_digest` | `days` |
+| Which units idle most, and for how long? | `get_idling` | `from`, `to`, `unit`, paging |
+| Which units are closest to a point? | `find_nearest_units` | `lat`, `lon`, `within`, paging |
+| What has been asked of one unit's device, and what did it answer? | `list_commands` | `vehicleId`, paging |
+
+For one unit's profile, trips, sensors and device log, see [Vehicles, trips and sensor tools](/mcp-reference/vehicles-and-telemetry/); for cards and clips, [Events and media tools](/mcp-reference/events-and-media/); for tables over a window, [Reports and dashboards](/mcp-reference/reports-and-dashboards/).
+
+## Tools
+
+### `get_fleet_digest`
+
+**Purpose:** answer the whole morning question in one call: fleet status, the units whose camera needs attention, cards on the board and how much the fleet drove. **Action:** null (any signed-in role). **Read or write:** read, with `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`; no `dryRun` and no idempotency key.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `days` | No | `7`; a whole number from 1 to 31 for how many days back the digest looks, today included. Any other value is refused by input validation. |
+
+**Answer:** `window`, `fleet`, `attention`, `cards` and `driving`, plus `units` naming the distance unit when `driving.distance` is converted:
+
+- `window`: `{"from": "2026-12-09", "to": "2026-12-15", "days": 7}`, first and last day in the install's time zone.
+- `fleet`: `{"total": 12, "moving": 3, "idle": 1, "stopped": 6, "offline": 2}`, every unit counted by its status now.
+- `attention`: the units whose camera health is `attention`, in fleet order by name, each `{"id": "unit-004", "name": "Van 4", "lastSeenAt": "2026-12-15T07:58:00.000Z", "cameraHealth": {"status": "attention", "reasons": [{"code": "offline", "since": "2026-12-15T07:48:00.000Z", "channel": null}]}}`. Reason codes run worst first: `offline`, `channel_lost`, `storage`, `lens_covered`.
+- `cards`: `{"new": 2, "in_review": 1, "action_needed": 0, "done": 4, "total": 7}`, the cards on the board whose occurrence falls in the window, counted by review state.
+- `driving`: `{"distance": 412.6, "drivingMin": 512, "idleMin": 74, "idleShare": "13%"}`, one aggregate over the window: distance in your distance unit, minutes driving, minutes idling, and `idleShare` as text for idling's share of driving plus idling. Days with no trips answer zeros, not an empty object.
+
+The digest is computed fresh on every call from current statuses and the window's trips and cards, so it reflects live changes and is not a stored report; for a repeatable snapshot, run a report instead.
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "12 units: 3 moving, 1 idle, 6 stopped, 2 off the air; 1 need attention."
+    }
+  ],
+  "structuredContent": {
+    "window": { "from": "2026-12-09", "to": "2026-12-15", "days": 7 },
+    "fleet": { "total": 12, "moving": 3, "idle": 1, "stopped": 6, "offline": 2 },
+    "attention": [
+      {
+        "id": "unit-004",
+        "name": "Van 4",
+        "lastSeenAt": "2026-12-15T07:58:00.000Z",
+        "cameraHealth": {
+          "status": "attention",
+          "reasons": [
+            { "code": "offline", "since": "2026-12-15T07:48:00.000Z", "channel": null }
+          ]
+        }
+      }
+    ],
+    "cards": { "new": 2, "in_review": 1, "action_needed": 0, "done": 4, "total": 7 },
+    "driving": { "distance": 412.6, "drivingMin": 512, "idleMin": 74, "idleShare": "13%" },
+    "units": { "distance": "km" }
+  }
+}
+```
+
+**Errors and hints:** key refusals as under Refusals; a `days` outside 1 to 31 or not a whole number is refused by input validation before the tool runs.
+
+### `get_idling`
+
+**Purpose:** rank the units that stood still with the engine on, worst first. **Action:** null (any signed-in role). **Read or write:** read, with the read-only annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `from` | No | the first day the install keeps; a real day as `YYYY-MM-DD` |
+| `to` | No | today in the install's time zone; a real day as `YYYY-MM-DD`, inclusive |
+| `unit` | No | every unit; a unit id from `list_units` |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** `{rows, total, nextCursor?, columns}`, a page of units ordered by `idleMin` highest first; units with no idle span in the window are left out. Each row carries `unit`, the unit's name, `idleMin`, its total idle minutes, `spans`, how many spans it had, and `longestMin`, its longest span in minutes. Values are whole minutes and are not converted; a row is `{"unit": "Van 7", "idleMin": 96, "spans": 5, "longestMin": 34}`. `columns` names each cell: `[{"key": "unit", "label": "Unit", "shape": "text"}, {"key": "idleMin", "label": "Idling", "align": "right", "shape": "min"}, {"key": "spans", "label": "Spans", "align": "right", "shape": "int"}, {"key": "longestMin", "label": "Longest", "align": "right", "shape": "min"}]`. A unit's own shortest idle applies, five minutes by default. The sentence counts matching units before paging.
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 units idled between 2026-12-09 and 2026-12-15."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      { "unit": "Van 7", "idleMin": 96, "spans": 5, "longestMin": 34 },
+      { "unit": "Truck 2", "idleMin": 41, "spans": 3, "longestMin": 18 }
+    ],
+    "total": 2,
+    "columns": [
+      { "key": "unit", "label": "Unit", "shape": "text" },
+      { "key": "idleMin", "label": "Idling", "align": "right", "shape": "min" },
+      { "key": "spans", "label": "Spans", "align": "right", "shape": "int" },
+      { "key": "longestMin", "label": "Longest", "align": "right", "shape": "min" }
+    ]
+  }
+}
+```
+
+**Errors and hints:** a day not on the calendar, a non-digit `cursor` or a non-integer `limit` is refused by input validation. An unknown `unit` id matches nothing and answers `0 units idled between …`, not `not_found`.
+
+### `find_nearest_units`
+
+**Purpose:** find the units closest to a map point by great-circle distance from each unit's last fix, nearest first. **Action:** null (any signed-in role). **Read or write:** read, with the read-only annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `lat` | Yes | latitude of the point, in degrees |
+| `lon` | Yes | longitude of the point, in degrees |
+| `within` | No | no bound; a distance in your distance unit, converted to metric before the search |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** `{rows, total, nextCursor?, units}`, a page nearest first. Each row is `{"id": "unit-007", "name": "Van 7", "plate": "AB12 CDE", "status": "moving", "distance": 2.4, "position": {"latitude": 51.4981, "longitude": -0.1298}, "lastSeenAt": "2026-12-15T08:59:00.000Z"}`. `distance` is in your distance unit, to a tenth of a kilometre or two decimals when converted to miles. `status` is one of `moving`, `idle`, `stopped` or `offline`; `lastSeenAt` is an ISO timestamp or `null`. Units that never sent a fix are left out. `units` names the distance unit, such as `{"distance": "km"}`.
+
+Illustrative call:
+
+```json
+{ "lat": 51.5072, "lon": -0.1276, "within": 5, "limit": 10 }
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "2 units near 51.5072, -0.1276, nearest first."
+    }
+  ],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "unit-007",
+        "name": "Van 7",
+        "plate": "AB12 CDE",
+        "status": "moving",
+        "distance": 2.4,
+        "position": { "latitude": 51.4981, "longitude": -0.1298 },
+        "lastSeenAt": "2026-12-15T08:59:00.000Z"
+      },
+      {
+        "id": "unit-003",
+        "name": "Van 3",
+        "plate": "FG34 HI",
+        "status": "stopped",
+        "distance": 4.1,
+        "position": { "latitude": 51.4725, "longitude": -0.141 },
+        "lastSeenAt": "2026-12-15T08:51:00.000Z"
+      }
+    ],
+    "total": 2,
+    "units": { "distance": "km" }
+  }
+}
+```
+
+**Errors and hints:** a missing or non-numeric `lat` or `lon`, a non-digit `cursor` or a non-integer `limit` is refused by input validation. There is no `not_found`.
+
+### `list_commands`
+
+**Purpose:** list the commands sent to one unit's device, newest first: what was asked, its state and the device's reply. **Action:** null (any signed-in role). **Read or write:** read, with the read-only annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `vehicleId` | Yes | the unit id from `list_units`; the parameter is named `vehicleId`, not `unitId` |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** `{rows, total, nextCursor?}`, a page newest first. Each row is `{"id": "cmd-001", "vehicleId": "unit-001", "name": "reboot", "properties": {}, "state": "answered", "attempts": 1, "askedBy": "Alex Smith", "reply": "OK", "error": null, "createdAt": "2026-12-15T08:00:00.000Z", "expiresAt": "2026-12-15T08:05:00.000Z", "sentAt": "2026-12-15T08:00:04.000Z", "answeredAt": "2026-12-15T08:00:07.000Z", "rttMs": 3123}`. `name` is one of `output.set`, `config.get`, `config.set`, `reboot`, `position.request` or `custom`; `properties` holds the command's parameters, such as `{"index": 1, "on": true}` for `output.set`, `{"keys": ["apn"]}` for `config.get`, `{"values": {"apn": "example.com"}}` for `config.set`, `{"text": "status?"}` for `custom`, and `{}` for the other two. `state` is one of `queued`, `sent`, `answered`, `failed`, `expired` or `cancelled`. `askedBy` is the sender's name or `null` for the system; `reply` is the device's answer or `null`; `error` is text or `null`; `rttMs` is its answer time in milliseconds or `null`.
+
+No MCP tool sends or cancels a command: this reads what was already asked.
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "Van 7: 1 command." }],
+  "structuredContent": {
+    "rows": [
+      {
+        "id": "cmd-001",
+        "vehicleId": "unit-007",
+        "name": "reboot",
+        "properties": {},
+        "state": "answered",
+        "attempts": 1,
+        "askedBy": "Alex Smith",
+        "reply": "OK",
+        "error": null,
+        "createdAt": "2026-12-15T08:00:00.000Z",
+        "expiresAt": "2026-12-15T08:05:00.000Z",
+        "sentAt": "2026-12-15T08:00:04.000Z",
+        "answeredAt": "2026-12-15T08:00:07.000Z",
+        "rttMs": 3123
+      }
+    ],
+    "total": 1
+  }
+}
+```
+
+**Errors and hints:** `not_found` with error `no unit with id unit-999`; the hint says unit ids come from `list_units`, never a name or a plate. A missing `vehicleId` or a non-digit cursor is refused by input validation.
+
+## Refusals
+
+A refusal is an ordinary MCP tool result: HTTP 200 with `isError: true`, never HTTP 400. `structuredContent` holds `{error, code, hint}` and the text content joins the error and the hint:
+
+```json
+{
+  "error": "no unit with id unit-999",
+  "code": "not_found",
+  "hint": "Unit ids come from `list_units`, never from a name or a plate."
+}
+```
+
+The key is checked before the tool runs: even though no tool here needs an action, every call needs a live key:
+
+| Code | When | What the hint says |
+| --- | --- | --- |
+| `no_key` | No `Authorization: Bearer` key was sent | Send it as `Authorization: Bearer fsk_…`; make one under Account → API keys. |
+| `unknown_key` | The token is not a key minted on this install | Check the token was copied whole and minted on this install; otherwise make one under Account → API keys. |
+| `expired` | The key's expiry date has passed | Make a new one under Account → API keys; retrying this one will not work. |
+| `not_allowed` | The key was revoked | Make a new one under Account → API keys. |
+
+Invalid arguments are refused by input validation with `isError: true` and a message naming the rule; the tool does not run. `internal` means the server threw inside the tool: the message names the tool; the hint promises nothing changed, asks you to try again and gives the administrator the call time; no stack or host name is returned.
+
+## Next step
+
+- For one unit's profile, trips, sensors and device log, see [Vehicles, trips and sensor tools](/mcp-reference/vehicles-and-telemetry/).
+- For a repeatable report over a window, see [Report specifications](/reports-and-dashboards/report-specifications/).
+- For step-by-step guidance, follow [Triage the morning fleet](/agent-workflows/morning-fleet-triage/) or [Find the nearest unit](/agent-workflows/find-nearest-unit/).
+- For the cards the digest counts, see [Events and media tools](/mcp-reference/events-and-media/).
+- For keys and client setup, read [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
