@@ -113,7 +113,7 @@ Listing tools accept `fields`, an array of field names to keep on each row. Nest
 
 Day parameters such as `from`, `to` and `day` are `YYYY-MM-DD` strings and must be real calendar days: `2026-02-30` or `yesterday` is refused. Days belong to the install's time zone, which `get_settings` answers as `timezone`, not the agent machine's zone.
 
-`to` is inclusive, and today in the install's time zone when absent. With no `from`, `list_events` reaches back to the first card stored and `get_idling` to the first day the install keeps. `list_trips` takes `day` for the day trips began, today when absent.
+`to` is inclusive, and today in the install's time zone when absent, except on `list_audit`, where an omitted `from` or `to` leaves that side unbounded. With no `from`, `list_events` reaches back to the first card stored and `get_idling` to the first day the install keeps. `list_trips` takes `day` for the day trips began, today when absent.
 
 Other windows take ISO 8601 instants. `read_sensors`, `read_device_log` and `zone_visits` accept `from` and `to` as instants; with no `from`, `read_sensors` answers the last reading alone and `read_device_log` has no lower bound. `read_sensors` refuses a window longer than 31 days with `bad_request`, and refuses a window holding too many messages with `too_many`, hinting to bring `from` and `to` closer together.
 

@@ -139,7 +139,7 @@ Exit codes tell a script what happened without parsing output:
 | --- | --- | --- |
 | `0` | The call succeeded, or login finished. | Nothing, or the tool's sentence at a terminal. |
 | `1` | The server refused the call, or login failed. | A JSON refusal `{error, code, hint}` in a non-interactive run, or `error:` and `hint:` lines at a terminal. |
-| `2` | A usage mistake: unknown flag or field, missing required field, destructive call without `--force`, or `--dry-run` on a read. | JSON with `code: "usage"`, or prose at a terminal. |
+| `2` | A usage mistake: unknown flag or field, missing required field, destructive call without `--force`, or `--dry-run` on a read. | JSON with `code: "usage"` or `code: "needs_force"`, or prose at a terminal. |
 | `3` | The server did not answer or could not be reached. | JSON with `code: "unreachable"`, or prose at a terminal. |
 
 Illustrative answer, not measured on a live install. `routly call get_unit --unitId unit-example-1 --json` against an unknown unit exits 1 and writes one JSON object to stderr:
@@ -156,7 +156,7 @@ The CLI names itself in each request, so the console's **API requests** screen s
 
 ### Local commands on the server
 
-These commands use no install URL, key or role check. Run them on the server itself: they open its database and act on real data. Back up first if they change data.
+These commands use no install URL, key or role check, except `routly mcp`, which needs a known key from `--key` or `ROUTLY_KEY`. Run them on the server itself: they open its database and act on real data. Back up first if they change data.
 
 | Command | What it does |
 | --- | --- |
