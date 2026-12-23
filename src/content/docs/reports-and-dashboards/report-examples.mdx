@@ -1,0 +1,418 @@
+---
+title: Six report examples you can adapt
+description: Adapt six verified report specifications for distance, daily trips, driving events, zone dwell, camera health and utilisation.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+
+These six specifications run with `run_report` and can be saved with `save_report`. Each was checked against the report catalog and compiler; the window `2026-12-08` to `2026-12-14` and all unit names, ids and numbers are demo values. Nothing in the answers is a benchmark measurement from a live install.
+
+## How to read the answers
+
+Each JSON block under **Purpose** is a complete `run_report` call body: the `spec` and the `from` and `to` dates travel in one request. The `spec` is the reusable template; the dates are the run's window and never belong inside a saved report. Copy the `spec` to `save_report` when you want the same question again.
+
+Each illustrative answer is the structured content a caller reads after `run_report` succeeds, next to a short text line. The fields behave the same way in every example:
+
+- `columns` gives the order, labels, alignment and shape a console or client draws. A key in a row is the column `key`, not its label.
+- `rows` holds one object per row, with missing cells left out rather than written as `null`. A row can carry fields that `columns` left out of the display, such as attrs or the input sums behind a derived column.
+- `totals` is the totals line under the table when `totals: true`, and `null` otherwise.
+- `total` counts rows before `limit` cut them; compare it with `rows.length` to see whether the answer was shortened.
+- `ranAt` and `credits` describe the run; `units` appears when measured columns are present.
+
+If a key looks different between your request and the answer, check measurement conversion below: a metric such as `distanceKm` is sent under its stored name and often comes back shortened to `distance` when that name is free.
+
+Every example follows the same shape: a purpose, the complete `run_report` arguments, an illustrative answer, a note on grain, derived columns and limits, and the save-then-open path. For the full grammar behind them, including operators, aggregates, shapes and measurement conversion, read [Build report specifications for agents](/reports-and-dashboards/report-specifications/). To place a saved report on a screen, see [Build dashboards from three complete examples](/reports-and-dashboards/dashboard-examples/).
+
+All six save the same way. `save_report` takes `name`, `spec` and optionally `idempotencyKey`, answers `Saved as “Name”.` with `{ "id", "name", "spec" }`, and returns no URL. Copy the `spec` from the arguments below without `from` and `to`; a saved template holds no window. Open the Reports screen and choose the saved report, or use the console path `/reports/<id>`. A dashboard report card can show it with `config.reportId` set to its id. Returned ids in this page are demo ids.
+
+## E1: weekly distance by unit
+
+**Purpose:** rank units by distance driven in one week. This is the same specification as the worked example on the specification page.
+
+```json
+{
+  "spec": {
+    "source": "trips",
+    "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [{ "field": "distanceKm", "agg": "sum", "label": "Distance" }],
+    "sort": [{ "by": "distanceKm", "dir": "desc" }],
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "2 rows over 2 columns, 2 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "unit", "label": "Unit", "shape": "text" },
+      { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" }
+    ],
+    "rows": [
+      { "unit": "Van 101", "distance": 284.6 },
+      { "unit": "Van 102", "distance": 198.4 }
+    ],
+    "totals": { "unit": "Total", "distance": 483 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "units": { "distance": "km" },
+    "total": 2
+  }
+}
+```
+
+**Grain, derived columns and limits.** The `trips` source is one interval per row; the filter keeps trips and drops idles. Grouping by `unitId` brings in the unit attr for display. There are no derived columns, one grouping level (two are allowed) and a 20,000-bucket ceiling. Distance is summed per unit and the totals line adds the unit sums. `distanceKm` sorts before the MCP boundary renames the answer key to `distance`.
+
+**Save and open.** Save with `name: "Weekly distance by unit"` and the `spec` above. The returned id can be opened at `/reports/<id>`, or a dashboard card can set `config.reportId` to that id.
+
+## E2: trips per day
+
+**Purpose:** show daily trip volume for the week, one row per calendar day, oldest first.
+
+```json
+{
+  "spec": {
+    "source": "trips",
+    "filter": [{ "field": "kind", "op": "=", "value": "trip" }],
+    "groupBy": [{ "field": "day" }],
+    "metrics": [{ "field": "began", "agg": "count", "as": "trips", "label": "Trips", "align": "right" }],
+    "columns": ["day", "trips"],
+    "sort": [{ "by": "day", "dir": "asc" }],
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "7 rows over 2 columns, 7 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "day", "label": "Day", "shape": "text" },
+      { "key": "trips", "label": "Trips", "align": "right", "shape": "int" }
+    ],
+    "rows": [
+      { "day": "2026-12-08", "trips": 11 },
+      { "day": "2026-12-09", "trips": 14 },
+      { "day": "2026-12-10", "trips": 9 },
+      { "day": "2026-12-11", "trips": 13 },
+      { "day": "2026-12-12", "trips": 16 },
+      { "day": "2026-12-13", "trips": 7 },
+      { "day": "2026-12-14", "trips": 14 }
+    ],
+    "totals": { "day": "Total", "trips": 84 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "total": 7
+  }
+}
+```
+
+**Grain, derived columns and limits.** The `events` source is not used here: it holds camera events, one row per event. The interval events in this report are the rows of the `trips` source, one row per trip or idle interval, and the `kind = trip` filter keeps the trips. Counting `began` under that filter is a trip count for these trip intervals, not a universal "trip count" field; the `events` measure on a `trips` row counts camera events during the interval, not trips. Grouping by `day` uses the install time zone. There are no derived columns and one grouping level; `totals: true` gives the week's total.
+
+**Save and open.** Save with `name: "Trips per day"` and the `spec` above. Open the saved report at `/reports/<id>`, or show it on a dashboard by setting a report card's `config.reportId` to the returned id.
+
+## E3: harsh-driving and speeding events
+
+**Purpose:** count the driving-behaviour event types that matter most, grouped by type and ordered worst first.
+
+```json
+{
+  "spec": {
+    "source": "events",
+    "filter": [{
+      "field": "type",
+      "op": "in",
+      "value": ["harsh_brake", "harsh_accel", "harsh_corner", "harsh_driving", "overspeed"]
+    }],
+    "groupBy": [{ "field": "type" }],
+    "metrics": [{ "field": "events", "agg": "sum", "as": "events", "label": "Events", "align": "right" }],
+    "columns": ["type", "events"],
+    "sort": [{ "by": "events", "dir": "desc" }],
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "5 rows over 2 columns, 5 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "type", "label": "Type", "shape": "text" },
+      { "key": "events", "label": "Events", "align": "right", "shape": "int" }
+    ],
+    "rows": [
+      { "type": "harsh_brake", "events": 14 },
+      { "type": "overspeed", "events": 9 },
+      { "type": "harsh_accel", "events": 6 },
+      { "type": "harsh_corner", "events": 4 },
+      { "type": "harsh_driving", "events": 2 }
+    ],
+    "totals": { "type": "Total", "events": 35 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "total": 5
+  }
+}
+```
+
+**Grain, derived columns and limits.** Each `events` row is one camera event, and `events` is a measure counting rows. The filter uses `in`, which requires a list. Rows carry the wire ids (`harsh_brake`, `harsh_accel`, `harsh_corner`, `harsh_driving`, `overspeed`); the console translates them to Harsh braking, Harsh acceleration, Harsh cornering, Harsh driving and Speeding. `severity` is the numeric level an alert gave an event, not the driving type, so do not filter behaviour by `severity`. If your cameras emit both `harsh_driving` and the individual manoeuvres, choose one set to avoid double counting. There are no derived columns; one grouping level is used and totals add the counts.
+
+**Save and open.** Save with `name: "Harsh-driving and speeding events"` and the `spec` above. Open it at `/reports/<id>`, or add a dashboard report card with `config.reportId` set to the returned id. A dashboard bar card can instead carry this query inline and set its view field to `events`.
+
+## E4: dwell by zone
+
+**Purpose:** total time spent in each zone and the number of visits that contributed to it.
+
+```json
+{
+  "spec": {
+    "source": "zoneVisits",
+    "groupBy": [{ "field": "zone" }],
+    "metrics": [
+      { "field": "dwellMin", "agg": "sum", "as": "dwellMin", "label": "Dwell", "align": "right" },
+      { "field": "visits", "agg": "sum", "as": "visits", "label": "Visits", "align": "right" }
+    ],
+    "columns": ["zone", "dwellMin", "visits"],
+    "sort": [{ "by": "dwellMin", "dir": "desc" }],
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "2 rows over 3 columns, 2 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "zone", "label": "Zone", "shape": "text" },
+      { "key": "dwellMin", "label": "Dwell", "align": "right", "shape": "min" },
+      { "key": "visits", "label": "Visits", "align": "right", "shape": "int" }
+    ],
+    "rows": [
+      { "zone": "Depot", "dwellMin": 420, "visits": 88 },
+      { "zone": "North Yard", "dwellMin": 156, "visits": 31 }
+    ],
+    "totals": { "zone": "Total", "dwellMin": 576, "visits": 119 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "total": 2
+  }
+}
+```
+
+**Grain, derived columns and limits.** `zoneVisits` has one row per closed stay of one unit in one zone. A visit still open is not a row yet, so it does not appear at all; a closed visit that crosses the window edge contributes only the dwell inside the window. That is why a live zone total can be smaller than the time a unit is currently standing there. `dwellMin` is shaped as minutes and rendered as whole minutes. There are no derived columns, and one grouping level is enough; totals add both dwell and visits.
+
+**Save and open.** Save with `name: "Dwell by zone"` and the `spec` above. Open the saved report at `/reports/<id>`, or reference its id from a dashboard report card's `config.reportId`.
+
+## E5: camera health by unit
+
+**Purpose:** see every unit's camera availability, quiet hours, clips, events, status and last contact for the week.
+
+```json
+{
+  "spec": {
+    "source": "health",
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [
+      { "field": "onlineHours", "agg": "sum" },
+      { "field": "windowHours", "agg": "sum" },
+      { "field": "clips", "agg": "sum" },
+      { "field": "events", "agg": "sum" },
+      { "field": "dataBytes", "agg": "sum" }
+    ],
+    "columns": [
+      "unit", "onlineShare", "quietHours", "clips", "events",
+      "cameraStatus", "cameraReason", "dataBytes", "lastSeen"
+    ],
+    "dense": true,
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "2 rows over 9 columns, 2 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "unit", "label": "Unit", "shape": "text" },
+      { "key": "onlineShare", "label": "Online", "align": "right", "shape": "text" },
+      { "key": "quietHours", "label": "Quiet", "align": "right", "shape": "hours" },
+      { "key": "clips", "label": "Clips", "align": "right", "shape": "int" },
+      { "key": "events", "label": "Events", "align": "right", "shape": "int" },
+      { "key": "cameraStatus", "label": "Camera", "shape": "text" },
+      { "key": "cameraReason", "label": "Reason", "shape": "text" },
+      { "key": "dataBytes", "label": "Data", "align": "right", "shape": "bytes" },
+      { "key": "lastSeen", "label": "Last seen", "shape": "stamp" }
+    ],
+    "rows": [
+      {
+        "unit": "Truck 103", "sd": "ok", "obstructed": "no",
+        "cameraStatus": "no_data", "cameraReason": "",
+        "onlineHours": 0, "windowHours": 168, "clips": 0, "events": 0, "dataBytes": 0,
+        "onlineShare": "0%", "quietHours": 168
+      },
+      {
+        "unit": "Van 101", "sd": "failing", "obstructed": "yes",
+        "cameraStatus": "attention", "cameraReason": "storage", "lastSeen": "2026-12-14 18:20",
+        "onlineHours": 142, "windowHours": 168, "clips": 38, "events": 9, "dataBytes": 734003200,
+        "onlineShare": "85%", "quietHours": 26
+      }
+    ],
+    "totals": { "unit": "Total", "clips": 38, "events": 9, "dataBytes": 734003200, "quietHours": 194 },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "total": 2
+  }
+}
+```
+
+**Grain, derived columns and limits.** `health` carries one row per unit per day of the window, whether or not that day reported; the metrics sum those days to one row per unit. `onlineShare` is the derived percentage `onlineHours / windowHours`, and `quietHours` is the difference `windowHours - onlineHours`; both appear because their input sums are carried. `dense: true` fills every unit in scope, so a silent camera appears with zero values and `"0%"`, not as a missing unit. Without `dense`, a unit with no rows is absent rather than zero. Dense filling only applies to time and unit levels; it does not invent values for a grouping such as `type`. One grouping level is used and the totals line adds clips, events, data and quiet hours.
+
+**Save and open.** Save with `name: "Camera health by unit"` and the `spec` above. Open it at `/reports/<id>`; the seeded `camera_health` starter is the same question already saved, so a dashboard report card can use `config.reportId = "camera_health"` without saving another copy.
+
+## E6: exact Utilisation starter report
+
+**Purpose:** reproduce the seeded Utilisation starter template — days used, trips, distance, driving, idling, idle share, first move and last move per unit — and adapt it under a new name.
+
+```json
+{
+  "spec": {
+    "source": "trips",
+    "groupBy": [{ "field": "unitId" }],
+    "metrics": [
+      {
+        "field": "day", "agg": "countDistinct", "as": "days", "label": "Days used",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }], "align": "right"
+      },
+      {
+        "field": "began", "agg": "count", "as": "trips", "label": "Trips",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }], "align": "right"
+      },
+      {
+        "field": "distanceKm", "agg": "sum",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }]
+      },
+      {
+        "field": "durationMin", "agg": "sum", "as": "drivingMin", "label": "Driving",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }]
+      },
+      {
+        "field": "durationMin", "agg": "sum", "as": "idleMin", "label": "Idling",
+        "where": [{ "field": "kind", "op": "=", "value": "idle" }]
+      },
+      {
+        "field": "began", "agg": "min", "as": "firstMove", "label": "First move",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }]
+      },
+      {
+        "field": "ended", "agg": "max", "as": "lastMove", "label": "Last move",
+        "where": [{ "field": "kind", "op": "=", "value": "trip" }]
+      }
+    ],
+    "columns": ["unit", "days", "trips", "distanceKm", "drivingMin", "idleMin", "idleShare", "firstMove", "lastMove"],
+    "dense": true,
+    "totals": true
+  },
+  "from": "2026-12-08",
+  "to": "2026-12-14"
+}
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [{ "type": "text", "text": "3 rows over 9 columns, 3 sent." }],
+  "structuredContent": {
+    "columns": [
+      { "key": "unit", "label": "Unit", "shape": "text" },
+      { "key": "days", "label": "Days used", "align": "right", "shape": "int" },
+      { "key": "trips", "label": "Trips", "align": "right", "shape": "int" },
+      { "key": "distance", "label": "Distance (km)", "align": "right", "shape": "km" },
+      { "key": "drivingMin", "label": "Driving", "align": "right", "shape": "min" },
+      { "key": "idleMin", "label": "Idling", "align": "right", "shape": "min" },
+      { "key": "idleShare", "label": "Idle share", "align": "right", "shape": "text" },
+      { "key": "firstMove", "label": "First move", "shape": "stamp" },
+      { "key": "lastMove", "label": "Last move", "shape": "stamp" }
+    ],
+    "rows": [
+      { "unit": "Truck 103", "days": 0, "trips": 0, "distance": 0, "drivingMin": 0, "idleMin": 0, "idleShare": "0%" },
+      {
+        "unit": "Van 101", "days": 6, "trips": 19, "distance": 284.6, "drivingMin": 430, "idleMin": 70,
+        "idleShare": "14%", "firstMove": "2026-12-08 07:12", "lastMove": "2026-12-14 17:40"
+      },
+      {
+        "unit": "Van 102", "days": 5, "trips": 15, "distance": 198.4, "drivingMin": 360, "idleMin": 40,
+        "idleShare": "10%", "firstMove": "2026-12-09 06:58", "lastMove": "2026-12-14 16:55"
+      }
+    ],
+    "totals": {
+      "unit": "Total", "days": 11, "trips": 34, "distance": 483, "drivingMin": 790,
+      "idleMin": 110, "idleShare": "12%"
+    },
+    "ranAt": "2026-12-15T08:00:00.000Z",
+    "credits": [],
+    "units": { "distance": "km" },
+    "total": 3
+  }
+}
+```
+
+**Grain, derived columns and limits.** This is the exact seeded Utilisation specification: every metric carries a `where` that selects trips or idles, `days` counts distinct trip days, and `idleShare` is derived from the `drivingMin` and `idleMin` sums. Idling is the window's idle intervals, not only idle time inside trips. `dense: true` lists every unit, including Truck 103 with no activity; without `dense`, a unit with no rows is absent rather than a row of zeros. Demand-driven aggregation is bounded by two grouping levels and 20,000 buckets, and the totals line recomputes the share from the summed parts.
+
+**Save and open.** The seeded starter is already saved as id `utilization` (display name "Utilisation"), so you can run it directly with `reportId: "utilization"` and the window, or open the console path `/reports/utilization`. To adapt it, call `save_report` with a new `name` and the `spec` above, then open the returned id at `/reports/<id>` or point a dashboard report card's `config.reportId` at it.
+
+## Adapting an example to your fleet
+
+Every example is a starting point, and the smallest useful changes are safe:
+
+- **Change the window** by editing `from` and `to` in the run body, not inside the saved template. Use real calendar days, first day first and last day inclusive, in the install time zone.
+- **Narrow to units or groups** with `unitIds` or `groupIds` on the run. Groups are read as their current members and joined with any explicit units; leaving both out covers every unit.
+- **Change the sort or the row cap** with `sort` and `limit`. Sort by a metric alias or a group field, and remember that the totals line still reflects every row before the cap.
+- **Rename a metric** with `as` when a shorter, clearer key should appear in rows; set `label` separately when the column heading should read differently.
+- **Add a filter** as another item in the top-level list (AND), or wrap related conditions in `all` or `any`. A condition that narrows one metric only belongs in that metric's own `where`, as E6 does for trips and idles.
+- **Change the grouping** with `groupBy`; two levels are allowed, and a time bucket can use an hour, day, week, month or weekday granularity. If a grouping would exceed the bucket ceiling, narrow the window or coarsen the bucket.
+- **Hide extra columns** by naming the `columns` you want. This is especially useful when attrs such as camera status or a unit name are not needed in the output.
+
+To keep a variant, call `save_report` with a new name and the edited template, then run it later by `reportId` with whatever window you need. If you save over an existing report with `update_saved_report`, every dashboard card showing it follows the new template on its next run.
+
+## Choosing between the examples
+
+Use E1 for distance ranking, E2 for daily trip volume, E3 for driving-behaviour counts, E4 for closed zone dwell, E5 for camera availability and E6 for the full utilisation picture. E1, E5 and E6 benefit from explicit columns because their answers carry extra measures and attrs that do not need to be shown. Every example handles one page of rows within the bucket limits; add `limit` when a report could return more rows than a reader needs, remembering that `total` still reports the count before the cut. For dashboard layouts built from these kinds of queries, continue to [Build dashboards from three complete examples](/reports-and-dashboards/dashboard-examples/).
+
+## Refusals, units and row cuts you may meet
+
+The report tools keep their older error style. A spec that does not compile, an unknown column, an unknown operator or an unknown `reportId` is answered as code `bad_request` with a sentence naming the problem, such as `no such column: x`, and a general hint telling you that `describe_schema` lists every source and field. Report refusals do not carry the field-path `invalid` contract that dashboard definitions use, so read the sentence, fix the named field or operator and retry. A day that is not a real calendar day is refused when the call is validated.
+
+Dashboard definitions are different: saving or updating one with a wrong field or value is refused as `invalid`, with the first wrong field's path in bracket form and what is accepted there, for example `widgets[0].layout.w: expected a number at most 12`. The hint names `describe_schema({ of: 'dashboard' })`, and a refusal inside a card's query also names `describe_schema({ of: 'report' })`. A missing or over-long dashboard name and a change with nothing to change stay `bad_request`; an unknown dashboard id is `not_found`; updating with a stale version is `conflict`.
+
+Measured fields follow the owner's settings at the MCP boundary. Distance, speed and temperature filter values are read in your distance, speed and temperature units and converted for storage; metric keys such as `distanceKm` lose the suffix in the answer when another column does not already hold the short name, and the column label gains the unit in parentheses. The `units` object in the answer states the quantities actually used. The request side of a spec keeps the stored field ids, so sorting still names `distanceKm` even when the answer column is called `distance`.
+
+Two different cuts exist. A report's `limit` shortens `rows`, and its `total` still reports the full count. A dashboard card is cut to the widget row cap, 500 rows at the standard limit; when that happens the card carries `rowsTotal` with the count before the cut. A card whose query fails carries an `error` instead of an `answer` while the rest of the screen still answers, and a card pointing at a deleted saved report answers `This report is gone.`.
