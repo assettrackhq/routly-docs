@@ -5,6 +5,7 @@ roles:
   - Dispatcher
   - Integrator
 ---
+import { Aside } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/Screenshot.astro';
 import retentionSetting from '../../../assets/articles/keep-and-lock-footage/retention-setting.png';
 import lockMenu from '../../../assets/articles/keep-and-lock-footage/lock-menu.png';
@@ -35,6 +36,10 @@ Locking stops retention only. An **Owner** can still delete a locked clip with *
 ## Steps
 
 ### Change how long new clips are kept
+
+<Aside type="caution" title="A shorter period also removes history">
+**Keep video for** also sets how long Routly keeps positions, connection logs and the record of past alerts. Unlike clips, these do not keep an earlier removal date: if you choose a shorter period, everything older than it is deleted at the next clean-up, and trips and reports for those days can no longer be built. This cannot be undone. Export any report you need first; see [Trips and reports](/fleet-and-access/trips-and-reports/).
+</Aside>
 
 1. Select **Settings** and open **General**. Under **Time and retention**, find **Keep video for**.
 2. Select the period shown in **Keep video for**. The list offers **A week**, **A month**, **Three months** and **A year**.
