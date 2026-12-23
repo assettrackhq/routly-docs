@@ -6,19 +6,19 @@ roles:
   - Integrator
   - Everyone
 ---
-An API key lets an agent call an install's MCP tools at `/v1/mcp` as a person. This page covers making a key, its actions, restrictions and revocation; for a first call, start with [Connect an agent to Routly](/agents-and-api/connect-agents/).
+An API key lets an agent call an install's MCP tools at `/v1/mcp` as a person. This page covers making, restricting and revoking one; for a first call, see [Connect an agent to Routly](/agents-and-api/connect-agents/).
 
 ## What you need
 
-- A console account on the install: everyone makes their own keys under **Account** > **API keys**, and nobody else can see a secret.
+- A console account: Viewer, Operator and Owner each make a key under **Account** > **API keys**; nobody else sees its secret.
 - An Owner account for **Settings** > **Access**, which lists every key on the install.
-- For a key made on the server, access to run `routly key issue` and the email address of the person the key will act as.
+- For `routly key issue <name> --owner <email>`: server access and any existing person's email; it is an alternative to the console, not an authority route.
 
 ## How a key works
 
 A key belongs to one person and acts as that person, resolved on every call against the owner's current role within what a key may carry: a role change applies from the next call, a demotion narrows the key at once, and removing the person revokes their keys.
 
-A key may carry ten of the product's actions, fixed by the owner's role:
+A key may carry ten actions, fixed by the owner's role:
 
 | Role | Actions a key carries |
 | --- | --- |
@@ -26,19 +26,19 @@ A key may carry ten of the product's actions, fixed by the owner's role:
 | Operator | `card.write`, `sd.request`, `media.share`, `report.run`, `report.save`, `alerts.read` |
 | Viewer | `report.run`, `alerts.read` |
 
-Three actions are never carried by a key, whatever the owner's role: `keys.write`, `users.write` and `media.delete`; managing keys and people, and deleting evidence, stay with a person in the console. A key sent to a console REST route is refused with HTTP 401 `{"error":"a key cannot use this route: speak MCP at /v1/mcp"}`.
+Three actions never go to a key: `keys.write`, `users.write` and `media.delete`; managing keys and people, and deleting evidence, stay with a person in the console. A key sent to a console REST route is refused with HTTP 401 `{"error":"a key cannot use this route: speak MCP at /v1/mcp"}`.
 
-Plain reads carry no action and work for any live key: `describe_schema`, `list_units`, `list_events`, `get_fleet_digest`, `get_settings` and the others. Restricted reads such as `list_audit`, and every write, need the matching action. A Viewer's key still reads the fleet, runs a report (`report.run`) and reads alerts (`alerts.read`); `save_report` is refused.
+Plain reads need no action and work for any live key: `describe_schema`, `list_units`, `list_events`, `get_fleet_digest`, `get_settings` and the rest. Restricted reads such as `list_audit`, and every write, need the matching action; a Viewer's key reads the fleet, runs reports (`report.run`) and reads alerts (`alerts.read`), but `save_report` is refused.
 
-A key is minted without an expiry date, and the console and the API offer no expiry setting today; it stays active until revoked or its owner is removed, so revocation and restrictions are the controls that matter.
+A key has no expiry date, and the console and the API offer no expiry setting; it stays active until revoked or its owner is removed.
 
 ## Steps
 
 ### Create a key in the console
 
-1. Open **Account** > **API keys**. The section lists your keys and shows the install's **MCP endpoint**.
-2. Select **Create API key**, name it for what will carry it, such as `Nightly digest`, and select **Create**. A name is up to 120 characters and appears in lists and audit entries.
-3. Copy the secret now: the dialog says **Copy this key now. It is shown only once.** It starts with `fsk_`, and only a hash is stored, so even an Owner cannot show it again; if it is lost, revoke it and make a new one.
+1. Open **Account** > **API keys**, which lists your keys and shows the install's **MCP endpoint**.
+2. Select **Create API key**, name it such as `Nightly digest`, and select **Create**; a name is 1 to 120 characters and appears in lists and audit entries.
+3. Copy the secret now: the dialog says **Copy this key now. It is shown only once.** It starts with `fsk_`, only a hash is stored, so even an Owner cannot show it again; a lost key must be revoked and replaced.
 4. Store the secret in an environment variable or secret store, not in a file you commit:
 
    ```bash
@@ -49,36 +49,36 @@ The console allows at most 25 active keys per person; a further create is refuse
 
 ### Make a key from the server
 
-On the server, `routly key issue` mints a key for an existing person:
+On the server, `routly key issue` mints a key for any existing person, whatever their role:
 
 ```bash
 routly key issue "Nightly digest" --owner owner@example.com
 ```
 
-The key acts as the named person. The token goes to stdout alone; a status line naming the key, owner and prefix goes to stderr. `routly login` instead stores a key the person approves in the console; [Use the Routly CLI](/agents-and-api/routly-cli/) covers both.
+The token goes to stdout alone; a status line naming key, owner and prefix goes to stderr. `routly login` stores a key the person approves in the console; [Use the Routly CLI](/agents-and-api/routly-cli/) covers both.
 
 ### Restrict where a key works
 
-Restrictions are set on an existing key, not when it is created. A key with none works from any address.
+Restrictions are set on an existing key, not when it is created; a key with none works from any address.
 
-1. In **Account** > **API keys**, select **Restrictions** beside your key; an Owner can do the same for any key under **Settings** > **Access**. The dialog is titled **Restrict** plus the key's name.
-2. Fill **IP addresses and ranges** with one IPv4 or IPv6 address or CIDR range per line, such as `203.0.113.7` or `198.51.100.0/24`; commas or spaces also separate a pasted list. Empty allows any address; up to 50 ranges are kept.
-3. Optionally pick **Countries**: an address from an unknown country is refused once a country is picked, and the list needs the install's country database loaded.
-4. Select **Save**; the receipt reads `Restrictions of {name} saved.` with the key's name filled in.
+1. In **Account** > **API keys**, select **Restrictions** beside your key, or as an Owner under **Settings** > **Access**; the dialog is titled **Restrict** plus the key's name.
+2. Fill **IP addresses and ranges** with IPv4 or IPv6 addresses or CIDR ranges, one per line or comma-separated, such as `203.0.113.7` or `198.51.100.0/24`; empty allows any address, up to 50 ranges.
+3. Optionally pick **Countries**; an address from an unknown country is refused once a country is picked, and the list needs the install's country database.
+4. Select **Save**; the receipt reads `Restrictions of {name} saved.` for that key.
 
 The same lists are on `PATCH /v1/auth/keys/{id}` for your key and `PATCH /v1/keys/{id}` for one you manage, as `ranges` and `countries` arrays sent with a console session, not a key.
 
-Restrictions apply to HTTP requests only, not to `routly mcp` run on the server. Behind a proxy they are only as good as the proxy's reporting of the caller's address. A request outside the lists is refused before its body is read, with HTTP 403 `this API key does not work from this address` or `this API key does not work from this country`: an HTTP-level refusal, logged as **Refused**, separate from an MCP tool refusal.
+Restrictions apply to HTTP requests only, not to `routly mcp` on the server, and behind a proxy only as good as its report of the caller address. A request outside the lists is refused before its body is read with HTTP 403 `this API key does not work from this address` or `this API key does not work from this country`, an HTTP-level refusal separate from a tool refusal.
 
 ### Watch what keys do
 
-- **Log** > **API requests** lists each MCP call, newest first: key name and prefix, tool, result (**OK**, **Error** or **Refused**), duration, address and country, client and owner. Open a row for recorded arguments and shortened blocks. Unplaceable addresses read **Unknown country**; filters narrow by key, result or period.
-- Each call also leaves an audit entry naming the key, and a write's entry commits with the change. `list_audit` or **Log** > **Audit** shows them; a key whose owner has `audit.read` can call `list_audit`. [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) covers what is recorded.
-- When a key is first used from a new country, the owner receives an email naming the key and country; a good moment to restrict or revoke it.
+- **Log** > **API requests** lists each MCP call, newest first: key name and owner, tool, result (**OK**, **Error** or **Refused**), duration, address, country and client; the key filter shows each prefix. Open a row for recorded arguments and shortened blocks; unplaceable addresses read **Unknown country**.
+- Each call leaves an audit entry naming the key, and a write's entry commits with the change; `list_audit` or **Log** > **Audit** shows them.
+- A key's first use from a new country emails its owner, naming the key and country.
 
 ### Make a scoped call
 
-Illustrative answer, not measured on a live install. A call runs as the key's owner within its ceiling: a Viewer's key may run a report, but `save_report` is refused because the Viewer role lacks `report.save`:
+Illustrative answer, not measured on a live install. A Viewer's key may run a report, but `save_report` is refused because the Viewer role lacks `report.save`:
 
 ```json
 {
@@ -97,15 +97,15 @@ Illustrative answer, not measured on a live install. A call runs as the key's ow
 }
 ```
 
-The refusal is a successful JSON-RPC answer with HTTP 200, `isError: true` and `structuredContent` holding `error`, `code` and `hint`, not an HTTP error status. The same Viewer key still calls `get_fleet_digest`, `list_units`, `run_report` and `list_alerts`, but cannot write a card, save a report or change settings.
+The refusal is HTTP 200 with `isError: true` and `structuredContent` holding `error`, `code` and `hint`, not an HTTP error status. The same Viewer key still calls `list_units`, `run_report` and `list_alerts`, but cannot write a card, save a report or change settings.
 
 ### Revoke a key
 
-1. In **Account** > **API keys**, select **Revoke** beside the key; an Owner can revoke any key under **Settings** > **Access**.
-2. Confirm **Revoke this key?**. The dialog warns **Agents using this key stop working.**, and the receipt reads `{name} revoked.`.
-3. The key stays in the list marked **Revoked**; revocation cannot be undone, so make a new key for the next agent.
+1. In **Account** > **API keys**, select **Revoke** beside the key, or as an Owner under **Settings** > **Access**.
+2. Confirm **Revoke this key?**; the dialog warns **Agents using this key stop working.**, and the receipt reads `{name} revoked.`.
+3. The key stays listed marked **Revoked**; revocation cannot be undone.
 
-A revoked key stops at once. Every call it makes is answered as a tool refusal with HTTP 200 and `isError: true`:
+A revoked key stops at once: every call it makes is answered as a tool refusal with HTTP 200 and `isError: true`:
 
 ```json
 {
@@ -126,31 +126,22 @@ A revoked key stops at once. Every call it makes is answered as a tool refusal w
 
 ## Check it worked
 
-- **Account** > **API keys** lists the key with its name, prefix, **Active** state and **Last used** updating within a minute of a call.
-- **Settings** > **Access** lists every key and owner; opening one shows created by, prefix, state, last used, restrictions and actions.
-- A call from a disallowed address receives HTTP 403 `this API key does not work from this address`; an allowed call succeeds and **API requests** shows the refusal.
-- After a revoke, the same call answers `this key is revoked` with code `not_allowed`, and the key is listed **Revoked**.
-- A Viewer's key still calls `get_fleet_digest` and `run_report`; a call outside its ceiling, such as `save_report`, answers `not_allowed` with a hint naming the owner's role.
+- **Account** > **API keys** lists the key with its name, any restrictions under it, and **Created** and **Last used** times, updating within a minute of a call.
+- **Settings** > **Access** lists every key with owner and state badge (**Active**, **Revoked** or **Expired**); opening one shows **Created by** with the person's name, prefix, status, last used, restrictions and actions.
+- An allowed call appears in **API requests** as **OK**; a disallowed address is refused with HTTP 403 and appears as **Refused**. After a revoke, the key is marked **Revoked** and calls answer `this key is revoked`.
 
 ## If it did not work
 
 | Symptom | Cause | Action |
 | --- | --- | --- |
-| Create refused: `at most 25 API keys: revoke one first` | The person already holds 25 live keys. | Revoke one under **Account** > **API keys**. |
-| Refused: `a key needs a name` | The name is empty or spaces only. | Type a name for the key. |
-| Refused: `a key name is at most 120 characters` | The name is too long. | Shorten it to 120 characters or fewer. |
-| A lost secret cannot be recovered | Only a hash is stored. | Revoke the key and make a new one. |
-| `not_allowed`: `this key is revoked` | The key was revoked, or its owner removed. | Make a new key. |
+| Create refused: `at most 25 API keys: revoke one first` | The person holds 25 live keys. | Revoke one under **Account** > **API keys**. |
+| Refused: `a key needs a name` or `a key name is at most 120 characters` | The name is empty or over 120 characters. | Type a name of 1 to 120 characters. |
 | `not_allowed`: `this key may not …` | The action is outside the role's ceiling or the owner's current role; the hint says which. | Use a tool the key covers, or an owner with the role the hint names. |
-| HTTP 403 `this API key does not work from this address` or `this API key does not work from this country` | The caller is outside the key's **Restrictions**. | Call from an allowed address, or edit **Restrictions**. |
-| Restrictions refused: `not an IP address or range: "…"` | The entry is not a valid IPv4 or IPv6 address or CIDR range. | Correct it, or leave the field empty. |
-| Restrictions refused: `not a country code: "…"` | The entry is not a two-letter country code. | Pick from the list, or type the two-letter code. |
+| Restrictions refused: `not an IP address or range: "…"` or `not a country code: "…"` | An entry is not a valid address or range, or a two-letter country code. | Correct it, or leave the field empty. |
 | Restrictions refused: `a country list needs a country database, and this server has none loaded` | The install has no country database. | Use IP ranges instead. |
 | `unknown_key`: `this key is not known here` | Copied short, or minted on another install. | Copy the whole token, or mint a key here. |
-| HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp` | A key was sent to a console REST route. | Send the key only to `/v1/mcp`. |
-| A key works in a terminal but not through a proxy | The proxy does not pass the real caller address. | Ask the operator to configure the proxy's trusted addresses. |
 
-Admin-side steps for revocation and auditing are in [Security and trust](/agents-and-api/security-and-trust/) and [Troubleshooting](/agents-and-api/troubleshooting/).
+Revocation and auditing steps are in [Security and trust](/agents-and-api/security-and-trust/) and [Troubleshooting](/agents-and-api/troubleshooting/).
 
 ## Next step
 

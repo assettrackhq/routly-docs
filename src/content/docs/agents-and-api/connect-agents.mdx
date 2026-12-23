@@ -6,20 +6,20 @@ roles:
   - Integrator
   - Everyone
 ---
-Routly gives an agent the fleet through one MCP endpoint. This page takes you from an empty client to a first read-only call; every tool is listed in the [MCP tool reference](/mcp-reference/vehicles-and-telemetry/).
+Routly gives an agent the fleet through one MCP endpoint. This page takes you from an empty client to a first read-only call; the MCP reference lists every tool by section, such as [vehicles and telemetry](/mcp-reference/vehicles-and-telemetry/).
 
 ## What you need
 
-- Your install's address, such as `https://fleet.example.com`. Replace that host with yours; `http://localhost:5181` is only for an install on your own machine.
-- A person who can sign in to the console to make a key, or server access to run `routly key issue`.
+- Your install's address, such as `https://fleet.example.com`; `http://localhost:5181` is only for an install on your own machine.
+- Any signed-in person can make their own key under **Account** > **API keys**, whatever their role; `routly key issue` on the server is an alternative, not an Owner route.
 - A secret store or environment variable for the key, never a committed file.
-- A role that covers what the agent will ask: a Viewer can read and run reports; writing cards or changing settings needs Operator or Owner.
+- A role that covers what the agent will ask: a Viewer's key reads the fleet, runs reports and reads alerts; writes need Operator or Owner.
 
 ## Steps
 
 ### Choose how the agent connects
 
-There are three ways to reach Routly from software, and only the first two speak MCP:
+Three ways reach Routly from software; only the first two speak MCP:
 
 | Way | Use it for | What it talks to |
 | --- | --- | --- |
@@ -27,27 +27,27 @@ There are three ways to reach Routly from software, and only the first two speak
 | Routly CLI | A terminal, cron job or script calling the same tools. | `POST /v1/mcp` with a key, or stdio on the server. |
 | Routly SDK | Typed REST calls to the console API from your code. | The REST API, signed in as a person; not MCP. |
 
-The SDK is not a third MCP transport: it is a typed REST client generated from the install's OpenAPI description and authenticates with a person's session cookie. API keys work only at `/v1/mcp`, so the SDK suits signed-in services, not unattended agents; see [Routly SDK](/integrations/routly-sdk/).
+The SDK is not a third MCP transport: it is a typed REST client for the install's API and authenticates with a person's session cookie. API keys work only at `/v1/mcp`, so the SDK suits signed-in services, not unattended agents; see [Routly SDK](/integrations/routly-sdk/).
 
-The endpoint is stateless Streamable HTTP: every request carries a key and no session outlives a call. It serves 52 tools, 27 reads and 25 writes. No plugin or skill is needed for a plain MCP client; Claude Code's plugin bundles a skill and three commands.
+The endpoint is stateless Streamable HTTP: every request carries a key and no session outlives a call. It serves 52 tools, 27 reads and 25 writes. No plugin or skill is required; Claude Code's plugin bundles a skill and three commands.
 
 ### Make an API key
 
-1. Open **Account** > **API keys** and select **Create API key**. Name it for what will carry it, such as `Digest from the depot`, and select **Create**. The secret starts with `fsk_` and is shown once: copy it now, since only a hash is kept.
-2. Or, on the server, issue a key for a person who already has an account there:
+1. Open **Account** > **API keys** and select **Create API key**. Viewers, Operators and Owners each make a key here; it carries their own role's ceiling. Name it such as `Digest from the depot` and select **Create**. The secret starts with `fsk_` and is shown once: copy it now, since only a hash is kept.
+2. Or on the server, `routly key issue` mints a key for any existing person by email; it needs server access, not an Owner role:
 
    ```bash
    routly key issue "Digest from the depot" --owner owner@example.com
    ```
 
-   The token goes to stdout alone, so a pipe or redirect receives only the key; a status line naming the key, owner and prefix goes to stderr, ending `Shown once. Paste it into the client now.`
+   The token goes to stdout alone, so a pipe or redirect receives only the key; a status line naming key, owner and prefix goes to stderr.
 3. Export the secret in the environment that runs the client or script:
 
    ```bash
    export ROUTLY_KEY="fsk_…"
    ```
 
-   `ROUTLY_KEY` is the variable the client snippets read, so the secret never goes into a configuration file. If a key is exposed, revoke it and make another.
+   `ROUTLY_KEY` is the variable the client snippets read, so the secret stays out of configuration files. If a key is exposed, revoke it and make another.
 
 A key acts as its owner's current role, within what a key may carry: an Owner key up to ten actions, an Operator key six, a Viewer key two. Reading the fleet needs only a live key; see [Make and manage API keys](/agents-and-api/api-keys/) for the actions.
 
@@ -61,14 +61,14 @@ A key acts as its owner's current role, within what a key may carry: an Owner ke
   routly tools --json
   ```
 
-  `routly login --url https://fleet.example.com` prints a code to approve in the console and stores a key for that install; [Use the Routly CLI](/agents-and-api/routly-cli/) covers login and exit codes.
+  `routly login --url https://fleet.example.com` prints a code to approve in the console and stores a key; [Use the Routly CLI](/agents-and-api/routly-cli/) covers login and exit codes.
 - `routly mcp --key fsk_…` speaks MCP over stdin and stdout for a client that starts the process; with `ROUTLY_KEY` set the flag can be omitted. It runs on the server holding the database and ignores a key's IP or country restrictions.
 
-Keys are not OAuth: there is no sign-in flow for an agent to complete and no token to refresh, so a client that accepts a static `Authorization` header works and one that waits for OAuth discovery cannot use a key. `GET /v1/mcp` from a signed-in console session answers the setup card: endpoint, client snippet and served tools. The endpoint is also shown on **Account** > **API keys**.
+Keys are not OAuth: an agent completes no sign-in flow and refreshes no token, so a client that accepts a static `Authorization` header works, while one that waits for OAuth discovery cannot use a key. `GET /v1/mcp` from a signed-in console answers the setup card: endpoint, client snippet and served tools, also shown on **Account** > **API keys**.
 
 ### Make a read-only call
 
-`get_fleet_digest` answers the morning question in one call: fleet counts, units needing attention, the card tally and driving. `days` defaults to 7 and accepts 1 to 31.
+`get_fleet_digest` answers the morning question in one call: fleet counts, units needing attention, card tally and driving; `days` defaults to 7 and accepts 1 to 31.
 
 From a shell, one command:
 
@@ -124,34 +124,34 @@ Illustrative answer, not measured on a live install. A successful `tools/call` c
 }
 ```
 
-`get_fleet_digest` needs no action, so any live key may call it. Tools that write or read restricted data need an action such as `report.run` or `alerts.read`; without it the tool answers HTTP 200 with `isError: true` and `structuredContent` holding `error`, `code` and `hint`. HTTP-level refusals such as a missing key, a restricted address or a rate ceiling are separate. Read the hint before retrying unchanged; [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) describes the shapes.
+`get_fleet_digest` needs no action, so any live key may call it. Tools that write or read restricted data need an action such as `report.run` or `alerts.read`; without it the tool answers HTTP 200 with `isError: true` and `structuredContent` holding `error`, `code` and `hint`, while HTTP-level refusals such as a missing key or a restricted address are separate. Read the hint before retrying unchanged; [MCP requests, answers and safe writes](/agents-and-api/mcp-concepts/) describes the shapes.
 
-Bodies to `/v1/mcp` have a size ceiling, a batch holds at most 50 messages, callers have a rate ceiling answered with HTTP 429 and `retry-after`, and lists are paged at 50 rows by default. [Security and trust](/agents-and-api/security-and-trust/) covers auditing and retention.
+Bodies to `/v1/mcp` have a size ceiling, a batch holds at most 50 messages, callers have a rate ceiling answered with HTTP 429 and `retry-after`, and lists page at 50 rows. [Security and trust](/agents-and-api/security-and-trust/) covers auditing and retention.
 
 ## Check it worked
 
 - `routly tools --json` lists 52 tools, 27 reads and 25 writes; a client shows the same list.
 - `routly call get_fleet_digest --days 1 --json` prints the digest and no refusal.
-- **Log** > **API requests** lists the call with the key's name and prefix, tool, result **OK**, duration, address and client. With `audit.read`, `routly call list_audit --json` or **Log** > **Audit** shows the audit entry.
-- **Account** > **API keys** shows the key, its prefix, and a **Last used** time updated within a minute.
+- **Log** > **API requests** lists the call under the key's name and owner, with the tool, result **OK**, duration, address and client. With `audit.read`, `routly call list_audit --json` or **Log** > **Audit** shows the audit entry.
+- **Account** > **API keys** shows the key and a **Last used** time updated within a minute of the call.
 
 ## If it did not work
 
 | Symptom | Cause | Action |
 | --- | --- | --- |
-| HTTP 401 `{"error":"sign in"}` | `GET /v1/mcp` arrived with no console session and no key. | Send the header, or read the card in the console. |
-| `no_key`: `this endpoint needs an API key` | No `Authorization` header arrived. | Send `Authorization: Bearer fsk_…`; the hint says where to make a key. |
+| HTTP 401 `{"error":"sign in"}` | No console session and no key arrived. | Send the header, or read the card in the console. |
+| `no_key`: `this endpoint needs an API key` | No `Authorization` header arrived. | Send `Authorization: Bearer fsk_…`; the hint names where to make a key. |
 | `unknown_key`: `this key is not known here` | The token was copied short, or was minted on another install. | Copy the whole token, or mint a key on this install. |
 | `not_allowed`: `this key is revoked` | The key was revoked. | Make a new key under **Account** > **API keys**. |
-| `not_allowed`: `this key may not …` | The tool's action is outside the key's actions or the owner's current role; the hint says which. | Use a tool the key covers, or make the key from an owner with the role the hint names. |
+| `not_allowed`: `this key may not …` | The tool's action is outside the key's or owner's role; the hint says which. | Use a tool the key covers, or an owner with the role the hint names. |
 | HTTP 403 `this API key does not work from this address` | The key's IP or country restrictions exclude this caller. | Call from an allowed address, or edit the key's **Restrictions**. |
 | HTTP 401 `a key cannot use this route: speak MCP at /v1/mcp` | A key was sent to a console REST route. | Send the key only to `/v1/mcp`; REST routes take a person's session. |
 | HTTP 429 `{"error":"too many requests"}` | The caller's rate window is full. | Wait for the `retry-after` seconds, then retry. |
 | The client asks for an OAuth sign-in | The client expects an OAuth flow before sending a header. | Configure a static `Authorization` header or use the CLI. |
-| No tools are listed | The URL lacks `/v1/mcp`, or points at localhost for a hosted install. | Use `https://` with your install's host and `/v1/mcp`, then restart the client. |
+| No tools are listed | The URL lacks `/v1/mcp` or points at localhost for a hosted install. | Use `https://` with your install's host and `/v1/mcp`, then restart. |
 
 More recovery steps are in [Troubleshooting](/agents-and-api/troubleshooting/).
 
 ## Next step
 
-Connect a client with [Connect your AI client](/agents-and-api/connect-ai-clients/), or scope, restrict and revoke the key with [Make and manage API keys](/agents-and-api/api-keys/). For the terminal, see [Use the Routly CLI](/agents-and-api/routly-cli/); for what each call records, see [Security and trust](/agents-and-api/security-and-trust/).
+Connect a client in [Connect your AI client](/agents-and-api/connect-ai-clients/), or scope, restrict and revoke the key in [Make and manage API keys](/agents-and-api/api-keys/). For the terminal, see [Use the Routly CLI](/agents-and-api/routly-cli/); for what calls record, see [Security and trust](/agents-and-api/security-and-trust/).
