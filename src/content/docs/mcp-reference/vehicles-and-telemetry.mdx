@@ -1,0 +1,228 @@
+---
+title: Vehicles, trips and sensor tools
+description: Inspect units, daily trips and their threads, sensor readings and configuration, and device session logs through seven MCP tools.
+lastChecked: 2026-12-23
+roles:
+  - Integrator
+  - Dispatcher
+---
+Use these seven MCP tools to read a fleet's units: where each is, what it is doing, its daily trips, one trip's notes and cards, its sensors now and over a window, how they are configured, and the camera's device log. Every tool is a read; every call needs a live API key. Confirm inputs with `routly schema <tool>`; see [Routly CLI](/agents-and-api/routly-cli/), [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
+
+Every answer carries a one-line sentence in `content[0].text` and data in `structuredContent`; strings that look like API keys are redacted to `fsk_…`.
+
+**How every tool behaves.** Measured values arrive in your units and keys drop their metric suffix (`distanceKm` answers as `distance`, `maxSpeedKmh` as `maxSpeed`, `odometerKm` as `odometer`, `trip.settings.movingKmh` as `moving` and `trip.settings.leastKm` as `least`). The answer adds a `units` object such as `{"distance": "km"}`. Paged lists answer `{rows, total, nextCursor?}`: `limit` runs 1 to 500 (50 by default, clamped), and `nextCursor` returns unread as `cursor` (digits only). `fields` keeps only the dotted paths you name, such as `position.speed`. A day is `YYYY-MM-DD` in the install's time zone; `2026-02-30` or `yesterday` is refused.
+
+## What it answers
+
+| Question | Call | Main inputs |
+| --- | --- | --- |
+| Which units exist, where is each and what is it doing? | `list_units` | `status`, paging |
+| What is one unit's profile, camera state, trip settings and SIM data use? | `get_unit` | `unitId` |
+| Which trips did one unit make on one day? | `list_trips` | `unitId`, `day`, `fields`, paging |
+| What was a trip for, which notes were left, and which cards happened during it? | `get_trip_thread` | `unitId`, `begin` |
+| What do a unit's sensors read now? | `read_sensors` without `from` | `unitId` |
+| How did those readings move over a window? | `read_sensors` with `from` | `unitId`, `from`, `to` |
+| How are a unit's sensors defined, and how does each value read? | `list_sensor_config` | `unitId` |
+| Why did a camera go offline, and how did commands sent to it go? | `read_device_log` | `unitId`, `from`, `to`, `fields`, paging |
+
+For fleet-wide status, idling, nearby units and commands, see [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/); for cards raised in trips, [Events and media tools](/mcp-reference/events-and-media/); for the `unit` shape, `describe_schema` with `of: "unit"` in [People, settings and schema tools](/mcp-reference/people-settings-and-schema/).
+
+## Tools
+
+### `list_units`
+
+**Purpose:** list every unit with where it is and what it is doing. **Action:** null (any signed-in role). **Read or write:** read, with `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: false`; no `dryRun` and no idempotency key.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `status` | No | every state; one of `moving`, `idle`, `stopped` or `offline` |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** a page of unit profiles, with `total` and `nextCursor` while more follow. Each row carries identity (`id` such as `unit-001`, `name`, `plate`, `vin`, `ident`, `model`, `icon`, `color`), live state (`status`, `stateMs`, `address`, `position: {"latitude": 51.5072, "longitude": -0.1276}`, `acc`, `fix`), totals (`odometer: 128450.2`, `distanceToday: 12.4`, `engineHours: 1832.5`, `dataMonthBytes`, `dataTotalBytes`, `openEvents`), times (`lastSeenAt`, `lastActiveAt`, `connected`), camera fields (`cameraChannels`, `cameraSd`, `cameraObstructed`, `cameraLostChannels`, `cameraHealth: {"status": "attention", "reasons": [{"code": "storage", "since": "2026-12-14T09:12:00.000Z", "channel": null}]}`), `channels`, `zones` and `trip` (`settings`, `own`, `ignitionSensor`). `status` reads `moving`, `idle` (a stop inside a trip), `stopped` (parked) or `offline` (disconnected ten minutes). `units` names the measured quantities.
+
+Illustrative call:
+
+```json
+{ "status": "moving", "limit": 1, "fields": ["id", "name", "status", "odometer"] }
+```
+
+Illustrative answer, not measured on a live install. The sentence counts the filtered units.
+
+```json
+{
+  "content": [{ "type": "text", "text": "1 unit: 1 moving, 0 off the air." }],
+  "structuredContent": {
+    "rows": [
+      { "id": "unit-001", "name": "Van 7", "status": "moving", "odometer": 128450.2 }
+    ],
+    "total": 1,
+    "units": { "distance": "km" }
+  }
+}
+```
+
+**Errors and hints:** key refusals as under Refusals; an unknown `status`, a non-digit `cursor` or a non-integer `limit` is refused by input validation before the tool runs.
+
+### `get_unit`
+
+**Purpose:** read one unit's whole profile, its camera and the SIM's bytes per day. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units`, never a name or a plate |
+
+**Answer:** `unit`, the same profile a `list_units` row answers, and `dataByDay`, the SIM's data use for the last 30 UTC days oldest first as `{"day": "2026-12-15", "bytes": 48213}` entries, `0` on a day with no traffic. The sentence names the unit, its plate and its channel count, such as `Van 7 (AB12 CDE), 2 channels.`
+
+**Errors and hints:** `not_found` with error `no unit with id unit-999`; the hint says unit ids come from `list_units`, never from a name or a plate.
+
+### `list_trips`
+
+**Purpose:** list a unit's trips that began on one day, with where each went. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units` |
+| `day` | No | today in the install's time zone; a real day as `YYYY-MM-DD` |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** a page of trips oldest first, with `total` and `nextCursor`. A quiet day answers `rows: []` and `total: 0`, not a refusal. Each row carries `id` such as `trip-001`, `begin` and `end` as ISO timestamps, `distance: 38.2`, `maxSpeed: 74`, `avgSpeed: 32.7`, `idleMs: 420000` as milliseconds idling inside the trip, `co2Kg: 6.9` estimated at the install's one rate, `startAddress` and `endAddress` or `null`, `purpose` (`business`, `private` or `null`), `note` (the latest note, or `null`) and `driver`. `driver` is always `null` through MCP: keys never hold the drivers permission. `units` names the quantities present.
+
+**Errors and hints:** `not_found` for an unknown unit, with the `list_units` hint; a day not on the calendar or a non-digit cursor is refused by input validation.
+
+### `get_trip_thread`
+
+**Purpose:** read one trip whole: its purpose, its thread and the cards raised during it. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units` |
+| `begin` | Yes | the trip start, exactly as `list_trips` answers the row's `begin`; a rounded time finds no trip |
+
+**Answer:** `trip` as `{"begin": "2026-12-15T08:02:00.000Z", "end": "2026-12-15T09:14:00.000Z", "purpose": "business"}`; `thread`, the trip's lines oldest first, each `{"id": "line-001", "at": "2026-12-15T09:20:00.000Z", "authorId": "user-001", "authorName": "Alex Smith", "kind": "comment", "body": "Fuel stop.", "eventId": null}` with `kind` as `comment` or `purpose`; and `events`, the cards raised during the trip, oldest first, each `{id, type, occurredAt, reviewStatus, assigneeId, assigneeName}`. The sentence names the trip's purpose, notes and cards.
+
+Illustrative call:
+
+```json
+{ "unitId": "unit-001", "begin": "2026-12-15T08:02:00.000Z" }
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Trip 2026-12-15T08:02:00.000Z to 2026-12-15T09:14:00.000Z: business, 1 note, 0 cards."
+    }
+  ],
+  "structuredContent": {
+    "trip": {
+      "begin": "2026-12-15T08:02:00.000Z",
+      "end": "2026-12-15T09:14:00.000Z",
+      "purpose": "business"
+    },
+    "thread": [
+      {
+        "id": "line-001",
+        "at": "2026-12-15T09:20:00.000Z",
+        "authorId": "user-001",
+        "authorName": "Alex Smith",
+        "kind": "comment",
+        "body": "Fuel stop.",
+        "eventId": null
+      }
+    ],
+    "events": []
+  }
+}
+```
+
+**Errors and hints:** `not_found` with error `no trip of unit unit-001 begins at 2026-12-15T08:01:00.000Z`; the hint says to take `unitId` from `list_units` and `begin` as `list_trips` answers it. A `begin` that is not a timestamp is refused the same way.
+
+### `read_sensors`
+
+**Purpose:** read a unit's shown sensors at their last valid value, or read a series over a time window. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units` |
+| `from` | No | latest value alone; an ISO start of a window |
+| `to` | No | now; an ISO end of that window, ignored without `from` |
+
+Timestamps must be ISO; a window may span at most 31 days.
+
+**Answer:** without `from`, `{readings}` where each reading is `{"key": "temp", "label": "Cargo temperature", "value": "37.8 °C", "at": "2026-12-15T08:59:00.000Z", "type": "custom", "unit": "°C", "icon": "thermometer", "state": null, "raw": 37.78}`. `value` is the last valid value as text with its unit or word, or `N/A`; `at` is its message time or `null`; `tone` appears only for a coloured word; `state` is its word or `null`; `raw` the number or `null`. The sentence names the sensors, or says `No message from this unit yet.` on an empty list. With `from`, the answer is `{sensors, points}`: `sensors` lists each charted sensor as `{key, label, unit, type, icon, digital}`, driver-type sensors left out and `digital` true for on/off sensors; `points` run oldest first as `{at, position, values, params, alarms}`, where `position` is `{latitude, longitude}` or `null` without a fix, `values` maps sensor keys to numbers, `params` holds device parameters under `<protocol>.<native id>` and `alarms` lists alarm strings. Points are thinned to about 1,000, keeping the last; values convert for speed, distance, volume and temperature, named in `units`.
+
+**Errors and hints:** `not_found` for an unknown unit; `bad_request` (`from and to are ISO timestamps`, hinting `2026-01-02T00:00:00Z` or leaving both out); `bad_request` (`a series reaches 31 days at the most`, hinting a shorter window or a report for the whole period instead); `too_many` above 100,000 messages to evaluate, hinting a shorter window.
+
+### `list_sensor_config`
+
+**Purpose:** list the sensors on a unit, how each is defined and how each value reads. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units` |
+
+**Answer:** `sensors`, every sensor on the unit including hidden ones, each with `id`, `type`, `name`, `formula`, `unit`, `calibration` as `{x, y}` points, `min` and `max` or `null`, `validator` as `{sensorId, mode}` or `null`, `icon`, `digital` as `{on, off}` words or `null`, `intervals` as `{from, to, word, tone}` ranges where the first match wins, `shown`, `unavailable` or `null`, `channel` or `null`, and `template` or `null`; the top-level `template` is the template the unit follows, or `null`. `type` is one of `ignition`, `mileage`, `engineHours`, `fuelLevel`, `fuelRate`, `fuelUsed`, `driver`, `privateUse`, `storage`, `lensCovered`, `counter`, `custom`, `customDigital` or `system`. Units, bounds, calibration and intervals stay in each sensor's own unit, never converted.
+
+**Errors and hints:** `not_found` for an unknown unit, with the `list_units` hint.
+
+### `read_device_log`
+
+**Purpose:** read why a camera was offline and how commands sent to it went: sessions opening and closing with the reason, and each command's result. **Action:** null (any signed-in role). **Read or write:** read, with the annotations above.
+
+**Input**
+
+| Parameter | Required | Default and validation |
+| --- | --- | --- |
+| `unitId` | Yes | the unit id from `list_units` |
+| `from` | No | no bound; an ISO start of a window |
+| `to` | No | now; an ISO end of that window |
+| `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
+
+**Answer:** a page newest first, with `total` and `nextCursor`. Each row is `{"at": "2026-12-15T07:41:00.000Z", "event": "session.closed", "reason": "idle_timeout", "detail": null, "command": null, "rttMs": null}`. `event` is `session.opened`, `session.closed`, `command.sent`, `command.answered`, `command.failed` or `recompute.failed`; `reason` is `by_device`, `idle_timeout`, `gateway_restart`, `replaced`, `error`, `not_connected`, `no_answer` or `refused`, or `null`; `detail` is text or `null`; `command` is the message id a command was sent as, such as `0x8106`, or `null`; `rttMs` is the device's answer time, or `null`.
+
+**Errors and hints:** `not_found` for an unknown unit; `bad_request` (`from and to are ISO timestamps`, hinting `2026-01-02T00:00:00Z` or leaving both out for the whole log).
+
+## Refusals
+
+A refusal is an ordinary MCP tool result: HTTP 200 with `isError: true`, never HTTP 400. `structuredContent` holds `{error, code, hint}`, and the text joins the error and the hint:
+
+```json
+{
+  "error": "no unit with id unit-999",
+  "code": "not_found",
+  "hint": "Unit ids come from `list_units`, never from a name or a plate."
+}
+```
+
+The key is checked before the tool runs: even though no tool here needs an action, every call needs a live key:
+
+| Code | When | What the hint says |
+| --- | --- | --- |
+| `no_key` | No `Authorization: Bearer` key was sent | Send it as `Authorization: Bearer fsk_…`; make one under Account → API keys. |
+| `unknown_key` | The token is not a key minted on this install | Check the token was copied whole and minted on this install; otherwise make one under Account → API keys. |
+| `expired` | The key's expiry date has passed | Make a new one under Account → API keys; retrying this one will not work. |
+| `not_allowed` | The key was revoked | Make a new one under Account → API keys. |
+
+Invalid arguments are refused by input validation with `isError: true` and a message naming the rule; the tool does not run. `internal` means the server threw inside the tool: the message names the tool; the hint promises nothing changed, asks you to try again and gives the administrator the call time; no stack or host name is returned.
+
+## Next step
+
+- To act on a unit's report, start with [Triage the morning fleet](/agent-workflows/morning-fleet-triage/) or [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/).
+- To read a trip's cards, see [Events and media tools](/mcp-reference/events-and-media/).
+- To check the unit shape or inputs, use `describe_schema` or `routly schema <tool>`; see [People, settings and schema tools](/mcp-reference/people-settings-and-schema/) and [Routly CLI](/agents-and-api/routly-cli/).
+- For keys and client setup, read [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
