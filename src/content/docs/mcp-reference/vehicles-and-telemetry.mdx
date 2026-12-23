@@ -6,11 +6,11 @@ roles:
   - Integrator
   - Dispatcher
 ---
-Use these seven MCP tools to read a fleet's units: where each is, what it is doing, its trips on a day, the notes and cards on one trip, its sensors now and over a window, how they are configured, and the camera's device log. Every tool is a read; every call needs a live API key. Confirm inputs with `routly schema <tool>`; see [Routly CLI](/agents-and-api/routly-cli/), [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
+Use these seven MCP tools to read a fleet's units: where each is, what it is doing, its daily trips, one trip's notes and cards, its sensors now and over a window, how they are configured, and the camera's device log. Every tool is a read; every call needs a live API key. Confirm inputs with `routly schema <tool>`; see [Routly CLI](/agents-and-api/routly-cli/), [Connect agents](/agents-and-api/connect-agents/) and [MCP concepts](/agents-and-api/mcp-concepts/).
 
 Every answer carries a one-line sentence in `content[0].text` and data in `structuredContent`; strings that look like API keys are redacted to `fsk_…`.
 
-**How every tool behaves.** Measured values arrive in your units and measured keys drop their metric suffix: (`distanceKm` answers as `distance`, `maxSpeedKmh` as `maxSpeed`, `odometerKm` as `odometer`, `trip.settings.movingKmh` as `moving` and `trip.settings.leastKm` as `least`). The answer adds a `units` object such as `{"distance": "km"}`. Paged lists answer `{rows, total, nextCursor?}`: `limit` runs 1 to 500 (50 by default, clamped), and `nextCursor` returns unread as `cursor` (digits only). `fields` keeps only the dotted paths you name, such as `position.speed`. A day is a `YYYY-MM-DD` date in the install's time zone; `2026-02-30` or `yesterday` is refused.
+**How every tool behaves.** Measured values arrive in your units and keys drop their metric suffix (`distanceKm` answers as `distance`, `maxSpeedKmh` as `maxSpeed`, `odometerKm` as `odometer`, `trip.settings.movingKmh` as `moving` and `trip.settings.leastKm` as `least`). The answer adds a `units` object such as `{"distance": "km"}`. Paged lists answer `{rows, total, nextCursor?}`: `limit` runs 1 to 500 (50 by default, clamped), and `nextCursor` returns unread as `cursor` (digits only). `fields` keeps only the dotted paths you name, such as `position.speed`. A day is `YYYY-MM-DD` in the install's time zone; `2026-02-30` or `yesterday` is refused.
 
 ## What it answers
 
@@ -25,7 +25,7 @@ Every answer carries a one-line sentence in `content[0].text` and data in `struc
 | How are a unit's sensors defined, and how does each value read? | `list_sensor_config` | `unitId` |
 | Why did a camera go offline, and how did commands sent to it go? | `read_device_log` | `unitId`, `from`, `to`, `fields`, paging |
 
-For fleet-wide status, idling, nearby units and commands, see [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/); for cards raised in trips, [Events and media tools](/mcp-reference/events-and-media/); for the full `unit` shape, `describe_schema` with `of: "unit"` in [People, settings and schema tools](/mcp-reference/people-settings-and-schema/).
+For fleet-wide status, idling, nearby units and commands, see [Fleet status, idling, nearby units and commands](/mcp-reference/fleet-status-and-commands/); for cards raised in trips, [Events and media tools](/mcp-reference/events-and-media/); for the `unit` shape, `describe_schema` with `of: "unit"` in [People, settings and schema tools](/mcp-reference/people-settings-and-schema/).
 
 ## Tools
 
@@ -40,7 +40,28 @@ For fleet-wide status, idling, nearby units and commands, see [Fleet status, idl
 | `status` | No | every state; one of `moving`, `idle`, `stopped` or `offline` |
 | `fields`, `cursor`, `limit` | No | paging and field narrowing as above |
 
-**Answer:** a page of unit profiles in fleet order, with `total` and `nextCursor` while more follow. Each row carries identity (`id` such as `unit-001`, `name`, `plate`, `vin`, `ident`, `model`, `icon`, `color`), live state (`status`, `stateMs`, `address`, `position: {"latitude": 51.5072, "longitude": -0.1276}`, `acc`, `fix`), totals (`odometer: 128450.2`, `distanceToday: 12.4`, `engineHours: 1832.5`, `dataMonthBytes`, `dataTotalBytes`, `openEvents`), times (`lastSeenAt`, `lastActiveAt`, `connected`), camera fields (`cameraChannels`, `cameraSd`, `cameraObstructed`, `cameraLostChannels`, `cameraHealth: {"status": "attention", "reasons": [{"code": "storage", "since": "2026-12-14T09:12:00.000Z", "channel": null}]}`), `channels`, `zones` and `trip` (`settings`, `own`, `ignitionSensor`). `status` reads `moving`, `idle` (a stop inside a trip), `stopped` (parked) or `offline` (disconnected ten minutes). `units` names the measured quantities.
+**Answer:** a page of unit profiles, with `total` and `nextCursor` while more follow. Each row carries identity (`id` such as `unit-001`, `name`, `plate`, `vin`, `ident`, `model`, `icon`, `color`), live state (`status`, `stateMs`, `address`, `position: {"latitude": 51.5072, "longitude": -0.1276}`, `acc`, `fix`), totals (`odometer: 128450.2`, `distanceToday: 12.4`, `engineHours: 1832.5`, `dataMonthBytes`, `dataTotalBytes`, `openEvents`), times (`lastSeenAt`, `lastActiveAt`, `connected`), camera fields (`cameraChannels`, `cameraSd`, `cameraObstructed`, `cameraLostChannels`, `cameraHealth: {"status": "attention", "reasons": [{"code": "storage", "since": "2026-12-14T09:12:00.000Z", "channel": null}]}`), `channels`, `zones` and `trip` (`settings`, `own`, `ignitionSensor`). `status` reads `moving`, `idle` (a stop inside a trip), `stopped` (parked) or `offline` (disconnected ten minutes). `units` names the measured quantities.
+
+Illustrative call:
+
+```json
+{ "status": "moving", "limit": 1, "fields": ["id", "name", "status", "odometer"] }
+```
+
+Illustrative answer, not measured on a live install. The sentence counts the filtered units.
+
+```json
+{
+  "content": [{ "type": "text", "text": "1 unit: 1 moving, 0 off the air." }],
+  "structuredContent": {
+    "rows": [
+      { "id": "unit-001", "name": "Van 7", "status": "moving", "odometer": 128450.2 }
+    ],
+    "total": 1,
+    "units": { "distance": "km" }
+  }
+}
+```
 
 **Errors and hints:** key refusals as under Refusals; an unknown `status`, a non-digit `cursor` or a non-integer `limit` is refused by input validation before the tool runs.
 
@@ -86,6 +107,44 @@ For fleet-wide status, idling, nearby units and commands, see [Fleet status, idl
 | `begin` | Yes | the trip start, exactly as `list_trips` answers the row's `begin`; a rounded time finds no trip |
 
 **Answer:** `trip` as `{"begin": "2026-12-15T08:02:00.000Z", "end": "2026-12-15T09:14:00.000Z", "purpose": "business"}`; `thread`, the trip's lines oldest first, each `{"id": "line-001", "at": "2026-12-15T09:20:00.000Z", "authorId": "user-001", "authorName": "Alex Smith", "kind": "comment", "body": "Fuel stop.", "eventId": null}` with `kind` as `comment` or `purpose`; and `events`, the cards raised during the trip, oldest first, each `{id, type, occurredAt, reviewStatus, assigneeId, assigneeName}`. The sentence names the trip's purpose, notes and cards.
+
+Illustrative call:
+
+```json
+{ "unitId": "unit-001", "begin": "2026-12-15T08:02:00.000Z" }
+```
+
+Illustrative answer, not measured on a live install.
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Trip 2026-12-15T08:02:00.000Z to 2026-12-15T09:14:00.000Z: business, 1 note, 0 cards."
+    }
+  ],
+  "structuredContent": {
+    "trip": {
+      "begin": "2026-12-15T08:02:00.000Z",
+      "end": "2026-12-15T09:14:00.000Z",
+      "purpose": "business"
+    },
+    "thread": [
+      {
+        "id": "line-001",
+        "at": "2026-12-15T09:20:00.000Z",
+        "authorId": "user-001",
+        "authorName": "Alex Smith",
+        "kind": "comment",
+        "body": "Fuel stop.",
+        "eventId": null
+      }
+    ],
+    "events": []
+  }
+}
+```
 
 **Errors and hints:** `not_found` with error `no trip of unit unit-001 begins at 2026-12-15T08:01:00.000Z`; the hint says to take `unitId` from `list_units` and `begin` as `list_trips` answers it. A `begin` that is not a timestamp is refused the same way.
 
