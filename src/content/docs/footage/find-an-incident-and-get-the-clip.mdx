@@ -32,7 +32,7 @@ In **Playback** you can narrow an approximate place and time down to the unit an
 
    <Screenshot src={unitPane} alt="Car 7 pane with the Video camera buttons, the Gallery section closed and the Sensors chart with the event marked." caption="The focused unit’s pane: Video plays the camera card, Gallery opens to the photos and clips kept in the selected date range, and Sensors plots the clock’s window with the event marked." />
 
-6. In the pane, check what was recorded. Click **Watch**, or a camera button such as **Road** or **Cabin**, to play that camera's card from the clock's second. Use **Photo** to save a still from the card at the clock's second into **Gallery**. **Gallery** plays photos and clips stored in Routly, so it does not need the camera online. It does not download files; use one of the paths below to save a copy.
+6. In the pane, check what was recorded. Click **Watch** to play the camera card from the clock's second. For an Owner or Operator, clicking a camera button such as **Road** or **Cabin** also records: the window asks **Request a recording from …?**, and choosing **Record** starts the picture and recording. A Viewer starts watching as soon as they click the camera button. If a recording is already running, choosing another camera adds it to that recording. Use **Photo** to save a still from the card at the clock's second into **Gallery**. **Gallery** plays photos and clips stored in Routly, so it does not need the camera online. It does not download files; use one of the paths below to save a copy.
 
 Choose the path that matches where the footage is now.
 
@@ -45,7 +45,7 @@ Choose the path that matches where the footage is now.
 
    <Screenshot src={taskDownload} alt="Task page for a pedestrian event on Truck 1 at 17:27:49, with the Download package button at the top right, Resolve and Assign buttons, event chips and the Cabin and Map tabs." caption="A task on its own page: Download package at the top right saves its clips and report.json as one zip." />
 
-5. To save one camera instead of the whole package, hover over that camera's picture and click the download control labelled with the camera name, such as **Download Cabin**.
+5. To save one camera instead of the whole package, hover over that camera's picture and click its download icon (its label names the camera, such as **Download Cabin**).
 
 The package is a zip containing `report.json` with the task details, clip checksums, track around the event, comments and handling history, plus the clip files still held. Downloading it also holds those clips so retention does not remove them.
 
@@ -53,7 +53,7 @@ The package is a zip containing `report.json` with the task details, clip checks
 
 1. Open **Video**.
 2. In **Search video**, choose the unit. Add **Source** to narrow the list if you know where the clip came from. In **View options**, change **Layout** to **List** for a flat list.
-3. Open the story whose date and time match the moment, then click **Download** beside its title. Each story downloads as a zip with `index.csv`, `index.json` and its camera files. To save one camera on its own, hover over its picture and use the download control labelled with the camera name.
+3. Open the story whose date and time match the moment, then click the **Download** icon in its toolbar. Each story downloads as a zip with `index.csv`, `index.json` and its camera files. To save one camera on its own, hover over its picture and click its download icon (its label names the camera, such as **Download Road**).
 
 ### If the footage is still on the camera's card
 
@@ -86,7 +86,7 @@ The package is a zip containing `report.json` with the task details, clip checks
 | A package fails with **this incident is over 4 GB: download its files one by one**, or the story equivalent | Too many or too large files for one zip. | Download each camera clip separately from the download control on its picture. |
 | A request in **Log** > **Video requests** is **Failed**, with **cancelled on the camera** or **the camera could not send it** | The camera or its connection stopped the transfer. | Click **Try again**; if it fails again, check the unit is online and request a shorter window. |
 | **Photo** shows **Nothing on the card** | The card has no frame at that second. | Move the clock a few seconds and try again, or request that stretch from the card. |
-| A clip says **This file is no longer on disk.** | The file has been removed from storage, for example by retention. | Request the stretch from the camera's card if it is still there; otherwise you can still download an existing task's package for its report. |
+| A file says **This file is no longer on disk.**, or a story says **These files are no longer on disk.** | The file has been removed from storage, for example by retention. | Request the stretch from the camera's card if it is still there; otherwise you can still download an existing task's package for its report. |
 
 ## Next step
 

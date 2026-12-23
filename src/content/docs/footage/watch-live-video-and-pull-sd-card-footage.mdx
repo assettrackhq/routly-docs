@@ -25,7 +25,7 @@ You can watch a camera live, record the live picture into Routly, and pull a cho
 
 Live video shows what an online camera sees now. Each open camera is one tile on the wall, and every tile uses SIM data.
 
-1. Open **Monitoring** and select **Live**. Only units whose camera is online are listed, in the list and on the map.
+1. Open **Monitoring** and select **Live**. Only units whose camera is online are offered, in the list and on the map. A unit you already have open stays listed as **Offline** until you take its window down.
 2. Select a unit in the list or on the map. A window opens on the wall with a camera chip for each channel, such as **Road** and **Cabin**.
 3. Select a camera chip.
    - If your role can record, the window asks **Request a recording from Road?**. Select **Record** to start the picture and the recording.
@@ -34,11 +34,11 @@ Live video shows what an online camera sees now. Each open camera is one tile on
    <Screenshot src={liveWindow} alt="The top of a live window for Van 3 with the Road camera selected and the prompt asking to record it, with Cancel and Record buttons." caption="Selecting a camera on a live window asks before it starts recording. Choose Record to start the picture; the clip is saved when you stop and choose Save." />
 
 4. To add another camera from the same unit, select its chip. It joins the same recording. To watch another unit, open its window; its recording is separate. The wall holds up to 16 live tiles, and chips for adding a camera are unavailable when the wall is full.
-5. Drag a window by its header to move it, or drag its edges and corners to resize it. Select a unit again in the list or on the map to take its window down; its stream and recording stop.
+5. Drag a window by its header to move it, or drag its bottom-right corner to resize it. Select a unit again in the list or on the map to take its window down; its stream and recording stop.
 6. A recording starts its timer when the first picture arrives and stops by itself after 1 minute unless you give it more time. Select **+1 min** to add a minute at a time, up to 30 minutes from the start. To run it without a countdown, select the timer and choose **Remove**; it then runs until you stop it or it reaches 30 minutes. Use **Pause recording**, **Resume recording** and **Stop recording** on the recording bar.
 7. When the recording stops, choose **Save** to keep the clips in **Video**, or **Discard** to throw them away. A recording with less than a second of picture is discarded automatically.
 8. To keep the wall's layout, select **Save layout**, enter a name in **Layout name** and choose **Save**. Select a saved layout in **Layout** to open its units and cameras again; this replaces the current windows. With a saved layout selected, **Delete layout** removes it. Layouts are saved to your user, not shared with the rest of the fleet.
-9. When you switch away from the browser tab, the streams stop and a running recording pauses. The wall shows **Resume** when you return; a paused recording also has **Resume recording** on its bar. After 10 minutes of watching, Routly asks **Still watching?**; choose **Keep watching** to carry on or **Stop watching** to stop the streams.
+9. When you switch away from the browser tab, the streams stop and a running recording pauses. The wall shows **Resume** when you return; a paused recording also has **Resume recording** on its bar. After 10 minutes of watching, Routly asks **Still watching?**; choose **Keep watching** to carry on or **Stop watching** to stop the streams and pause any running recording.
 
 **How long it is kept:** Live video is not stored. A recording you **Save** becomes a cloud clip and is kept for 90 days by default; an **Owner** can change that in **Settings** (see below).
 
@@ -48,7 +48,7 @@ Routly asks the camera what is on its SD card each time you choose a day; the li
 
 1. Open the unit and select **Video**, then **Requests**. Select **Request footage**.
 2. Choose the day in the strip above the timeline. The timeline shows a lane for each camera, with speed and events for the day, and marks what the card holds.
-3. Drag across the timeline, or select a point to move the window without changing its length. A window can be at most 5 minutes long. The times, length and estimated data size are shown beside the controls.
+3. Drag across the timeline to choose a window, or click a point for one minute around it. Drag the blue frame to move the window without changing its length, or drag either end to make it longer or shorter. A window can be at most 5 minutes long. The times, length and estimated data size are shown beside the controls.
 4. Select the cameras to include, such as **Road** and **Cabin**, and choose **SD** or **HD**. **SD** is the default and uses about a fifth of the data of **HD**; the estimate shows how much the window will take.
 5. Select **Request**. Routly confirms with **Requested.**, or **Queued until the camera is online.** if the camera is offline; the button reads **Request when online** in that case. The request is added to the list below and to **Log** > **Video requests**.
 
@@ -60,7 +60,7 @@ Routly asks the camera what is on its SD card each time you choose a day; the li
 
    - **Queued**: saved and waiting to be sent to the camera.
    - **Waiting for the unit**: the camera is offline or did not answer. A when-online request waits up to 24 hours for it to connect.
-   - **Downloading**: the camera has taken the order and is sending the window. It takes about as long as the window, plus a short wait; a camera that stops sending fails after a few minutes past the window's length.
+   - **Downloading**: the camera has taken the order and is sending the window. It takes about as long as the window, plus a short wait. If the camera goes quiet, Routly asks it again; a request asked for now gives up after five unanswered tries and ends as **Failed** with **the camera never sent it**. A when-online request waits until its 24-hour window runs out.
    - **Ready**: the files have arrived. Select the row to open the clip in **Video**, or open the unit's **Video** > **Library**.
    - **Failed**: the details line shows why. Fix the problem shown, then select **Try again** to put the request back in the queue.
 7. A cross (**Cancel**) appears beside a request while it is **Queued**, **Waiting for the unit** or **Downloading**. It removes a **Queued** or **Waiting for the unit** request. Once it is **Downloading**, the camera is already sending the window; if you select **Cancel**, Routly keeps the request and shows **the camera is sending it**. A **Failed** request has **Try again** instead of a cross, and a **Ready** request has no cancel control.
@@ -77,7 +77,7 @@ Cloud clips are everything kept in **Video**. A live recording you saved is name
    <Screenshot src={videoLibrary} alt="The Video library in List view with rows named Live, History, Harsh braking and Night delivery check for several units, showing their lengths, camera counts, event and lock badges and action menus." caption="In Video, saved live recordings are named Live and SD card pulls are named History; event uploads carry their event's name. Use Search video or the filters to narrow the list." />
 
 2. Select a clip to open it beside the list. Its panel shows the camera picture and the clip's time, cameras, length and who asked for it or recorded it; use the camera chips to switch files. **Map** and **Sensors** show where the unit was and what it reported at that time.
-3. Use **Comments**, **Activity** and **Looked** under the clip to record what it is for and see who has opened it. **Activity** lists who asked for pulled footage or recorded it live, each file's length, and when retention will remove it.
+3. Use **Comments** and **Activity** under the clip to record what it is for and see who asked for pulled footage or recorded it live, each file's length, and when retention will remove it. An **Owner** also sees **Looked**, which lists who has watched or downloaded the clip.
 
 4. An **Owner** or **Operator** can select **Download** to save a zip of the clip and its files to their computer. From the clip's menu, **Lock** keeps it out of the retention sweep; **Unlock** lets retention remove it again.
 5. To find a clip from a pending pull, select its **Ready** row in **Log** > **Video requests**, or open the unit's **Video** > **Library** where the same item is shown. A clip whose files have been removed stays in the list as **Removed** and cannot be opened.
@@ -96,7 +96,7 @@ Cloud clips are everything kept in **Video**. A live recording you saved is name
 | Symptom | Cause | Action |
 | --- | --- | --- |
 | Live video does not start; the tile stays black or shows **Connecting…** | The camera has not answered or is still opening the stream. | Wait a few seconds. A tile that does not answer shows **Not answering, trying again…** and retries; check the unit is online. |
-| The live window or unit shows **Offline** | The camera is not answering, so it cannot send a live stream or read its card. | Wait for the camera to reconnect. An open window stays **Offline** until you take it down; an offline unit is not offered in **Monitoring** > **Live**. |
+| The live window or unit shows **Offline** | The camera is not answering, so it cannot send a live stream or read its card. | Wait for the camera to reconnect. An open window stays **Offline** until you take it down; an offline unit that is not already open is not offered in **Monitoring** > **Live**. |
 | You cannot select **Record**, or there is no recording bar | Your role is a **Viewer**, which can watch live but not record. | Ask an Owner or Operator to record the live video. |
 | A recording stops by itself after about a minute | A recording stops 1 minute after its first picture unless you add time. | Start another recording and select **+1 min**, or select the timer and choose **Remove** to let it run up to 30 minutes. |
 | A pull stays **Waiting for the unit** | The camera is offline or has not answered; a when-online pull waits up to 24 hours. | Wait for the camera to connect. If it does not, the pull ends as **Failed**. |
