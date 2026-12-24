@@ -1,0 +1,85 @@
+---
+title: "Create an alert"
+description: Build a zone alert, test it against past data and choose what happens when the condition changes.
+roles:
+  - Dispatcher
+lastChecked: "2026-12-24"
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import zoneCondition from '../../../assets/articles/create-an-alert/zone-condition.png';
+import actions from '../../../assets/articles/create-an-alert/actions.png';
+import alertLog from '../../../assets/articles/create-an-alert/alert-log.png';
+
+This example notifies you when a vehicle enters **Left yard** overnight and creates a task for the morning check.
+
+### What you need
+
+- The **Owner** role: only an Owner can create or edit an alert.
+- [A zone named Left yard](/alerts-and-zones/draw-a-zone-and-see-visits/).
+- A console licence with Alert rules. Every console role can read **Log > Alerts**.
+
+### Create and test the alert
+
+1. Open **Settings > Alerts > New alert**. Name it **Left yard at night** and choose the units it applies to. Use an appropriate unit group so future group membership applies, rather than narrowing an existing group's meaning.
+2. Under **When**, choose **Zone**. Select **Left yard**, set **Where** to **Inside** and **Acts on** to **Start**. This starts the alert when a unit enters the yard. Choose **End** instead for a departure, or **Both** when both should act. The subscribers are identical at both edges.
+
+<Screenshot src={zoneCondition} alt="New alert named Left yard at night with a Zone condition and a depot selected" caption="For a zone, Where Inside with Acts on Start means entry; the End edge means departure. The screenshot uses the demo's existing North depot zone." />
+
+3. Add a **Time of day** filter. Choose **Holds > Outside** and set **From 18:00** to **To 06:00** to cover entry overnight. **If** can narrow the condition by sensor, speed or place, as well as these scheduled hours; it does not change the units or actions.
+4. Leave **Longer than** at **0 s** to act as soon as the entry is established, or require a stay before firing. Set **Cooldown** to **30 min** if another qualifying entry during that time should not create repeated work. **Most per day** is optional.
+5. Under **Then**, choose the alert's level and keep **Create a task** for the follow-up. Use a note such as `Check {unit} at {zone}, {address} at {time}.` Add **Pop-up** and name yourself so a browser with the console open can show it at once. A task remains on the board; a pop-up does not wait there for you.
+
+<Screenshot src={actions} alt="An alert's Then section with a task and a pop-up addressed to a console user" caption="Then can hold more than one action. Name the recipient and the behaviour you need on each row." />
+
+6. Open the editor's **⋯** menu and choose **Test**. Select a unit whose stored route includes the place and a **Days** value covering a known visit. Choose **Run** and review the matching firings. The test applies this draft to stored history but does not create a task, send a notification or save the alert. Adjust **When**, **If**, units or **Longer than** if known visits are missing or ordinary visits match unexpectedly, then test again.
+7. Choose **Save**. Test the first live notification with a real visit from a unit in scope. Do not infer success from the past-data count alone.
+
+### Choose a trigger
+
+| When | Use |
+| --- | --- |
+| **Speed** | A speed above, below or between limits. Add **If > Zone** for a yard, a minimum **Longer than** duration, and a task to review speeding. |
+| **Zone** | A unit is inside or outside the selected zones. **Start** marks entry or, for Outside, departure; **End** marks the opposite edge. Add a minimum **Longer than** duration for a yard stay or an absence. |
+| **Sensor** | A sensor above, below or between limits, or a change by an amount. |
+| **Camera event** | A device reports a camera event type such as **Collision**. It is a moment: it fires at its recorded time and does not wait for an end. |
+| **Trip** | A trip starts or ends. |
+| **Idling** | Idling starts or ends; idling counts ignition-running time within the visit. For a ten-minute example, set **Longer than** to **10 min**. |
+| **Stop** | A visit stops or resumes. |
+| **Connection** | The tracker disconnects or reconnects. |
+| **Camera health** | **Offline**, **Channel lost**, **SD card** or **Covered** camera trouble, depending on the selected causes. It cannot run over past data: Routly keeps no history of camera health. Test it manually with a device you can safely check. |
+
+For a lasting condition, **Longer than** tests its duration. **Ignore breaks under** briefly bridges interruptions without ending the condition. A camera event is instantaneous; **Camera health** and **Connection** have edges but do not use that hold time.
+
+### Choose what happens
+
+| Then | What it produces |
+| --- | --- |
+| **Create a task** | A board card, optionally assigned, with the alert values in its note. |
+| **Send email** | Alert subject and body to selected users, roles or addresses. |
+| **Send push** | A push notification to selected recipients who have enabled it in their own notification settings. |
+| **Pop-up** | A notification while the recipient has the console open, with a sound at a high-enough alert level. |
+| **Pull video** | A camera clip around the firing on the selected channel. |
+| **Pull still picture** | A camera still on the selected channel. |
+| **Call a webhook** | The event passed to the configured destination. |
+
+### Check it worked
+
+- The alert appears under **Settings > Alerts** with its enable switch on.
+- Your test finds the expected historical moments or episodes and names the expected unit and place.
+- Once a firing occurs, open **Log > Alerts**. Its entry includes the unit, the **Start** or **End** edge, action names and their results. Choose **Check** on its card to open the evidence.
+
+<Screenshot src={alertLog} alt="Alert log showing Speeding entries, delivered actions, cooling down and arrived late results" caption="Every organisation role can read Log > Alerts. A failed action does not remove the entry." />
+
+**Cooling down** means a new episode matched but the repeat delay blocked its actions. **Over the daily cap** means the daily repeat allowance was reached. Neither produces another set of actions. **Arrived late** means the event reached Routly outside its lateness allowance; it stays in the log instead of creating a new episode.
+
+### If it did not work
+
+- **A save is disabled, or a required field is missing.** The draft lacks a zone, bound, event type, recipient, channel or action. Complete the line named above the footer before saving.
+- **The test misses a known visit.** The unit, zone, edge, **If**, scope, duration or test range excludes it. Check the zone's unit groups and test a known visit with fewer conditions before adding them back.
+- **The pop-up did not reach anyone.** A pop-up needs the recipient's console open. It is not a task or a browser push notification. Keep the console open for the recipient, add a task, or use push after enabling it.
+- **The event is logged but no action is listed.** **Cooling down** or **Over the daily cap** suppressed it. Adjust **For** rather than treating this as a missing notification; the repeat settings do not remove the evidence.
+- **The result is Video Waiting with Arrived late.** Late data does not become a new live episode. Use the evidenced log entry and investigate why that data arrived late instead of assuming a clip will arrive.
+
+### Next step
+
+Choose who receives notifications and which ones can wait in [Choose what notifies you](/alerts-and-zones/choose-what-notifies-you/). For a webhook, follow [Connect alerts to webhooks](/integrations/alerts-webhooks/).

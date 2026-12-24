@@ -1,0 +1,74 @@
+---
+title: "Draw a zone and see who visited it"
+description: Draw a depot or route on the map, import existing places and check the visits visitors made.
+roles:
+  - Dispatcher
+lastChecked: "2026-12-24"
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import drawCircle from '../../../assets/articles/draw-a-zone-and-see-visits/draw-circle.png';
+import drawShapes from '../../../assets/articles/draw-a-zone-and-see-visits/draw-shapes.png';
+import zoneGroup from '../../../assets/articles/draw-a-zone-and-see-visits/zone-group.png';
+import visits from '../../../assets/articles/draw-a-zone-and-see-visits/visits.png';
+
+This example creates **Left yard**, a depot boundary you can use for overnight entry alerts and a record of visits.
+
+### What you need
+
+- The **Owner** role: only an Owner can create, edit, import or delete zones and zone groups. Every console role can open **Objects > Zones** and see visits.
+- A recent position from a unit inside the yard. A unit with no position has no zone signature.
+
+### Draw the yard
+
+1. Open **Objects > Zones > New zone**. Type **Left yard**.
+2. Select the circle tool, then click once on the yard's centre. Routly gives the new circle a radius you can adjust with **Radius, m** or by dragging its edge handle. Choose **Save**. Check that the circle contains the yard and its entrances, not nearby roads.
+
+<Screenshot src={drawCircle} alt="Zone editor with the name Left yard, the circle tool and radius controls beside the map" caption="A circle has a centre and a radius. It is not a count of device reports." />
+
+### Use the right shape
+
+- **Circle:** choose a centre and radius for a small depot.
+- **Polygon:** select the polygon tool and click each corner of an irregular yard. Double-click to finish. Edit or drag handles if your first boundary needs adjustment.
+- **Line:** click the points along a road or corridor and double-click to end. Polygons in the line take their route order; each must have at least two points.
+
+<Screenshot src={drawShapes} alt="Zone drawing toolbar and polygon handles beside the map" caption="Choose polygon for an irregular yard and line for a road or corridor. The coloured zone is the saved boundary, not the drawing handles." />
+
+3. To keep a building or other excluded island inside a boundary, choose **Add a hole**. Finish clockwise for a polygon hole or anticlockwise for a line hole. A hole's undo removes just that ring; **Save** stores the complete boundary. A ring that is upside down or entirely inside an earlier ring will not validate.
+4. Leave **Applies to** empty when every unit should visit this zone. For a particular fleet, choose an appropriate unit group for the scope rather than listing units separately. **Applies to** limits the units that generate visits and trigger this zone's conditions; it does not hide the zone from readers.
+5. Save and drive or follow a unit's route into and out of the yard. Allow time for the reported positions; visits depend on the position and time history Routly recorded.
+
+### Group and import places
+
+1. Open **Zone groups > New group**, name it **Yards**, and tick **Left yard**. A zone can belong to more than one group. Use the zone or group directly in an alert; membership is resolved afresh when a unit's zones are recomputed.
+
+<Screenshot src={zoneGroup} alt="The Yards zone group with its member list and two zones selected" caption="A zone group is a reusable set of places. Deleting the group leaves its zones intact." />
+
+2. To reuse existing places instead of redrawing them, choose **Import KML**, select a `.kml`, `.xml` or `.gz` file and preview its geometry. WGS84 points or polygons, hex colours and line widths are supported. Each feature needs a name or description. Import accepts only a well-formed, valid-sized file; it does not treat a CSV as centre points or address text as coordinates.
+3. Existing zones are replaced by the imported set; a repeated import replaces that set again, so an update cannot leave duplicate place names behind.
+
+### Delete a zone safely
+
+Export KML first if you need a copy. Deleting a zone also deletes its recorded visits. Routly removes the deleted zone or group from every zone trigger and filter that names it, and switches off an alert left without any zone condition. This prevents an emptied filter from unexpectedly firing everywhere.
+
+The confirmation names affected alerts. Review **Settings > Alerts**, choose a replacement place, update and save the alert, then test its new condition before relying on it. **Settings > Trash** keeps a deleted zone with its visits until purged; restoring the zone does not put it back into those edited alerts or recreate an unmentioned zone.
+
+### Check it worked
+
+1. Find **Left yard** in the zone list and **Inside now** for units currently there.
+2. Open the zone and check its visit count and date range. Search for the unit if necessary.
+3. Check the entry and departure times, and the stay shown beside them. Open the row to enter that unit's playback at the visit's start; the selected playback range covers the visit.
+
+<Screenshot src={visits} alt="North depot visits showing the unit, entry time, time spent inside and an open visit" caption="Each visit lists the unit, when it entered and left, and how long it stayed. Open a row to replay that unit over the visit." />
+
+An active unit has **Inside now** instead of a departure time until it leaves.
+
+### If it did not work
+
+- **No visits appear, but a vehicle is on the map.** The date, unit, recent position, boundary or **Applies to** scope excludes it. Inspect the current position, widen the historical range and test the specific unit's group membership.
+- **A unit on a nearby road triggers the yard.** The drawn area reaches the road or the console uses a road-snapped position. Adjust the boundary, test a narrower polygon and treat the accuracy circle as evidence rather than an exact track.
+- **The editor will not save a shape.** A circle needs its centre and radius, a polygon at least three points and a line at least two. Close a polygon by double-clicking and avoid intersecting edges or a same-direction hole. An inside ring must not be wholly contained by another hole.
+- **KML is rejected.** The file is malformed, unsupported or too large, its geometry is invalid, or a feature has no usable name. Check the XML in a validator, export WGS84 points or polygons again and preview before replacing the zones.
+
+### Next step
+
+Use Left yard's overnight entries in [Create an alert](/alerts-and-zones/create-an-alert/). If a unit's position is missing, diagnose [Why is my device offline?](/devices/why-is-my-device-offline/) before changing the boundary.
