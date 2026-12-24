@@ -1,0 +1,69 @@
+---
+title: "Weekly fleet review with dashboards"
+description: "Prepare six Routly dashboards for a consistent fleet review, compare the previous week, and investigate before speaking to a driver."
+roles:
+  - Dispatcher
+lastChecked: 2026-12-24
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import Templates from '../../../assets/articles/fleet-routines/weekly-fleet-review-with-dashboards/templates.webp';
+import WeeklyDriving from '../../../assets/articles/fleet-routines/weekly-fleet-review-with-dashboards/weekly-driving.webp';
+import UnitsDates from '../../../assets/articles/fleet-routines/weekly-fleet-review-with-dashboards/units-dates.webp';
+import DriverConversation from '../../../assets/articles/fleet-routines/weekly-fleet-review-with-dashboards/driver-conversation.webp';
+
+Turn last week's driving, time use, cameras and footage into a short review packet, with the same unit scope and dates throughout. Use the packet to choose what to investigate, not to judge a person from a total.
+
+## Task
+Prepare the day's ready dashboards for a weekly review, check their scope, and keep the events, clips and agreed actions that need follow-up.
+
+## What you need
+- Access to [Dashboards](https://demo.routly.app/dashboards/templates) and **Templates**. Any saved report needs the relevant save right; opening a template does not itself save a copy. See [Roles and access](/fleet-and-access/roles-and-access/).
+- The same authorised unit group or units on each dashboard. Fleet-wide aggregates can exceed one person's unit permissions and can hide a problem in a small group.
+- A fixed local review interval, such as last week's completed Monday to Sunday. Templates have their own starting spans; do not leave them on different dates and call the result one week.
+- The fleet's policy for keeping reports, driver conversations and media. Any live dashboard needs current data; a **PDF** printed beforehand does not move with new data.
+
+## Prepare a same-scope packet
+1. Open [Dashboards → Templates](https://demo.routly.app/dashboards/templates). Verify these exact names before preparing the review:
+   - **Fleet day** — **Driving**; units out, driving time, idling, events, and a unit-by-unit day. Its starting span is one day.
+   - **Driving this week** — **Driving**; distance, trips, driving and idling. Compare daily and per-unit views. Its starting span is seven days.
+   - **Where the time goes** — **Driving**; driving, idling and trips, including the time breakdown per day and by unit. Its starting span is 30 days.
+   - **Camera health** — **Cameras**; recording, storage and clips over the last seven days. Check the camera recording problems with their units.
+   - **Cameras that went quiet** — **Cameras**; find cameras without clips during the selected span. Its starting span is 14 days, so change the dates when the review covers seven. Offline or without a recording is not necessarily a broken camera: a scheduled-off camera or misassigned unit is already in the supported checklist of questions.
+   - **Footage this week** — the **Footage** group; footage counts, requests and retrieval for the selected span. Its starting span is seven days.
+   For each required board, choose **Use it** to open the template as a dashboard view. Prepare a consistent packet rather than mixing templates from different scopes.
+
+2. On each opened dashboard, choose the authorised units or unit group in **Units**. Set the exact start and end dates in **Period**. Use the same review units and dates on every dashboard. For a narrower operational check use the same vehicle grouping throughout. Check the heading and date label of the loaded page: the templates' starting spans are not a promise that the opened view already matches your review.
+
+3. Open **Compare** beside the period and select **Previous week** for a direct weekly comparison. **Previous period** uses the immediately preceding span of the same length; choose it when the review dates are not a calendar week. Both use actual dates and report a meaningful comparison only for comparable units and reporting conditions. Do not claim a percentage change when the source card cannot supply one. **Last seven days** reaching into today is a legitimate seven-day window, but it is not the same as a completed calendar week.
+
+4. Read the boards as one operational picture. Begin with units active and where time went, then check camera-health and footage evidence. The day includes units that actually made trips, not their expected departure times. **Cameras that went quiet** helps identify expected versus unexpected inactivity from its requested interval; it does not by itself say which camera is broken. A camera that deliberately has no archive is separate from one that should have one. Retain the unit, clip state and request type for handover rather than reporting an undifferentiated camera or footage total.
+
+5. Give selected units, date ranges and dashboard names to the review. From the opened dashboard's **Settings** menu (the gear icon), choose **PDF**: it opens the print view for the exact current dates and units, in the user's browser. Use the browser's print or save-as-PDF action for the packet. Use **Share** to select **A live dashboard** or **A snapshot**, set the intended expiry, and create the recipient's link. The link carries the dashboard and selected unit/date parameters; it is for a recipient outside Routly. A live link recomputes its saved question, while a snapshot preserves the answer created at sharing time. Check the recipient and expiry before sending it. For agreement within the team, assign and comment on the actual **Tasks**, not as an unrecorded verbal verdict.
+
+6. For a driver conversation, open the relevant event and its available footage. Check the event type, unit, date and time, trip span, place, speed and camera channels before discussing it. Watch the clip; neither an aggregate number nor an event title proves intent or fault. Ask for context, listen to the explanation, and record the agreed action and its owner in the task's **Comments** or the approved incident record. The driver's view is evidence to consider, not a checkbox that clears the event.
+
+<Screenshot src={Templates} alt="The Fleet day template card showing five widgets, a one-day starting span and its Use it button." caption="Find the exact template names in the current dashboard catalogue." />
+
+<Screenshot src={WeeklyDriving} alt="The Driving this week dashboard with daily summaries, distance by day and comparisons of units." caption="Read daily and unit-level detail, not just a fleet-wide total." />
+
+<Screenshot src={UnitsDates} alt="The dashboard's date-range and Daily controls, with Compare set to Previous week." caption="Compare the same review dates with the preceding week or period." />
+
+<Screenshot src={DriverConversation} alt="An individual event with its facts, available footage and comments for recording the outcome of a discussion." caption="Check the event's facts and available footage before a driver conversation; record any agreed action in its task." />
+
+## Check it worked
+- All six requested names are in **Templates**: **Fleet day**, **Driving this week**, **Where the time goes**, **Camera health**, **Cameras that went quiet**, **Footage this week**.
+- Each opened board has the same authorised unit scope and precise review dates; its **Previous week** comparison is visible when selected.
+- You saved or exported the appropriate PDF and, only when needed, made a live or snapshot link with the correct recipient and expiry.
+- Open follow-ups link the relevant event and unit, and record an evidence-based decision and agreed owner. No disciplinary conclusion is drawn from a dashboard total alone.
+
+## If it did not work
+| Symptom | Cause | Action |
+|---|---|---|
+| The boards disagree about the week. | Different template starting spans or an incomplete week. | Set identical explicit review dates on every board, then repeat the comparison. |
+| **Use it** cannot create a dashboard. | Viewing dashboards and running reports do not by themselves permit saving a copy. | Ask someone with the appropriate report-saving access to prepare it. |
+| A unit on one board is absent from another. | The per-board unit choices differ. | Restore the same authorised unit group before comparing results. |
+| A driver conversation begins with blame. | The aggregate or alert is being treated as proof. | Return to the event and clip, watch the evidence, listen to the context, and record the agreed action. |
+
+## Next step
+Use [Review and close tasks](/fleet-routines/review-and-close-tasks/) to assign and resolve follow-ups. For comparable examples, see [Dashboard examples](/reports-and-dashboards/dashboard-examples/); [Reports and dashboards in the MCP server](/mcp-reference/reports-and-dashboards/) lists read-only report-run tools and their approval boundaries. For driver-specific evidence checks, see [the event-card investigation workflow](/agent-workflows/investigate-event-card/).
