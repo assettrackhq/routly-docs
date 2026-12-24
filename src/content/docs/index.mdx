@@ -4,16 +4,18 @@ description: Step-by-step help for installing devices, finding footage and manag
 template: splash
 tableOfContents: false
 pagefind: false
+head:
+  - tag: title
+    content: Routly Help
+hero:
+  title: How can we help?
+  tagline: Step-by-step help for installing devices, finding footage and managing your fleet.
 ---
-import HomeSearch from '../../components/HomeSearch.astro';
+import HomeGroupHead from '../../components/HomeGroupHead.astro';
 
-Step-by-step help for installing devices, finding footage and managing your fleet in Routly.
-
-<HomeSearch />
-
-<div class="home-groups">
+<div class="home-groups not-content">
   <section class="home-group" aria-labelledby="home-group-devices">
-    <h2 id="home-group-devices">Devices</h2>
+    <HomeGroupHead section="devices" title="Devices" />
     <ul class="home-links">
       <li>
         <a href="/devices/connect-your-first-camera/">Connect your first camera</a>
@@ -35,7 +37,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-footage">
-    <h2 id="home-group-footage">Footage</h2>
+    <HomeGroupHead section="footage" title="Footage" />
     <ul class="home-links">
       <li>
         <a href="/footage/find-an-incident-and-get-the-clip/">Find an incident and get the clip</a>
@@ -57,7 +59,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-fleet">
-    <h2 id="home-group-fleet">Fleet and access</h2>
+    <HomeGroupHead section="fleet" title="Fleet and access" />
     <ul class="home-links">
       <li>
         <a href="/fleet-and-access/roles-and-access/">Roles and access</a>
@@ -82,7 +84,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-agents">
-    <h2 id="home-group-agents">Agents and API</h2>
+    <HomeGroupHead section="agents" title="Agents and API" />
     <ul class="home-links">
       <li>
         <a href="/agents-and-api/connect-agents/">Connect an agent to Routly</a>
@@ -120,7 +122,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-mcp">
-    <h2 id="home-group-mcp">MCP tool reference</h2>
+    <HomeGroupHead section="mcp" title="MCP tool reference" />
     <ul class="home-links">
       <li>
         <a href="/mcp-reference/vehicles-and-telemetry/">Vehicles, trips and sensor tools</a>
@@ -158,7 +160,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-workflows">
-    <h2 id="home-group-workflows">Agent workflows</h2>
+    <HomeGroupHead section="workflows" title="Agent workflows" />
     <ul class="home-links">
       <li>
         <a href="/agent-workflows/morning-fleet-triage/">Review the fleet each morning with an agent</a>
@@ -212,7 +214,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-reports">
-    <h2 id="home-group-reports">Reports and dashboards</h2>
+    <HomeGroupHead section="reports" title="Reports and dashboards" />
     <ul class="home-links">
       <li>
         <a href="/reports-and-dashboards/report-specifications/">Build report specifications for agents</a>
@@ -230,7 +232,7 @@ Step-by-step help for installing devices, finding footage and managing your flee
   </section>
 
   <section class="home-group" aria-labelledby="home-group-integrations">
-    <h2 id="home-group-integrations">Programmatic integrations</h2>
+    <HomeGroupHead section="integrations" title="Programmatic integrations" />
     <ul class="home-links">
       <li>
         <a href="/integrations/rest-api-openapi/">Use the REST API and OpenAPI description</a>

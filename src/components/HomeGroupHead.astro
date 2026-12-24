@@ -1,0 +1,74 @@
+---
+import { Image } from 'astro:assets';
+import agents from '../assets/home/agents.webp';
+import devices from '../assets/home/devices.webp';
+import fleet from '../assets/home/fleet.webp';
+import footage from '../assets/home/footage.webp';
+import integrations from '../assets/home/integrations.webp';
+import mcp from '../assets/home/mcp.webp';
+import reports from '../assets/home/reports.webp';
+import workflows from '../assets/home/workflows.webp';
+
+// Lucide icon shapes (ISC), the set the console uses.
+const sections = {
+  devices: {
+    about: 'Connect cameras and trackers.',
+    photo: devices,
+    icon: '<rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6.01 18H6"/><path d="M10.01 18H10"/><path d="M15 10v4"/><path d="M17.84 7.17a4 4 0 0 0-5.66 0"/><path d="M20.66 4.34a8 8 0 0 0-11.31 0"/>',
+  },
+  footage: {
+    about: 'Find, watch, share and keep video.',
+    photo: footage,
+    icon: '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  },
+  fleet: {
+    about: 'Manage people, customer fleets, trips and files.',
+    photo: fleet,
+    icon: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  },
+  agents: {
+    about: 'Connect AI assistants, keys and the CLI.',
+    photo: agents,
+    icon: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
+  },
+  mcp: {
+    about: 'Every tool an agent can call.',
+    photo: mcp,
+    icon: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+  },
+  workflows: {
+    about: 'Ready recipes for everyday fleet jobs.',
+    photo: workflows,
+    icon: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+  },
+  reports: {
+    about: 'Build reports and dashboards from examples.',
+    photo: reports,
+    icon: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  },
+  integrations: {
+    about: 'Use the REST API, SDK, webhooks and links.',
+    photo: integrations,
+    icon: '<path d="M12 22v-5"/><path d="M15 8V2"/><path d="M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z"/><path d="M9 8V2"/>',
+  },
+};
+
+interface Props {
+  section: keyof typeof sections;
+  title: string;
+}
+
+const { section, title } = Astro.props;
+const { about, photo, icon } = sections[section];
+---
+
+<div class="home-group-photo">
+  <Image src={photo} alt="" widths={[480, 800, 1200, 1600]} sizes="(min-width: 64rem) 400px, 110vw" />
+</div>
+<div class="home-group-head">
+  <span class="home-group-icon">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={icon} />
+  </span>
+  <h2 id={`home-group-${section}`}>{title}</h2>
+  <p>{about}</p>
+</div>

@@ -376,20 +376,40 @@ starlight-theme-select select {
   border-top: 1px solid var(--border);
 }
 
-main:has(.home-groups) > .content-panel:first-of-type {
-  margin-bottom: 0;
-  padding-bottom: 8px;
-  border-bottom: 0;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
+main:has(.home-groups) > .content-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
-main:has(.home-groups) > .content-panel + .content-panel {
-  margin-top: 0;
-  padding-top: 8px;
-  border-top: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
+main:has(.home-groups) > .content-panel > .sl-container {
+  max-width: none;
+}
+
+/* The header lies on the sky and scrolls away with it. */
+body:has(.home-groups) header.header {
+  position: absolute;
+  border-color: transparent;
+  background: none;
+}
+
+body:has(.home-groups) header.header :is(.site-title, starlight-theme-select label) {
+  color: white;
+}
+
+body:has(.home-groups) .site-title img {
+  border-radius: 7px;
+  box-shadow: 0 0 0 1.5px white;
+}
+
+main:has(.home-groups) {
+  padding-bottom: 32px;
+}
+
+/* The large search field stands in for the header one; it still opens the header's dialog. */
+body:has(.home-groups) site-search button[data-open-modal] {
+  display: none;
 }
 
 .meta-badge {
@@ -514,76 +534,310 @@ starlight-toc a[aria-current='true'] {
   font-size: 14px;
 }
 
-/* Home page: one plain sentence, a prominent search field, and console-like task groups. */
+/* Home page: the landing page's meadow, with one card per section standing in the grass. */
+.home-hero {
+  position: relative;
+  margin-top: calc(-1 * var(--sl-nav-height));
+  padding: calc(var(--sl-nav-height) + 72px) 24px 300px;
+}
+
+.home-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: oklch(0.55 0.2 260);
+  -webkit-mask-image: linear-gradient(black calc(100% - 160px), transparent);
+  mask-image: linear-gradient(black calc(100% - 160px), transparent);
+}
+
+.home-scene img {
+  position: absolute;
+  max-width: none;
+}
+
+.home-sky {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The scenery grows with the screen, so past 1440px it sinks to stay clear of the copy. */
+.home-hills {
+  bottom: calc(40px - max(0px, 100vw - 1440px) * 0.36);
+  left: 50%;
+  width: max(100%, 900px);
+  height: auto;
+  translate: -50% 0;
+}
+
+.home-grass {
+  bottom: calc(-60px - max(0px, 100vw - 1440px) * 0.2);
+  left: 50%;
+  width: max(104%, 1100px);
+  height: auto;
+  translate: -50% 0;
+}
+
+/* Keeps the header text readable where the sky is palest. */
+.home-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 110px;
+  background-image: linear-gradient(oklch(0.35 0.17 262 / 0.5), transparent);
+}
+
+.home-stars {
+  display: none;
+}
+
+[data-theme='dark'] .home-scene {
+  background-color: oklch(0.2 0.06 265);
+}
+
+[data-theme='light'] .home-sky {
+  filter: brightness(0.82) saturate(1.1);
+}
+
+[data-theme='dark'] .home-sky {
+  filter: brightness(0.32) saturate(0.75);
+}
+
+[data-theme='dark'] .home-hills {
+  filter: brightness(0.3) saturate(0.55) hue-rotate(25deg);
+}
+
+[data-theme='dark'] .home-grass {
+  filter: brightness(0.36) saturate(0.6) hue-rotate(20deg);
+}
+
+[data-theme='dark'] .home-stars {
+  display: block;
+  position: absolute;
+  inset: 0 0 50%;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, white, transparent),
+    radial-gradient(1.5px 1.5px at 38% 64%, white, transparent),
+    radial-gradient(1px 1px at 61% 14%, white, transparent),
+    radial-gradient(1px 1px at 83% 48%, white, transparent),
+    radial-gradient(1.5px 1.5px at 92% 88%, white, transparent),
+    radial-gradient(1px 1px at 24% 90%, white, transparent);
+  background-size: 310px 230px;
+  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(black, transparent);
+  mask-image: linear-gradient(black, transparent);
+}
+
+.home-hero-copy {
+  position: relative;
+  max-width: 44rem;
+  margin-inline: auto;
+  color: white;
+  font-feature-settings: normal;
+  text-align: center;
+}
+
+.home-hero h1 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(36px, 5.5vw, 64px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.home-hero p {
+  margin: 16px 0 0;
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
 .home-search {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  max-width: 44rem;
-  height: var(--control-height);
-  padding: 0 10px;
-  border: 1px solid var(--input);
-  border-radius: var(--radius);
+  height: 60px;
+  margin: 32px 0 0;
+  padding: 0 16px 0 20px;
+  border: 0;
+  border-radius: 18px;
   background-color: var(--card);
+  box-shadow: 0 18px 44px oklch(0.25 0.12 262 / 0.35);
   color: var(--muted-foreground);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 16px;
   text-align: start;
   cursor: pointer;
 }
 
 .home-search:hover {
-  border-color: var(--foreground);
   color: var(--foreground);
 }
 
+.home-hero :is(a, button):focus-visible {
+  outline-color: white;
+}
+
 .home-search-icon {
-  display: inline-flex;
   flex-shrink: 0;
-  color: var(--muted-foreground);
 }
 
 .home-search-text {
   flex: 1;
 }
 
-.home-groups {
-  display: grid;
-  gap: 16px;
-  max-width: 44rem;
-  margin-top: 20px;
+.home-search-keys {
+  display: flex;
+  gap: 4px;
 }
 
-.home-group + .home-group {
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.home-group h2 {
-  margin: 0 0 6px;
+.home-search-keys > kbd {
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-inner);
+  background-color: var(--muted);
   color: var(--muted-foreground);
+  font-family: var(--font-sans);
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
-.home-links {
-  display: grid;
-  gap: 2px;
-  margin: 0;
+.home-popular {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.home-popular a {
+  display: block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background-color: oklch(0.32 0.14 262 / 0.62);
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.home-popular a:hover {
+  background-color: oklch(0.28 0.14 262 / 0.9);
+}
+
+.home-groups {
+  position: relative;
+  display: grid;
+  gap: 20px;
+  max-width: 74rem;
+  margin: -190px auto 0;
+  padding: 0 24px 24px;
+}
+
+@media (min-width: 64rem) {
+  .home-groups {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The longest list stands beside two rows of shorter ones. */
+  .home-group[aria-labelledby='home-group-workflows'] {
+    grid-row: span 2;
+  }
+}
+
+.home-group {
+  overflow: hidden;
+  border-radius: 20px;
+  background-color: var(--card);
+  box-shadow: 0 16px 40px oklch(0.2 0.03 150 / 0.16);
+}
+
+[data-theme='dark'] .home-group {
+  box-shadow: 0 0 0 1px var(--border), 0 16px 40px oklch(0 0 0 / 0.4);
+}
+
+.home-group-photo {
+  overflow: hidden;
+  aspect-ratio: 13 / 6;
+  width: 100%;
+  max-height: 300px;
+}
+
+.home-group-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+[data-theme='dark'] .home-group-photo img {
+  filter: brightness(0.82);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-group-photo img {
+    transition: scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .home-group:hover .home-group-photo img {
+    scale: 1.05;
+  }
+}
+
+.home-group-head {
+  position: relative;
+  padding: 34px 24px 12px;
+}
+
+.home-group-icon {
+  position: absolute;
+  top: -24px;
+  left: 24px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 4px solid var(--card);
+  border-radius: 16px;
+  background-color: oklch(0.54 0.22 260);
+  color: white;
+}
+
+.home-group h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.home-group-head p {
+  margin: 4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.home-links {
+  margin: 0;
+  padding: 0 12px 14px;
+  list-style: none;
+}
+
 .home-links li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: var(--row-height);
-  padding: 0 8px;
-  border-radius: var(--radius);
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
 }
 
 .home-links li:hover {
@@ -592,28 +846,50 @@ starlight-toc a[aria-current='true'] {
 
 .home-link-main {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
-  min-width: 0;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 .home-links a {
   color: var(--foreground);
-  font-size: 14px;
-  line-height: 1.3;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
   text-decoration: none;
 }
 
-.home-links a:hover {
+/* The link covers its whole row. */
+.home-links a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.home-links li:hover a {
   color: var(--accent);
 }
 
+.home-links .meta-badge {
+  padding-block: 0;
+  font-size: 11px;
+}
+
 .home-role {
-  flex-shrink: 0;
   color: var(--muted-foreground);
   font-size: 12px;
-  line-height: 1.3;
+  line-height: 1.4;
+}
+
+@media (pointer: coarse), (max-width: 49.999em) {
+  .home-search-keys {
+    display: none;
+  }
+
+  .home-popular a {
+    padding-block: 12px;
+  }
 }
 
 @media (max-width: 49.999em) {
@@ -622,11 +898,15 @@ starlight-toc a[aria-current='true'] {
     padding: 14px;
   }
 
-  .home-links li {
-    align-items: flex-start;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px;
+  .home-hero {
+    padding: calc(var(--sl-nav-height) + 40px) 16px 270px;
+  }
+
+  .home-hero p {
+    font-size: 16px;
+  }
+
+  .home-groups {
+    padding-inline: 16px;
   }
 }

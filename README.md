@@ -180,4 +180,4 @@ Copyright 2026 Asset Track LLC.
 
 - Articles and images: [CC BY 4.0](LICENSE).
 - Site code and code samples: [MIT](LICENSE-CODE).
-- The Routly name and logo are not covered by either licence.
+- The Routly name, the logo and the home page pictures in `src/assets/home` are not covered by either licence.

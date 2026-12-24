@@ -1,0 +1,32 @@
+---
+import { Image } from 'astro:assets';
+import grass from '../assets/home/grass.webp';
+import hills from '../assets/home/hills.webp';
+import sky from '../assets/home/sky.jpg';
+import HomeSearch from './HomeSearch.astro';
+
+const { title, hero } = Astro.locals.starlightRoute.entry.data;
+const popular = [
+  { label: 'Connect a camera', href: '/devices/connect-your-first-camera/' },
+  { label: 'Device offline', href: '/devices/why-is-my-device-offline/' },
+  { label: 'Get a clip', href: '/footage/find-an-incident-and-get-the-clip/' },
+  { label: 'Invite people', href: '/fleet-and-access/roles-and-access/' },
+];
+---
+
+<div class="home-hero">
+  <div class="home-scene" aria-hidden="true">
+    <Image class="home-sky" src={sky} alt="" widths={[768, 1536]} sizes="100vw" loading="eager" fetchpriority="high" />
+    <div class="home-stars"></div>
+    <Image class="home-hills" src={hills} alt="" widths={[768, 1536]} sizes="max(100vw, 900px)" loading="eager" />
+    <Image class="home-grass" src={grass} alt="" widths={[1086, 1600, 2172]} sizes="max(104vw, 1100px)" loading="eager" />
+  </div>
+  <div class="home-hero-copy">
+    <h1 id="_top" data-page-title>{hero?.title ?? title}</h1>
+    <p>{hero?.tagline}</p>
+    <HomeSearch />
+    <ul class="home-popular" aria-label="Popular articles">
+      {popular.map(({ label, href }) => <li><a href={href}>{label}</a></li>)}
+    </ul>
+  </div>
+</div>

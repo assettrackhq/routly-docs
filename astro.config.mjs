@@ -26,6 +26,7 @@ export default defineConfig({
         './src/styles/starlight.css',
       ],
       components: {
+        Hero: './src/components/HomeHero.astro',
         PageTitle: './src/components/PageTitle.astro',
         Head: './src/components/Head.astro',
       },

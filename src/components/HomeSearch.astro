@@ -2,14 +2,20 @@
 import { Icon } from '@astrojs/starlight/components';
 ---
 
-<button type="button" class="home-search" data-home-search aria-label="Search Routly Help">
-  <Icon name="magnifier" size="16" class="home-search-icon" />
+<button type="button" class="home-search not-content" data-home-search aria-label="Search Routly Help">
+  <Icon name="magnifier" size="18" class="home-search-icon" />
   <span class="home-search-text">Search Routly Help</span>
+  <kbd class="home-search-keys" aria-hidden="true"><kbd data-home-search-mod>Ctrl</kbd><kbd>K</kbd></kbd>
 </button>
 
 <script>
   const homeSearch = document.querySelector<HTMLButtonElement>('[data-home-search]');
   const headerSearch = document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]');
+
+  if (/(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+    const mod = document.querySelector('[data-home-search-mod]');
+    if (mod) mod.textContent = '⌘';
+  }
 
   homeSearch?.addEventListener('click', (event) => {
     event.stopPropagation();
