@@ -1,0 +1,78 @@
+---
+title: Find out who was driving
+description: Check the actual vehicle, date and trip for a driver or a no-driver result.
+roles:
+  - Everyone
+lastChecked: 2026-12-24
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import chronology from '../../../assets/docs/drivers/vehicle-chronology.png';
+import namedTrip from '../../../assets/docs/drivers/trip-driver.png';
+import unnamedTrip from '../../../assets/docs/drivers/trip-no-driver.png';
+
+Check the trips of the actual vehicle and date. Routly associates a driver with the start of each trip. **Owner** and **Operator** can see driver names and edit the supporting records. **Viewer** cannot see driver records or trip driver names.
+
+## What you need
+
+- The vehicle's name or registration, and the day it was driven. Match these to the vehicle, not just to the person suspected of driving it.
+- The approximate time of the journey, if known.
+- A role with driver access. Do not assign somebody merely to remove an unexplained gap.
+
+## Steps
+
+1. Open the vehicle in **Fleet**, then select **Chronology**. Use **Date range** to choose the relevant day. Leave the view as **List**, or choose **Table** to see each trip as a row.
+2. Find the trip containing the required date and time. Its dates and times use the displayed reader's local day, so check the selected day before comparing the journey.
+3. Select that trip to open its details in the side panel. Match the vehicle and the trip's beginning and end to your question.
+
+<Screenshot src={chronology} alt="Vehicle chronology for Van 3 in List view, with Date range set to 20 November and individual trip times, endpoints and distance." caption="Choose the vehicle and its actual journey; a day can hold trips from different drivers." />
+
+4. Look for the **Driver** chip in the trip details: a person icon and name, whose tooltip says **Driver**. This is the result of the assignment active at that trip's start.
+
+<Screenshot src={namedTrip} alt="Trip details for Van 3 on 20 November 2026 with its timestamps, route and a person chip naming Anna Kowalska." caption="The Driver chip answers who Routly associates with this individual trip; its Driver label appears in a tooltip." />
+
+5. If there is no **Driver** chip, treat this trip as **No driver recorded**. The route, movement, date and time can be evidenced even when no driver is associated with the trip. There is no driver name to report; never replace this outcome with a guess.
+
+<Screenshot src={unnamedTrip} alt="Trip details for Van 3 on 24 December 2026 with timestamps, route and trip metrics, but no person chip." caption="No Driver chip means no driver has been associated with the trip's start." />
+
+6. If two people used the vehicle on one day, check each trip separately. A person taking over after a trip has begun is not automatically assigned to that earlier trip. For a pool vehicle, likewise check each journey rather than attributing the whole day to one person.
+
+The **Trip** report source has no driver field. It can report journey evidence such as endpoints and distance, but cannot identify who drove. Use the displayed vehicle, trip start and end, and driver name together for your follow-up; **Left** preserves that name, while an erased person's trip shows **Erased driver**.
+
+**Which record supplied the name?**
+
+An **Owner** or **Operator** can open **Objects → Drivers** and inspect the named person's **Vehicles driven** and **Identifiers**. Matching evidence includes a manual time-bounded assignment, a tachograph-card session, or supported identifier evidence. At any one moment, precedence is **Manual** over **Tachograph** over **Identifier**; with two applicable records from the same source, the latest-started wins.
+
+Registering a tachograph card lets a known card's file sessions supply a **Tachograph** assignment. The checked server also records iButton and RFID identifiers and has **Identifier** precedence, but does not itself create assignments from key readings. Do not assume a key reading supplied a name without an assignment that supports it.
+
+**When there is no driver**
+
+Check that you have the correct vehicle, day and trip. Ask what evidence exists for that exact start: a manual period, a recognised card session, or supported identifier assignment. An unregistered or unrecognised card, a missing assignment, an incorrectly timed period, or an absent supported key-to-assignment feed leaves no associated name. The assignment must already have begun and must not have ended at the trip's start. A handover during the trip or an assignment ending later does not change the driver selected for that beginning.
+
+To establish a known past driver, [add or correct a manual assignment](/drivers/add-drivers-and-assign-them-to-vehicles/) covering their actual start. For a shift change, do not overlap two manual periods for the same vehicle. Routly resolves the trip from the corrected history on the next read, so a correction can change the displayed name. This does not rewrite the original card or key evidence or a stored tachograph file. If no evidence identifies somebody, retain the **No driver recorded** result and investigate the gap through your fleet process.
+
+The trip-response **Driver** value is different from a vehicle's **Driver** sensor. The sensor reports a driver key or number when the vehicle supplies one; it is not the resolved assignment shown in the trip details.
+
+## Check it worked
+
+- You have recorded the vehicle, exact trip start, trip end and displayed driver's name together.
+- If several people used a pool vehicle in one day, you have checked every relevant journey rather than one aggregated day.
+- If no name is available, you have documented **No driver recorded** and checked the exact start against assignments and identifiers.
+- After a historical correction, you have reopened the trip and checked the resulting driver at its start.
+- You have not mistaken a trip's start address, a vehicle's usual driver or a **Driver** sensor value for the resolved trip driver.
+
+## If it did not work
+
+| Symptom | Likely cause | Action |
+|---|---|---|
+| No driver name is visible in any trip | Viewer has no driver access. | Ask an Owner or Operator to check the vehicle's trip. |
+| The wrong vehicle or trip is shown | The registration, local day or journey time does not match the incident. | Return to the vehicle and local-day selection, then match both trip endpoints. |
+| A known driver's card appears but their trip has no name | The card was not linked for recognition, the file did not produce a covering session, or the trip start was outside its session. | Check **Identifiers** and session-supported **Vehicles driven**; add a manual period only if it reflects who actually drove. |
+| A saved manual correction changes the trip's name | Routly reads the assignment at each trip's start on every query. | Reopen each affected trip; do not expect the original tachograph or key evidence to change. |
+| Removing an erroneous manual period leaves no driver | No lower-precedence assignment covers the trip start. | Keep the no-driver result unless other evidence supports a correct assignment. |
+| The **Driver** sensor contains a key or number but no driver is named | A raw sensor reading is not a resolved driver assignment. | Check the driver and identifier records, and use a supported manual or tachograph assignment if evidenced. |
+| A person appears on the whole day but only drove part of it | An open-ended or incorrectly ended manual assignment covers later trips. | Give each actual shift a precise non-overlapping start and end, or end the assignment at handover. |
+
+## Next step
+
+[Add drivers and assign them to vehicles](/drivers/add-drivers-and-assign-them-to-vehicles/) — preserve known driving periods and correct manual history without changing the original evidence.

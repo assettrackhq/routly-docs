@@ -1,0 +1,85 @@
+---
+title: Add drivers and assign them to vehicles
+description: Create driver records, record identifiers and document actual driving periods.
+roles:
+  - Everyone
+lastChecked: 2026-12-24
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import newDriver from '../../../assets/docs/drivers/add-driver.png';
+import newIdentifier from '../../../assets/docs/drivers/add-identifier.png';
+import newAssignment from '../../../assets/docs/drivers/add-assignment.png';
+
+Use one driver record for the person, their cards or keys, and their time-bounded vehicle assignments. **Owner** and **Operator** can see and edit drivers. **Viewer** has no driver access.
+
+## What you need
+
+- The driver's **Name** and, if your organisation uses one, **Employee number**. Do not set a guessed tracking start date: it is earlier file or download data.
+- The actual **Tachograph card**, **iButton**, **RFID key**, or a known vehicle and driving period.
+- The issuing-country sign (one to three letters) for a tachograph card. An expiry date is optional.
+- Evidence of who actually drove, and the applicable local start and end times. Do not infer a driver to complete a gap.
+
+## Steps
+
+1. Open **Objects → Drivers**, then choose **New driver**.
+2. Enter **Name** and **Employee number**, then select **Save**. A new driver starts with **Active** status. You can change that later to **Left**; neither option assigns a vehicle.
+
+<Screenshot src={newDriver} alt="New driver form with Demo Driver, employee number E-104 and a blank Tracking since date." caption="Create one record for the person. Employee number is optional." />
+
+3. Open the driver and find **Identifiers** in the driver's panel. Select **Add an identifier**.
+4. Choose **Tachograph card**, **iButton** or **RFID key** and enter the identifier. For a card, also enter the one-to-three-letter **Issuing state** and, if known, an expiry date. Select **Save**.
+
+<Screenshot src={newIdentifier} alt="Add an identifier form with Tachograph card selected and blank fields for card number, issuing state and expiry." caption="Register each physical identifier once. Ending it later preserves its history." />
+
+   The checked release accepts card numbers up to 16 letters and digits with an issuing-country sign such as **PL** or **D**. It retains iButton and RFID identifiers, but its server does not create assignments from key readings. Until a supported vehicle feed supplies identifier assignments, use an evidenced manual period instead.
+
+5. Find **Vehicles driven** in the driver's panel and select **Add an assignment**.
+6. Choose the **Unit**, then enter **Began** and **Ended**. Leave **Ended** blank only while this person has the vehicle without a known handover time; that assignment is open-ended, not missing an end by mistake.
+7. Select **Save**. The new row is marked **Manual**.
+8. For a shift change or somebody using a pool vehicle, add another separate period for that driver and vehicle. You can assign two people to one vehicle on the same day using non-overlapping manual periods. The end is exclusive: a shift ending at 16:00 and the next beginning at 16:00 do not overlap. Routly refuses a new manual period that overlaps an **earlier Manual assignment** for the same person or vehicle.
+
+<Screenshot src={newAssignment} alt="Add an assignment form with Van 3 selected as the unit and Began and Ended dates and times entered for 20 November 2026." caption="Record the driving period in the times shown for this form. A blank end stays current until you end it." />
+
+**How recognition is resolved**
+
+Routly selects an assignment active at each moment in this order: **Manual**, then **Tachograph**, then **Identifier**. If several records from the same source apply, the most recently started one wins. A known tachograph card can create a session-derived assignment; a manual correction for the same period takes precedence over it. Recording a card or key does not itself prove every journey was made by that person.
+
+**Correcting or ending a period**
+
+Open **Vehicles driven**, then choose **Edit** in the menu beside a manual assignment. Correct **Began**, set **Ended**, or clear **Ended** to reopen that period. Choose **Remove** and confirm in **Remove this assignment?** only for a manual assignment made by mistake. Tachograph-derived rows are not manually removed. These changes do not alter the original card or key identifier evidence or stored tachograph files.
+
+The attribution of a trip is resolved from the assignment at the vehicle's trip start, not a driver inferred for the whole day. When you correct or remove a historical assignment, Routly uses that changed history when the trip is read again: a replacement assignment can name a different driver, and removing the only applicable assignment leaves the driver blank. This does not rewrite the original evidence. The **Trip** report source has no driver field, so it does not provide a named-driver report. Recheck the actual trip dates in its **Chronology**. See [Find out who was driving](/drivers/find-out-who-was-driving/).
+
+**Ending an identifier**
+
+In **Identifiers**, choose **End** beside a card or key no longer used by this person. It remains as a dashed historical entry with an end date; this does not erase the earlier evidence it explains. A card or key cannot be assigned to two people simultaneously.
+
+**When somebody leaves**
+
+- Choose **Left** in **Status** to retain the driver record and the history that explains earlier trips. Name, employee number and identifiers remain visible. Setting **Left** does not end a current assignment: enter any necessary assignment or identifier end dates.
+- Choose the driver's **⋯ → Erase personal details** only after an approved privacy decision. This opens a confirmation dialog; review and confirm it before continuing. It marks the person **Left**, changes their name to **Erased driver**, removes the employee number and deletes all identifier links. It also ends current and future-running assignments at that moment and removes future assignments. Past assignments remain as anonymous history, so a trip can still show that somebody drove it without identifying who.
+- Erasure does not rewrite or remove original **.ddd**, **.tgo**, **.c1b** or **.esm** files. Their retained bytes can still contain controller or driver names, card identifiers and other content written by the tachograph. **Left** alone is not personal-data erasure; erasure is not deletion of those originals. Use your organisation's approved privacy and statutory-retention process for the stored files and any export. See [Download tachograph files](/fleet-and-access/download-tachograph-files/).
+
+## Check it worked
+
+- The driver appears with the required name, optional employee number and intended **Active** or **Left** status.
+- **Identifiers** shows each card or key once. A retired identifier has an end date and remains visible as history.
+- **Vehicles driven** shows the expected vehicle, source and precise local times. Two same-day shifts do not overlap, and a current assignment is deliberately open-ended.
+- Check available original-file downloads in **Tachograph → Files**, not **Identifiers**. File availability is separate from whether a manual assignment succeeded.
+- If you changed a historical period, reopen its trips and check the driver at the trip start; do not assume any card or key evidence has changed.
+
+## If it did not work
+
+| Symptom | Likely cause | Action |
+|---|---|---|
+| No driver list, or no editing controls | Viewer has no driver access. | Ask an approved Owner or Operator to check the record. |
+| A tachograph card or key is refused | Required card details are missing, a field has the unsupported format, or that identifier is assigned to somebody else. | Check the exact identifier and card country. Check other drivers before reusing a key. |
+| A manual period cannot be saved | It overlaps an existing manual assignment for the person or vehicle, or its end is not after its start. | Check **Vehicles driven**; end the previous non-overlapping period or correct the dates. |
+| The wrong driver appears | Different evidence overlaps, or an assignment does not cover the trip start. | Check the moment's source precedence, registration date and trip start. Correct the manual period, not the original card or key evidence. |
+| A key is recorded but no driver is attributed | The checked server does not turn key readings into driver assignments. | Add a supported manual time-bounded assignment from evidence; do not assume the key supplied one. |
+| The driver changed after a manual correction | The assignment at the trip start determines the displayed name. | Reopen the trip and check its start against all applicable periods, not just the shift covering most of the day. |
+
+## Next step
+
+[Find out who was driving](/drivers/find-out-who-was-driving/) — check the actual vehicle, trip date and driver, including a **No driver** result.
