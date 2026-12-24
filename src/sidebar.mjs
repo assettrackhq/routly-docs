@@ -7,6 +7,20 @@ export const sidebar = [
       { label: 'Connect a Teltonika tracker', slug: 'devices/connect-a-teltonika-tracker' },
       { label: 'Why is my device offline?', slug: 'devices/why-is-my-device-offline' },
       { label: 'Move your cameras from CMSV6', slug: 'devices/move-from-cmsv6' },
+      { label: 'Switch to Routly from another provider', slug: 'devices/switch-to-routly' },
+      { label: 'Move Teltonika trackers to Routly', slug: 'devices/move-teltonika-trackers-to-routly' },
+      {
+        label: 'Move cameras from Howen VSS, Streamax Ceiba, Tracksolid Pro, Wialon or Traccar',
+        slug: 'devices/move-cameras-from-other-platforms',
+      },
+      { label: 'Import your units and zones from a file', slug: 'devices/import-units-and-zones' },
+      { label: 'Replace a device or move it to another vehicle', slug: 'devices/replace-or-move-a-device' },
+      { label: 'Organise units into groups and views', slug: 'devices/organise-units-into-groups-and-views' },
+      { label: 'Send a command to a device', slug: 'devices/send-a-command-to-a-device' },
+      {
+        label: 'Set up ignition, fuel and temperature sensors',
+        slug: 'devices/set-up-ignition-fuel-and-temperature-sensors',
+      },
     ],
   },
   {
@@ -19,6 +33,8 @@ export const sidebar = [
       },
       { label: 'Share a clip safely', slug: 'footage/share-a-clip-safely' },
       { label: 'Keep footage longer and lock a clip', slug: 'footage/keep-and-lock-footage' },
+      { label: 'Investigate a collision', slug: 'footage/investigate-a-collision' },
+      { label: 'Prepare an evidence package for an insurer or the police', slug: 'footage/prepare-an-evidence-package' },
     ],
   },
   {
@@ -32,6 +48,39 @@ export const sidebar = [
         slug: 'fleet-and-access/download-tachograph-files',
         badge: { text: 'Early access', variant: 'default' },
       },
+    ],
+  },
+  {
+    label: 'Fleet routines',
+    items: [
+      { label: "Replay a vehicle's day on the map", slug: 'fleet-routines/replay-a-vehicles-day-on-the-map' },
+      { label: 'See where every vehicle is now', slug: 'fleet-routines/see-where-every-vehicle-is-now' },
+      { label: 'Start the day: a ten-minute fleet check', slug: 'fleet-routines/start-the-day-fleet-check' },
+      { label: 'Review and close tasks', slug: 'fleet-routines/review-and-close-tasks' },
+      { label: 'Weekly fleet review with dashboards', slug: 'fleet-routines/weekly-fleet-review-with-dashboards' },
+    ],
+  },
+  {
+    label: 'Alerts and zones',
+    items: [
+      { label: 'Create an alert', slug: 'alerts-and-zones/create-an-alert' },
+      { label: 'Draw a zone and see who visited it', slug: 'alerts-and-zones/draw-a-zone-and-see-visits' },
+      { label: 'Choose what notifies you', slug: 'alerts-and-zones/choose-what-notifies-you' },
+    ],
+  },
+  {
+    label: 'Drivers',
+    items: [
+      { label: 'Add drivers and assign them to vehicles', slug: 'drivers/add-drivers-and-assign-them-to-vehicles' },
+      { label: 'Find out who was driving', slug: 'drivers/find-out-who-was-driving' },
+    ],
+  },
+  {
+    label: 'Account',
+    items: [
+      { label: 'Sign in and secure your account', slug: 'account/sign-in-and-secure-your-account' },
+      { label: 'Set units, time zone and appearance', slug: 'account/set-units-time-zone-and-appearance' },
+      { label: 'Restore something you deleted', slug: 'account/restore-something-you-deleted' },
     ],
   },
   {

@@ -32,6 +32,14 @@ when it was last checked. The platform itself is open source at
 | [Connect a Teltonika tracker](https://docs.routly.app/devices/connect-a-teltonika-tracker/) | Add a Teltonika tracker and check that it sends its first position. | Integrator |
 | [Why is my device offline?](https://docs.routly.app/devices/why-is-my-device-offline/) | Work out why a camera or tracker stopped reporting, and get it back online. | Integrator, Dispatcher |
 | [Move your cameras from CMSV6](https://docs.routly.app/devices/move-from-cmsv6/) | Point one camera at a second server while CMSV6 keeps working, then move the rest one vehicle at a time. | Integrator |
+| [Switch to Routly from another provider](https://docs.routly.app/devices/switch-to-routly/) | Choose which equipment to keep, export your old records and move your fleet to Routly in tested stages. | Integrator |
+| [Move Teltonika trackers to Routly](https://docs.routly.app/devices/move-teltonika-trackers-to-routly/) | Register a Teltonika tracker before changing its server, migrate by the old platform, SMS or Configurator, and prove one vehicle first. | Integrator |
+| [Move cameras from Howen VSS, Streamax Ceiba, Tracksolid Pro, Wialon or Traccar](https://docs.routly.app/devices/move-cameras-from-other-platforms/) | Add Routly to a supported camera's second server, check its channels and video, and keep the original platform until the pilot succeeds. | Integrator |
+| [Import your units and zones from a file](https://docs.routly.app/devices/import-units-and-zones/) | Prepare spreadsheet rows, review every import status before applying, and add geographic zones from KML or KMZ. | Everyone |
+| [Replace a device or move it to another vehicle](https://docs.routly.app/devices/replace-or-move-a-device/) | Replace a device without losing a vehicle's history, or move it without mixing two vehicles' records. | Integrator, Dispatcher |
+| [Organise units into groups and views](https://docs.routly.app/devices/organise-units-into-groups-and-views/) | Use overlapping groups for unit selection, and dashboard views for the cards each unit needs. | Integrator, Dispatcher |
+| [Send a command to a device](https://docs.routly.app/devices/send-a-command-to-a-device/) | Request a position, restart a device, read or change settings, or switch an output safely. | Integrator, Dispatcher |
+| [Set up ignition, fuel and temperature sensors](https://docs.routly.app/devices/set-up-ignition-fuel-and-temperature-sensors/) | Bind sensor readings, configure their display and calibration, then verify them on a vehicle. | Integrator |
 
 ### Footage
 
@@ -41,6 +49,8 @@ when it was last checked. The platform itself is open source at
 | [Watch live video and pull footage from the SD card](https://docs.routly.app/footage/watch-live-video-and-pull-sd-card-footage/) | Watch a camera live, record the live picture, and pull a chosen time window from the SD card. | Dispatcher |
 | [Share a clip safely](https://docs.routly.app/footage/share-a-clip-safely/) | Create a password-protected link to one clip, limit how long it lasts, see who opened it and stop it. | Dispatcher |
 | [Keep footage longer and lock a clip](https://docs.routly.app/footage/keep-and-lock-footage/) | Change how long cloud clips are kept, and lock a clip so retention keeps it. | Dispatcher, Integrator |
+| [Investigate a collision](https://docs.routly.app/footage/investigate-a-collision/) | Preserve every camera view promptly, then compare the clip, route, speed and sensor context without overstating what the evidence shows. | Dispatcher |
+| [Prepare an evidence package for an insurer or the police](https://docs.routly.app/footage/prepare-an-evidence-package/) | Download an incident's clips, checksums and recorded context, then preserve and share the material responsibly with statements and witness details. | Dispatcher |
 
 ### Fleet and access
 
@@ -50,6 +60,39 @@ when it was last checked. The platform itself is open source at
 | [Set up a customer fleet under your brand](https://docs.routly.app/fleet-and-access/set-up-a-customer-fleet/) | Create a customer fleet, apply your brand and add its units and people. | Integrator |
 | [Trips and reports](https://docs.routly.app/fleet-and-access/trips-and-reports/) | Build a trip report, read each column, save it to run again, export it and open a trip on the map. | Dispatcher |
 | [Download tachograph files](https://docs.routly.app/fleet-and-access/download-tachograph-files/) | Collect driver card and vehicle unit files without visiting the vehicle, check them and export the originals. Early access. | Dispatcher |
+
+### Fleet routines
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Replay a vehicle's day on the map](https://docs.routly.app/fleet-routines/replay-a-vehicles-day-on-the-map/) | Check a vehicle's trips, stops, tasks and footage on a map, or compare several vehicles on a shared timeline. | Dispatcher |
+| [See where every vehicle is now](https://docs.routly.app/fleet-routines/see-where-every-vehicle-is-now/) | Scan the live fleet map, narrow by vehicle state, find a unit, and share a live link to the same filtered fleet. | Dispatcher |
+| [Start the day: a ten-minute fleet check](https://docs.routly.app/fleet-routines/start-the-day-fleet-check/) | Run one morning checklist for open tasks, departures, offline units, camera health and failed footage requests. | Everyone |
+| [Review and close tasks](https://docs.routly.app/fleet-routines/review-and-close-tasks/) | Take ownership of tasks, check the event and footage, record the decision, and close only with evidence in Routly. | Dispatcher |
+| [Weekly fleet review with dashboards](https://docs.routly.app/fleet-routines/weekly-fleet-review-with-dashboards/) | Prepare six Routly dashboards for a consistent fleet review, compare the previous week, and investigate before speaking to a driver. | Dispatcher |
+
+### Alerts and zones
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Create an alert](https://docs.routly.app/alerts-and-zones/create-an-alert/) | Build a zone alert, test it against past data and choose what happens when the condition changes. | Dispatcher |
+| [Draw a zone and see who visited it](https://docs.routly.app/alerts-and-zones/draw-a-zone-and-see-visits/) | Draw a depot or route on the map, import existing places and check the visits visitors made. | Dispatcher |
+| [Choose what notifies you](https://docs.routly.app/alerts-and-zones/choose-what-notifies-you/) | Enable browser alerts, choose the events that matter and set quiet hours or a temporary mute. | Everyone |
+
+### Drivers
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Add drivers and assign them to vehicles](https://docs.routly.app/drivers/add-drivers-and-assign-them-to-vehicles/) | Create driver records, record identifiers and document actual driving periods. | Everyone |
+| [Find out who was driving](https://docs.routly.app/drivers/find-out-who-was-driving/) | Check the actual vehicle, date and trip for a driver or a no-driver result. | Everyone |
+
+### Account
+
+| Article | What it covers | For |
+| --- | --- | --- |
+| [Sign in and secure your account](https://docs.routly.app/account/sign-in-and-secure-your-account/) | Accept an invitation, sign in, protect your account with two-step verification and passkeys, and recover access safely. | Everyone |
+| [Set units, time zone and appearance](https://docs.routly.app/account/set-units-time-zone-and-appearance/) | Choose your own measurement units and console appearance, and understand or change the fleet-wide time zone used by reports and alert schedules. | Everyone |
+| [Restore something you deleted](https://docs.routly.app/account/restore-something-you-deleted/) | Find a deleted unit, clip, zone, alert, dashboard, report or person in Trash and restore it before its recovery period ends. | Everyone |
 
 ### Agents and API
 
