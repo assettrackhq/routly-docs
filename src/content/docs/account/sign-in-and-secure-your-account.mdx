@@ -46,7 +46,7 @@ Get into your own account, then set up the sign-in checks your organisation need
 
 6. **Recover a forgotten password.** Select **Forgot your password?**, enter **Email**, and select **Send the link**. If the response says no mail could be sent, do not repeat the request. Check the email before keeping your new password for another account.
 
-   Open the latest **Choose a new password** email within 30 minutes. The link works once. Enter **New password** (at least 12 characters), select **Set the password**, and return to **Sign in**. This ends every session and removes all your passkeys, but leaves your two-step setting in place. Register new passkeys after you have recovered access and check your backup codes.
+   Open the latest **Choose a new password** email within **one hour** (the default lifetime). The link works once. Enter **New password** (at least 12 characters), select **Set the password**, and return to **Sign in**. This ends every session and removes all your passkeys, but leaves your two-step setting in place. Register new passkeys after you have recovered access and check your backup codes.
 
 7. **If your phone and all backup codes are gone.** Contact the person who operates your Routly installation or service and ask for account-recovery help. Give them your account email address, never a password or authenticator secret. An Owner cannot turn off your second step, and existing backup codes cannot be regenerated or displayed again. The current self-service routes do not provide another way to prove your identity, so do not keep guessing codes.
 
@@ -67,7 +67,7 @@ The demo shows a two-step status but not turning it on, backup codes or **Passke
 | --- | --- | --- |
 | An invitation says **this link has expired**. | The link was issued or replaced more than seven days ago. | Ask an Owner for a new link. A replacement link retires the earlier one. |
 | An invitation says **This invite was already used.** or **Somebody already signs in with that address.** | The invitation was accepted, or that email already has an account. | Sign in normally. If needed, use **Forgot your password?** rather than accepting the invitation again. |
-| A password reset link reports **This link is expired or has already been used.** | The link was used, is over 30 minutes old, or a newer request replaced it. | Open the latest email, or request one new link. |
+| A password reset link reports **This link is expired or has already been used.** | The link was used, its default **one-hour** lifetime has expired, or a newer request replaced it. | Open the latest email, or request one new link. |
 | **Forgot your password?** says **This install sends no mail — ask an owner to set a new password.** | The installation cannot send account links. | Ask an Owner to contact the person operating your Routly service. An Owner cannot remove your second-step requirement through **Users**. |
 | **Two-step verification** has no **Passkeys** section, or the browser refuses the passkey. | The installation or browser does not support this passkey site, or the passkey was refused or already registered elsewhere for your account. | Sign in with your password and second step. Try a supported browser; an Owner cannot add your passkey for you. |
 | The current six-digit code is refused. | The app has a different secret, a new code has replaced it, or its clock is wrong. | Wait for the next code, check the authenticator clock, and try once. Otherwise use one unused backup code. |
