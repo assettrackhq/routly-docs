@@ -9,10 +9,14 @@ import {
   EXPECTED_REFERENCE_COUNTS,
   EXCLUDED_PROGRAMME_SLUGS,
   EXPECTED_SIDEBAR_GROUPS,
+  ALL_PROGRAMME_SLUGS,
+  NAVIGATION_PROGRAMME_GROUPS,
   PROGRAMME_GROUPS,
   PROGRAMME_SLUGS,
   REFERENCE_TOOLS,
   TOOL_NAMES,
+  USER_HELP_PROGRAMME_LABELS,
+  USER_HELP_PROGRAMME_SLUGS,
   assertReferenceRegistry,
   referenceRegistryErrors,
 } from './reference-registry.mjs'
@@ -48,7 +52,7 @@ const sidebarSource = (groups) =>
   `export const sidebar = ${JSON.stringify(
     groups.map((group) => ({
       label: group.label,
-      items: group.slugs.map((slug) => ({ label: slug.split('/').pop(), slug })),
+      items: group.slugs.map((slug) => ({ label: USER_HELP_PROGRAMME_LABELS[slug] ?? slug.split('/').pop(), slug })),
     })),
     null,
     2,
@@ -112,18 +116,36 @@ function makeFixture() {
 
 const validBody = 'A body with a [link](/devices/one/).'
 
+const fullSidebarGroups = () => {
+  const existing = [
+    { label: 'Devices', slugs: ['devices/one'] },
+    { label: 'Footage', slugs: ['footage/one'] },
+    { label: 'Fleet and access', slugs: ['fleet-and-access/one'] },
+  ]
+  return EXPECTED_SIDEBAR_GROUPS.map((label) => ({
+    label,
+    slugs: [
+      ...(existing.find((group) => group.label === label)?.slugs ?? []),
+      ...(NAVIGATION_PROGRAMME_GROUPS.find((group) => group.label === label)?.slugs ?? []),
+    ],
+  }))
+}
+
 test('the registry describes 52 unique MCP tools with the expected per-page counts', () => {
   assert.deepEqual(referenceRegistryErrors(), [])
   assert.doesNotThrow(() => assertReferenceRegistry())
   assert.equal(TOOL_NAMES.length, 52)
   assert.equal(new Set(TOOL_NAMES).size, 52)
   assert.equal(PROGRAMME_SLUGS.length, 36)
+  assert.equal(USER_HELP_PROGRAMME_SLUGS.length, 23)
+  assert.equal(ALL_PROGRAMME_SLUGS.length, 59)
   assert.deepEqual(
     Object.values(REFERENCE_TOOLS).map((tools) => tools.length),
     EXPECTED_REFERENCE_COUNTS,
   )
   assert.deepEqual(EXPECTED_REFERENCE_COUNTS, [7, 4, 10, 4, 7, 5, 5, 10])
   assert.equal(new Set(PROGRAMME_SLUGS).size, 36)
+  assert.equal(new Set(ALL_PROGRAMME_SLUGS).size, 59)
   const referenceGroup = PROGRAMME_GROUPS.find((group) => group.label === 'MCP tool reference')
   assert.deepEqual(referenceGroup.slugs, Object.keys(REFERENCE_TOOLS))
   for (const tool of TOOL_NAMES) assert.match(tool, /^[a-z][a-z0-9_]*$/)
@@ -347,13 +369,7 @@ test('a Screenshot pointing at a missing asset fails and an existing import pass
 function makeFullFixture() {
   const root = mkdtempSync(join(tmpdir(), 'routly-validate-full-'))
   roots.push(root)
-  const existing = [
-    { label: 'Devices', slugs: ['devices/one'] },
-    { label: 'Footage', slugs: ['footage/one'] },
-    { label: 'Fleet and access', slugs: ['fleet-and-access/one'] },
-  ]
-  const programme = PROGRAMME_GROUPS.map((group) => ({ label: group.label, slugs: group.slugs }))
-  const groups = [...existing, ...programme]
+  const groups = fullSidebarGroups()
   write(root, 'src/sidebar.mjs', sidebarSource(groups))
   const allSlugs = groups.flatMap((group) => group.slugs)
   for (const slug of allSlugs) {
@@ -408,7 +424,7 @@ test('full mode passes when every planned article, sidebar group, home link and 
   const { root } = makeFullFixture()
   const result = await validateDocs(root, { full: true })
   assert.deepEqual(result.errors, [])
-  assert.equal(result.stats.articles, 39)
+  assert.equal(result.stats.articles, 62)
   assert.equal(result.stats.toolHeadings, 52)
 })
 
@@ -430,8 +446,8 @@ test('full mode rejects a public promise of /docs/agent-access', async () => {
   )
   const result = await validateDocs(root, { full: true })
   assert.ok(result.errors.some((error) => error.includes('/docs/agent-access')))
-  assert.ok(EXCLUDED_PROGRAMME_SLUGS.every((slug) => PROGRAMME_SLUGS.includes(slug)))
-  assert.equal(EXPECTED_SIDEBAR_GROUPS.length, 8)
+  assert.ok(EXCLUDED_PROGRAMME_SLUGS.every((slug) => ALL_PROGRAMME_SLUGS.includes(slug)))
+  assert.equal(EXPECTED_SIDEBAR_GROUPS.length, 12)
 })
 
 test('default mode allows a planned programme article that is not in the sidebar yet', async () => {
@@ -442,20 +458,24 @@ test('default mode allows a planned programme article that is not in the sidebar
   assert.equal(result.stats.articles, 4)
 })
 
+test('default mode allows a user-help article and link before their sidebar entry exists', async () => {
+  const root = makeFixture()
+  write(
+    root,
+    'src/content/docs/alerts-and-zones/create-an-alert.mdx',
+    article('See [the migration guide](/devices/switch-to-routly/) and [one](/devices/one/).'),
+  )
+  const result = await validateDocs(root)
+  assert.deepEqual(result.errors, [])
+  assert.equal(result.stats.articles, 4)
+})
+
 test('full mode requires a planned programme article in the sidebar; default mode defers its entry', async () => {
   const { root } = makeFullFixture()
-  const existing = [
-    { label: 'Devices', slugs: ['devices/one'] },
-    { label: 'Footage', slugs: ['footage/one'] },
-    { label: 'Fleet and access', slugs: ['fleet-and-access/one'] },
-  ]
-  const groups = [
-    ...existing,
-    ...PROGRAMME_GROUPS.map((group) => ({
-      label: group.label,
-      slugs: group.label === 'Agents and API' ? group.slugs.filter((slug) => slug !== 'agents-and-api/faq') : group.slugs,
-    })),
-  ]
+  const groups = fullSidebarGroups().map((group) => ({
+    ...group,
+    slugs: group.slugs.filter((slug) => slug !== 'agents-and-api/faq'),
+  }))
   write(root, 'src/sidebar.mjs', sidebarSource(groups))
 
   const defaultResult = await validateDocs(root)
@@ -467,6 +487,22 @@ test('full mode requires a planned programme article in the sidebar; default mod
       (error) => error.includes('agents-and-api/faq') && error.includes('is not listed in src/sidebar.mjs'),
     ),
     fullResult.errors.join('\n'),
+  )
+})
+
+test('full mode checks the planned sidebar labels for user-help articles', async () => {
+  const { root } = makeFullFixture()
+  write(
+    root,
+    'src/sidebar.mjs',
+    sidebarSource(fullSidebarGroups()).replace('Create an alert', 'Wrong alert label'),
+  )
+  const result = await validateDocs(root, { full: true })
+  assert.ok(
+    result.errors.some(
+      (error) => error.includes('sidebar label for alerts-and-zones/create-an-alert') && error.includes('Wrong alert label'),
+    ),
+    result.errors.join('\n'),
   )
 })
 
