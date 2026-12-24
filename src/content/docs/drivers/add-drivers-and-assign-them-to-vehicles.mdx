@@ -37,7 +37,7 @@ Use one driver record for the person, their cards or keys, and their time-bounde
 5. Find **Vehicles driven** in the driver's panel and select **Add an assignment**.
 6. Choose the **Unit**, then enter **Began** and **Ended**. Leave **Ended** blank only while this person has the vehicle without a known handover time; that assignment is open-ended, not missing an end by mistake.
 7. Select **Save**. The new row is marked **Manual**.
-8. For a shift change or somebody using a pool vehicle, add another separate period for that driver and vehicle. You can assign two people to one vehicle on the same day using non-overlapping manual periods. The end is exclusive: a shift ending at 16:00 and the next beginning at 16:00 do not overlap. Routly refuses overlapping manual periods for the same person or vehicle, whichever source the earlier assignment used.
+8. For a shift change or somebody using a pool vehicle, add another separate period for that driver and vehicle. You can assign two people to one vehicle on the same day using non-overlapping manual periods. The end is exclusive: a shift ending at 16:00 and the next beginning at 16:00 do not overlap. Routly refuses a new manual period that overlaps an **earlier Manual assignment** for the same person or vehicle.
 
 <Screenshot src={newAssignment} alt="Add an assignment form with Van 3 selected as the unit and Began and Ended dates and times entered for 20 November 2026." caption="Record the driving period in the times shown for this form. A blank end stays current until you end it." />
 
@@ -66,7 +66,7 @@ In **Identifiers**, choose **End** beside a card or key no longer used by this p
 - The driver appears with the required name, optional employee number and intended **Active** or **Left** status.
 - **Identifiers** shows each card or key once. A retired identifier has an end date and remains visible as history.
 - **Vehicles driven** shows the expected vehicle, source and precise local times. Two same-day shifts do not overlap, and a current assignment is deliberately open-ended.
-- **Identifiers** lists **Download** only where a stored tachograph file is available. Its absence does not mean that manual assignment failed.
+- Check available original-file downloads in **Tachograph → Files**, not **Identifiers**. File availability is separate from whether a manual assignment succeeded.
 - If you changed a historical period, reopen its trips and check the driver at the trip start; do not assume any card or key evidence has changed.
 
 ## If it did not work
