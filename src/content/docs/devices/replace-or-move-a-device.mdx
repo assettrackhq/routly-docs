@@ -15,7 +15,7 @@ import availableDevice from '../../../assets/articles/replace-or-move-a-device/a
 
 - **Owner** rights to change units. Check the vehicle, unit name and exact device identifier.
 - A supported device protocol and safe physical installation procedure.
-- A separate, restorable unit record for each vehicle. The organisation's plan may lock the device type or ID.
+- A separate, restorable unit record for each vehicle. An installation may [lock unit device type and identifier changes](https://github.com/assettrackhq/routly/blob/a3791e065ea88c8854b0d26d3bd3a41de4893572/apps/server/src/domain/fleet/locked.ts#L1-L22). This source-backed possibility does not establish a particular demo account's stored setting.
 
 First distinguish the tasks:
 
@@ -35,7 +35,7 @@ These screenshots show demo records, not a physical replacement. The supplied te
 
 1. Open **Objects → Units** and select the vehicle. Check its **Device ID**, current history, alarms and available clips. Use a controlled test vehicle when possible.
 
-   <Screenshot src={history} alt="The demo Van 12 General dashboard showing its identity, status and stored values." caption="Before changing anything, identify the existing unit and check its history. This demo vehicle was left unchanged." />
+   <Screenshot src={history} alt="Van 12 General dashboard showing Distance 4.5 km, Driving time 8m and the current stored values." caption="Current-summary baseline only: Van 12's existing summary and stored values were left unchanged. This is not a before/after history pair; no ID change or after-history was observed." />
 
 2. In **Objects → Units**, use the unit's side panel. If the installation leaves the ID unlocked, select **Device ID** (shown as **Terminal ID** for this camera protocol) and enter the replacement's exact ID, including leading zeroes. The reference implementation keeps the change on the existing unit; a duplicate ID is refused. Change **Device type** only if the replacement really uses a different protocol. The inspected demo unit exposed a read-only identifier instead of an input, so no edit was submitted.
 
@@ -43,7 +43,7 @@ These screenshots show demo records, not a physical replacement. The supplied te
 
    <Screenshot src={availableDevice} alt="Objects Units showing an unclaimed dialling-in camera with a Claim it action and the selected offline Van 12, whose Terminal ID 8617020822 is read-only." caption="The Units panel also shows Van 12's terminal ID as read-only. The unrelated dialling-in terminal was not claimed or assigned to this vehicle." />
 
-3. Confirm that the unit name and receiving device changed as intended. The reference implementation brings the existing unit's associated positions, trips, alarms, clips, sensor data and SIM usage across the ID change; this was not demonstrated in the public demo. Verify recent data against the real replacement's connection time, position and signals. A closing old connection is not proof that the new device has connected.
+3. Confirm that the unit name and receiving device changed as intended. The [server rekey transaction](https://github.com/assettrackhq/routly/blob/a3791e065ea88c8854b0d26d3bd3a41de4893572/apps/server/src/domain/fleet/rekey.ts#L108-L173) brings the existing unit's associated positions, trips, alarms, clips, sensor data and SIM usage across the ID change; this was not demonstrated in the public demo. Verify recent data against the real replacement's connection time, position and signals. A closing old connection is not proof that the new device has connected.
 
 </Steps>
 
