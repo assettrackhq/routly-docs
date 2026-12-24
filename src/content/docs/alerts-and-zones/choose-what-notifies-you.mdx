@@ -1,0 +1,58 @@
+---
+title: "Choose what notifies you"
+description: Enable browser alerts, choose the events that matter and set quiet hours or a temporary mute.
+roles:
+  - Everyone
+lastChecked: "2026-12-24"
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import browser from '../../../assets/articles/choose-what-notifies-you/browser.png';
+import filters from '../../../assets/articles/choose-what-notifies-you/filters.png';
+import quietHours from '../../../assets/articles/choose-what-notifies-you/quiet-hours.png';
+
+Set your own notification rules so the **Left yard at night** alert reaches you without every routine event interrupting you.
+
+For this example, allow browser notifications and listen for critical overnight events, while keeping any temporary unit or event-type mutes under control.
+
+### What you need
+
+- A Routly account of any role and the browser you actually use at work.
+- [An alert with yourself named for a push, pop-up or email](/alerts-and-zones/create-an-alert/). Only an Owner can create that alert; you can change your own notification preferences.
+- A saved unit or event-type mute you understand and can remove if its scope is too broad.
+
+### Set up your notifications
+
+1. Open **Settings > Notifications**. Turn on **In this browser** and accept your browser's permission prompt. If the console instead reports **Blocked**, follow its site-permission instruction below. Routly cannot change a browser refusal for you.
+
+<Screenshot src={browser} alt="Personal Notifications page with In this browser shown as Blocked" caption="Routly reports when its site permission is blocked. This check tells you to correct the browser setting rather than change your alert rules. A task on the board does not require notification permission." />
+
+2. Under **What reaches you**, choose a minimum level under **Only from**. Leave **Event types** as **All**, or narrow it to the types you handle, such as the camera event used for a collision warning. Leave **Unit groups** as **All**, or choose the groups you look after.
+
+<Screenshot src={filters} alt="What reaches you with minimum level, event types and unit groups controls" caption="Empty type and group filters mean All. These personal filters affect push notifications and alert email to you, not the alert log." />
+
+3. Review **Muted**. A unit mute hides that unit's alert push and email to you; a type mute hides that event type across units. Every event stays in the alert log. Select a saved mute's row to remove it and confirm; your choice does not change anybody else's notifications. The current checked console lets you remove saved mutes, but provides no control here for adding a unit, type or expiry. Use the filters above for notifications you deliberately do not want, and ask an Owner to correct an alert that creates unnecessary events.
+4. Open **Quiet hours** and switch it on. The editor uses your browser's time zone. Set **From 20:00** and **To 06:00**, and enable **Let critical through** so a critical overnight yard alert still reaches you. A window runs over midnight when **From** is later than **To**. Setting **From** and **To** to the same time means no quiet hours.
+
+<Screenshot src={quietHours} alt="Quiet hours set from 20:00 to 06:00 in America/New_York, with Let critical through enabled" caption="Quiet hours and mutes control your alert email and push, not the alert log. Only a critical alert can override your quiet hours, and only when you allow this. Saved mutes appear separately below these controls." />
+
+5. Return to **Log > Alerts** and use an existing event to check the alert's name, severity and unit. Test the receiving path with the next real event, not by assuming that a board task creates a browser notification.
+
+### Check it worked
+
+- **In this browser** shows that browser notifications are enabled and no blocked-site instruction appears.
+- **What reaches you** retains your type and unit-group choices after reopening the page.
+- **Quiet hours** shows **20:00–06:00** and your browser's time zone; **Let critical through** is on.
+- The mute list shows the unit or type and any saved expiry. Selecting its row removes the mute.
+- The next suitable firing remains in **Log > Alerts**, even when your own quiet hours or mute holds back its personal notification.
+
+### If it did not work
+
+- **The browser is blocked.** The browser has denied this site permission. Open the site settings from the lock icon in the address bar, set **Notifications** to **Allow**, then return to Routly. Opening the console does not reverse a browser refusal.
+- **An alert is visible, but you receive nothing.** The action names another recipient, your level/type/group filter excludes it, it is muted or quiet hours apply. Check the firing in **Log > Alerts**, your **Muted** list and the alert's recipients before changing the alert rule.
+- **No pop-up appeared while you were away.** A pop-up needs the console open. Use a task for follow-up and push for a browser notification. A pop-up is not produced for everyone merely because a unit's group is selected in your personal preferences.
+- **Nothing arrives after quiet hours end.** Alerts suppressed during those hours are skipped, not held for later delivery. Read the gap in **Log > Alerts** or on the task board.
+- **A mute stopped too much.** The unit or event type applies more broadly than you expected. Find its row under **Muted** and select it to remove the mute. Narrow **What reaches you** for a lasting personal filter rather than changing another person's alert.
+
+### Next step
+
+Review the new alert's action recipients in [Create an alert](/alerts-and-zones/create-an-alert/). Ask your Owner about [Roles and access](/fleet-and-access/roles-and-access/) only if the right person cannot access that alert's units or evidence.
