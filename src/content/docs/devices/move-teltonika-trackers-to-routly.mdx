@@ -1,0 +1,104 @@
+---
+title: Move Teltonika trackers to Routly
+description: Register a Teltonika tracker before changing its server, migrate by the old platform, SMS or Configurator, and prove one vehicle first.
+roles: [Integrator]
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import newTeltonikaUnit from '../../../assets/articles/move-teltonika-trackers-to-routly/new-teltonika-unit.png';
+import checkTheImei from '../../../assets/articles/move-teltonika-trackers-to-routly/check-the-imei.png';
+import commandChannel from '../../../assets/articles/move-teltonika-trackers-to-routly/device-types.png';
+
+Switch an existing Teltonika tracker to Routly. **The unit must exist in Routly before the tracker is redirected**, and its **IMEI must exactly match the 15-digit IMEI the tracker presents**. Old positions, reports and driver scores do not move with it.
+
+Copy the host and TCP port from the intended unit's **Where it dials** panel. These are installation settings, not universal `routly.app` or `app.routly.app` addresses. Select **Teltonika tracker** as the device type, then check the physical model against the manufacturer's matching documentation.
+
+:::caution[Registration and firmware are not universal]
+Routly accepts a device connection on this installation's endpoint, but that is not auto-registration or IMEI insertion into a unit by itself. Current firmware and the unit's exact model can affect settings. Do not extend a tested model-specific route to a whole family without checking that family's documentation.
+:::
+
+## What you need
+
+- The vehicle's tracker model, firmware, IMEI, current configuration and mobile-data SIM details.
+- Access to the old platform, or SMS or Teltonika Configurator access. Not every remote command is available over every channel.
+- A Routly account with the demo role **Manager**. In your own tenant, use the access your operator has assigned to you.
+- Your export from the old provider, made before the route changes. [Switch to Routly from another provider](/devices/switch-to-routly/) covers the records and staged migration.
+
+## Register and redirect the tracker
+
+1. **Save the old records and original tracker settings.** Export the required trips, reports and events first. Save a Configurator backup or a screenshot/export of the main and second server, port, transport and APN settings. That is your rollback route; it is not a full backup of historical activity on a platform.
+
+2. **Add one unit and check its IMEI.** Open **Units → New unit**, choose **Teltonika tracker** under **Device type**, enter the full **IMEI (15 digits)** and give the unit a useful name. The type defines the identifier and parser; it does not take the place of the manufacturer's model/firmware-specific settings.
+
+   <Screenshot src={newTeltonikaUnit} alt="Routly New unit panel with Teltonika tracker selected, a deliberately fictitious 15-digit IMEI and identity fields" />
+
+   Read the IMEI from the device label or configuration and compare every digit. The examples `350000000000001` and `350000000000002` are deliberately fictitious; do not send a real tracker with one of these values.
+
+   <Screenshot src={checkTheImei} alt="Routly Teltonika IMEI field containing a fictitious identifier that must be checked before Add" />
+
+   Select **Add** after checking the identifier. A dial-up/identity banner is not a substitute for creating the unit; the read-only **Where it dials** panel is not where you register an IMEI.
+
+3. **Read the connection details before changing the device.** Select the newly registered unit and its **Where it dials** panel. Copy the displayed host and the Teltonika protocol port. The panel is shown for a unit that has not yet been heard; after connection, check the unit's identity and recent activity. Do not substitute a port from another tenant or a camera listener.
+
+4. **Choose a migration route.** Use only fields actually exposed by your platform and firmware:
+
+   | Old platform or available tool | Route to use |
+   | --- | --- |
+   | Wilink Meitrack / CMSV6 xMoobi | If the old platform offers a direct tracker destination/server setting, change the server and TCP port for the pilot; its cameras use a separate second-server migration route |
+   | Tracksolid Pro | Use Teltonika Configurator or SMS for the tracker itself; do not copy a Jimi camera's SMS command onto a Teltonika tracker |
+   | Wialon | Use the unit's supported direct-device route; do not assume that a telemetry retranslation feed preserves the Teltonika identity or protocol |
+   | Another platform with a destination/server setting | Change its documented destination to the Routly address and TCP port shown above, then continue with the pilot checks |
+   | No suitable platform setting | Use an authorised SMS command or Teltonika Configurator over its supported connection |
+
+   [Routly's Teltonika migration guides](https://routly.app/trackers/) provide the platform-specific command lines, including FMB/FMC examples, and advice to use current firmware. Do not use a quoted example for a different family without checking its parameter list.
+
+5. **Use the matching Teltonika parameter list before sending an SMS.** For the documented FMB920, FMC130, FMM130 and FMU130 parameter lists, server Domain is **2004**, Port is **2005** and Protocol is **2006**; **0** means TCP. Backup Server Mode is **2010**. Confirm these fields on your current model/firmware page before changing the device:
+
+   - [FMB920 parameters](https://wiki.teltonika-gps.com/view/FMB920_Parameter_list)
+   - [FMC130 parameters](https://wiki.teltonika-gps.com/view/FMC130_Parameter_list)
+   - [FMM130 parameters](https://wiki.teltonika-gps.com/view/FMM130_Parameter_list)
+   - [FMU130 parameters](https://wiki.teltonika-gps.com/view/FMU130_Parameter_list)
+
+   The **setparam** syntax is `setparam ID:value;ID:value`, with optional further ID/value pairs. Teltonika's [FMB920](https://wiki.teltonika-gps.com/view/FMB920_SMS_GPRS_Commands), [FMC130](https://wiki.teltonika-gps.com/view/FMC130_SMS_GPRS_Commands), [FMM130](https://wiki.teltonika-gps.com/view/FMM130_SMS_GPRS_Commands) and [FMU130](https://wiki.teltonika-gps.com/view/FMU130_SMS_GPRS_Commands) SMS/GPRS command references define the login, space, password, space and command prefix. If login and password are unset, the official prefix is **two spaces** before `setparam`; configured credentials replace that prefix as documented. Check the model's reference before composing a command. SMS delivery alone is not an acceptance test: read the response and then verify the data arrival on both services.
+
+   For `2010`, choose the value documented for your firmware. For FMB/FMC/FMM Configurator documentation, **Disable** turns off the second server, **Backup** uses it if the main server is unavailable and **Duplicate** sends to both. Duplicate does not insert an IMEI or register a unit automatically: the intended Routly unit must already exist, and the two servers do not share unit records. For a single-server pilot, leave the second server disabled. FMU130 firmware can differ: verify the exposed fields in its parameter list and Configurator rather than assuming the same page layout or mode support.
+
+6. **Or change the route in Teltonika Configurator.** Back up the configuration, open the model's **GPRS → Server settings**, update **Domain** and **Port**, select **TCP**, review **Second Server Settings**, and save to the tracker. Do not change the APN if its mobile-data connection already works. These instructions use the modern Configurator layout whose domain/port labels replaced older Host/Port labels, as recorded by Routly in November 2025.
+
+   Use the manufacturer's matching documentation:
+
+   - [FMB920 GPRS settings](https://wiki.teltonika-gps.com/view/FMB920_GPRS_settings)
+   - [FMC130 GPRS settings](https://wiki.teltonika-gps.com/view/FMC130_GPRS_settings)
+   - [FMM130 GPRS settings](https://wiki.teltonika-gps.com/view/FMM130_GPRS_settings)
+   - [FMU130 GPRS settings](https://wiki.teltonika-gps.com/view/FMU130_GPRS_settings)
+
+   A local configuration write does not prove that the server accepted returned live positions. Do not disconnect your rollback access until the unit works in Routly.
+
+7. **Test one vehicle for a few days.** Confirm the IMEI lands in the intended unit and that positions and required event answers remain current. Do not wait on an inconclusive banner alone: someone must look at the data and compare the two services. Select the unit in **Units**, then use its panel's **More → Open unit page** when you need detailed records.
+
+   <Screenshot src={commandChannel} alt="Routly New unit Device type choices showing Teltonika tracker and its IMEI requirement before registration" />
+
+   The demo form verifies the control names and identifier rule only. New units are not saved for these captures, and no screenshot proves an SMS change or a physical tracker connection.
+
+8. **Move the remaining trackers in batches.** Recheck model, IMEI, server and port for each group. Keep the old account read-only for the export and comparison window, and cancel it only after all units and required records are accepted.
+
+## Check it worked
+
+- The intended unit reaches an **Online** state and has recent records in Routly after the IMEI and server change.
+- The incoming identifier matches the entered IMEI and lands in the same unit rather than another unit or only a dial-in prompt.
+- The vehicle's new trips, positions and required command responses work over the parallel-test period.
+- The original server settings remain available until you are ready to retire the old contract.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The tracker never appears in the intended Routly unit | The tenant host/port is wrong, or its IMEI differs from the tracker's record | Recheck **Where it dials**, correct the unit identity, then reconnect; a camera or dial-in message alone is not registration |
+| The tracker sends but remains an unknown device | No unit with that exact IMEI existed before the tracker connected | Correct the unit identity first, check the device's configuration, then reconnect; do not treat a camera dial-in event as registration |
+| The tracker connects but expected values are missing | The record is landing with another device type or structure, or a forwarded feed drops fields | Correct the device type/route, verify actual record values and test the response you need rather than accepting any incoming packet |
+| The SMS receives no confirmation | SIM connectivity, SMS format, login/password prefix or param support differs | Check the family's SMS and parameter docs, use the correct two-space form only when credentials are unset, and use Configurator through its supported connection if remote access remains uncertain |
+| Stopping both-server mode loses the old history view | Old history remains on the old platform; device redirection is not a history transfer | Restore exports from the old service before closure; do not replace that recovery with an invented backfill |
+
+## Next step
+
+Return to [Switch to Routly from another provider](/devices/switch-to-routly/) to compare the pilot, migrate the remaining fleet and close the old contract last.

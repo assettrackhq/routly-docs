@@ -1,0 +1,87 @@
+---
+title: Move cameras from Howen VSS, Streamax Ceiba, Tracksolid Pro, Wialon or Traccar
+description: Add Routly to a supported camera's second server, check its channels and video, and keep the original platform until the pilot succeeds.
+roles: [Integrator]
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import newCamera from '../../../assets/articles/move-cameras-from-other-platforms/new-camera-unit.png';
+import cameraIdentity from '../../../assets/articles/move-cameras-from-other-platforms/camera-identity.png';
+import cameraFeatures from '../../../assets/articles/move-cameras-from-other-platforms/camera-features.png';
+import cameraDials from '../../../assets/articles/move-cameras-from-other-platforms/camera-dials.png';
+
+Move one compatible camera first, then move the others in controlled batches. Where the camera and its firmware support a second server, its original platform can keep the first server while Routly uses the second. This is not automatic: two address fields do not guarantee that every model sends every channel, live stream and recorded clip to both platforms.
+
+**Old trips, reports, clips, snapshots and driver scores do not migrate.** Export the old reports and claim the clips you need locally while the old service is still available. Keep the old account through the export and parallel-test period.
+
+:::caution[Check the exact model and firmware first]
+A supported second-server slot is essential. If the current firmware has no such slot, stop before replacing the original server: check the model-specific migration guide for an update route or use replacement equipment. Do not infer firmware compatibility from a model family or another camera's successful migration.
+:::
+
+## What you need
+
+- The MDVR's exact model, firmware, serial number or terminal identifier, and channel layout.
+- Access to the original platform, a backup of its current primary and second-server settings, and a supported rollback route.
+- Exports of required old records and locally claimed clips for open claims.
+- A Routly account with the demo role **Manager**. In your own tenant, use the access your operator has assigned to you.
+- The camera powered and connected for a few days of normal test journeys. Check its mobile-network requirements with the supplier.
+
+## Add Routly as the camera's second server
+
+1. **Decide whether to keep or replace the camera.** Choose a model whose published migration route supports a second server. Replace incompatible equipment instead of overwriting the only working server. Save the old trips, reports and clips before changing its route. Record the current firmware, both server addresses and both ports as your rollback settings.
+
+2. **Add the Routly unit before redirecting anything.** Open **Units → New unit**, select **JT/T 808 camera (BSJ, Jimi, Streamax…)** under **Device type**, enter a useful name and optional plate, and enter the exact **Terminal ID (6 to 20 digits)** the camera presents. The form accepts **1–4 channels**; this is not a promise that a recorder's additional physical channels are supported.
+
+   <Screenshot src={newCamera} alt="Routly New unit panel with JT/T 808 camera selected, a fictitious Terminal ID and the channel-count control" />
+
+   Compare the identifier with the old platform and camera label. The example below is deliberately fictitious. Select **Add** only after checking the real identifier.
+
+   <Screenshot src={cameraIdentity} alt="Routly camera Terminal ID editor containing a fictitious identifier before Add is selected" />
+
+3. **Read your Routly connection address.** Select the newly registered unit before it has connected and copy the host and relevant camera ports from **Where it dials**. These are installation settings, not universal Routly addresses or ports. If **Units** displays **A camera is dialling in**, compare its **Device ID**, **IP address** and first/last-seen times with your pilot. An unclaimed connection does not create the intended unit for you; create the Routly unit first.
+
+4. **Find the second server for your original platform.** Use the published route for the exact platform and model. These sources describe the supported location and the limits; they do not establish a universal submenu across firmware versions:
+
+   | Original platform | Second-server route and limit |
+   | --- | --- |
+   | **Howen VSS** | The [Howen VSS migration guide](https://routly.app/migrate/howen-vss/) uses the recorder's second slot for JT/T 808 while VSS keeps the first. The accompanying [Howen ME connection guide](https://routly.app/platform/howen/) names that slot **JTBASE**. Live video and clips depend on firmware. Check the model and build first. |
+   | **Streamax Ceiba** | The [Ceiba migration guide](https://routly.app/migrate/streamax-ceiba/) uses a second server set to **JT/T 808 and JT/T 1078**. If the firmware takes no second server, Routly says the move starts with an update; verify that route before applying it. |
+   | **Tracksolid Pro** | The [Tracksolid Pro migration guide](https://routly.app/migrate/tracksolid-pro/) moves supported Jimi IoT/Concox cameras with **one SMS containing the Routly host and port**. Get the command for the exact model from that migration route; do not reuse another vendor's command format. Use the address read from **Where it dials**. |
+   | **Wialon** | The [Wialon video migration guide](https://routly.app/migrate/wialon-video/) puts the camera's second **JT/T 808** server on Routly for video and keeps Wialon's first server for tracking. It does not transfer the old archive. A data retranslation from Wialon is not this direct camera route. |
+   | **Traccar** | The [Traccar migration guide](https://routly.app/migrate/traccar/) keeps Traccar for tracking and uses the camera's second server for Routly camera events, clips and SD-card footage. This still depends on the individual camera's support; it does not transfer Traccar history. |
+
+   The public pages do not provide a universal model/firmware menu tree or a universal SMS command. Do not invent one from another manufacturer's interface. Arrange the exact-model check and SMS command through the published migration route when it is not supplied by your installer.
+
+5. **Update only the supported second-server route.** Keep the old primary server unchanged. Enter the copied Routly host and port in the second server using the exact-model procedure. For Tracksolid Pro, send the model-specific SMS supplied through its migration route. If your exact firmware has no second slot, stop and use its supported update procedure rather than guessing or replacing the working primary.
+
+6. **Run one vehicle in parallel for a few days.** Do not regard an active **Units** record as proof of video. Compare the camera identity, positions, required events and timestamps in both platforms. Check each required live channel, **MDVR status**, **Storage**, recorded-video recall and an evidence claim independently.
+
+   <Screenshot src={cameraFeatures} alt="Demo camera unit's model and channel details for the pilot identity check; no firmware migration is tested" />
+
+   The screenshot shows the public demo's existing records, not a successful migration of your physical camera. The public demo cannot prove firmware compatibility, simultaneous live video or successful recall from a real recorder.
+
+7. **Migrate the remaining cameras in controlled batches.** Keep the old platform's first server and your rollback settings throughout each pilot. Repeat the identity, route, stream, storage and recall checks before moving the rest. Cancel the old contract only after every unit and export is accepted.
+
+## Check it worked
+
+- The camera's incoming identifier matches the unit that you deliberately registered, not only an unclaimed dial-in message.
+
+  <Screenshot src={cameraDials} alt="Routly Units A camera is dialling in panel showing an unclaimed camera Device ID, IP address and first/last-seen times" />
+
+- The original platform remains available during the test where its supported primary server is retained.
+- Every required live channel works, and **MDVR status**, **Storage**, recorded-video recall and an evidence claim are checked separately.
+- The remaining cameras are migrated and accepted, old records and clips are already exported, and only then is the old contract closed.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The exact camera interface has no second server | Firmware or hardware support differs from another tested model | Keep the original primary; check the model-specific update or replacement route through the published migration guide |
+| A Tracksolid command is rejected or has no effect | The SMS format or command differs by camera model, or the mobile route failed | Get the exact-model command through the Tracksolid migration route; check delivery and the device response, not just the sent message |
+| Positions arrive but video does not | The camera's second-server/video support differs from its tracking support | Check firmware, channel support and the second server's protocol separately; continued Wialon/Traccar tracking is not a video acceptance test |
+| An identifier appears under **A camera is dialling in**, not in the intended unit | No pre-registered Routly unit matched the incoming identifier | Compare **Device ID** with the registered Terminal ID, correct the Routly identity, then reconnect the pilot |
+| Storage or old clips are unavailable | Camera connectivity/storage is separate from platform presence, or the old archive never migrated | Check **MDVR status** and **Storage**, test recall after connectivity, and retrieve the old-platform archive while access remains |
+
+## Next step
+
+Return to [Switch to Routly from another provider](/devices/switch-to-routly/) to compare the pilot, migrate the remaining fleet and close the old contract last.
