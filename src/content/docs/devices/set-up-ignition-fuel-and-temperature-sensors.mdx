@@ -13,7 +13,7 @@ Turn an input from a tracker or attached sensor into a useful reading on a unit'
 
 ## What you need
 
-- An Owner or Operator account. You also need configuration access to shared **Sensor templates**. The demo user has **No access** to those templates; no template was applied or verified here.
+- **Owner** rights to edit unit sensors and shared **Sensor templates**. The demo user has **No access** to those templates; no template was applied or verified here.
 - A unit whose tracker and sensors are connected according to the device manufacturer's instructions.
 - The installer's measured raw-to-value pairs, including an appropriate known temperature or known fuel volume at each calibration point.
 
@@ -25,7 +25,7 @@ Turn an input from a tracker or attached sensor into a useful reading on a unit'
 
 2. Give the sensor a clear **Name**, **Type**, **Unit** and **Icon**. Use only a field or expression supported by the device. Open **Reads as** to map incoming values to meaningful display text; ignition's Boolean input has **On** and **Off** meanings.
 
-   In **Logic**, choose the validator and **Missing value** behaviour. **Skip** avoids treating an old reading as current; **Use value** retains the previous one. **Maximum repeat** applies when retaining a previous value. Leave **Shown** enabled for a dashboard reading and use **Preview** to inspect how a real input evaluates before saving.
+   In **Logic**, choose the validator and **Missing value** behaviour. **Skip** omits an unavailable reading. **Use value** displays the number entered in its **Value** field instead; this does not create a physical signal. Leave **Shown** enabled for a dashboard reading and use **Preview** to inspect how a real input evaluates.
 
    <Screenshot src={readsAs} alt="The ignition sensor's Formula, Reads as, Logic and Shown controls." caption="Map the input to useful displayed meanings. The visible formula and mappings are from the demo's existing sensor and were not changed." />
 
@@ -35,9 +35,9 @@ Turn an input from a tracker or attached sensor into a useful reading on a unit'
 
    <Screenshot src={calibration} alt="The demo fuel sensor editor's Calibration field with an Add control and no configured points." caption="The empty Calibration field is shown, not measured calibration data. The reference editor accepts a Raw and Value pair for each measured point; no such check was possible in the demo." />
 
-4. Save the sensor. Check that a real value appears on the **Sensors** table, not merely a sensor name. For ignition, perform an authorised engine on/off check. For fuel and temperature, compare displayed values with actual volumes or a reference thermometer.
+4. For a new sensor, choose **Add** after its formula preview has answered successfully. An existing sensor keeps each change as it is made; a formula change is kept after its preview has answered successfully. Check that a real value appears on the **Sensors** table, not merely a sensor name. For ignition, perform an authorised engine on/off check. For fuel and temperature, compare displayed values with actual volumes or a reference thermometer.
 
-5. With permission, open **Settings → Sensors** and choose a template's **Apply to group** action. Select the one destination group, inspect its scope and confirm. For one unit, instead use that unit's **Template** selector. **Settings → Sensors** reported **No access** to the demo user, so the source-backed group operation was not exercised here.
+5. As an **Owner**, open **Settings → Sensors** and choose a template's **Apply to group** action. Select the one destination group, inspect its scope and confirm. For one unit, instead use that unit's **Template** selector. **Settings → Sensors** reported **No access** to the demo user, so the source-backed group operation was not exercised here.
 
    In the apply or leave flow, choose the underlying sensor to update with **Switch to**, inspect the preview and preserve intentional local calibration. Do not apply an ignition template as though it were an entire fuel-sensor configuration.
 
