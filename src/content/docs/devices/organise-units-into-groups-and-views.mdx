@@ -1,0 +1,87 @@
+---
+title: Organise units into groups and views
+description: Use overlapping groups for unit selection, and dashboard views for the cards each unit needs.
+roles: [Integrator, Dispatcher]
+lastChecked: '2026-12-24'
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import members from '../../../assets/articles/organise-units-into-groups-and-views/group-overlapping-memberships.png';
+import filter from '../../../assets/articles/organise-units-into-groups-and-views/filter-units-by-group.png';
+import report from '../../../assets/articles/organise-units-into-groups-and-views/group-report-scope.png';
+
+Groups and views have different jobs:
+
+- A **unit group** is a named, editable list of units. Membership is not exclusive: the demo's Van 3 belongs to both **Miami depot** and **Vans**.
+- A **view** is a dashboard card layout with a period and target. **Shown on** targets one unit, individual units, a group or every unit. It is not a saved search filter.
+
+## What you need
+
+- Existing units and a clear group naming scheme.
+- **Owner** rights for shared unit groups and views. Others may still filter and run reports permitted by their role.
+- Existing memberships and saved reports/alerts to review before changing a shared group.
+
+## Create and use a group
+
+<Steps>
+<ol>
+<li>
+<p>Open <strong>Objects → Units → Unit groups</strong>. Choose <strong>New group</strong>, name it and select its members. Save the group.</p>
+<p>To put a unit into multiple groups, select it in each group's editor. Removing a group does not remove its units, but do check reports, alerts and views that refer to the group first.</p>
+<Screenshot src={members} alt="The Miami depot group editor with selected vehicles, including Van 3, and Cancel." caption="The real demo Miami depot group contains Van 3. The filter below demonstrates that the same van also belongs to Vans. Nothing was saved in this editor." />
+</li>
+<li>
+<p>Type a group name in the <strong>Objects → Units</strong> search field and select its <strong>Group</strong> suggestion. Check the resulting filter chip and the listed units. Clear the chip to return to all units.</p>
+<p>Combine this filter with text search to narrow down within its members. A filter does not edit membership or create a dashboard.</p>
+<Screenshot src={filter} alt="The unit list filtered by Vans with its group chip and member Van 3." caption="Filter to Vans. Van 3 is a member here as well as in Miami depot, demonstrating overlapping membership." />
+</li>
+<li>
+<p>In <strong>Reports</strong>, open the report to inspect and choose its <strong>Units</strong> control. Select the group's checkbox and close the picker. Inspect the resulting unit rows and period before saving or scheduling a separate report.</p>
+<Screenshot src={report} alt="The demo report's Units picker with the Vans group selected." caption="The real demo Trips report can select groups in its Units scope. Scope changes were inspected, not claimed as a new saved or scheduled report." />
+</li>
+<li>
+<p>In <strong>Settings → Alerts</strong>, open an alert's <strong>Units</strong> control. Keep <strong>All units</strong>, or select <strong>Selected</strong> and choose a group. Save the alert only after checking its summary and current members. Changing shared membership subsequently changes that alert's unit set.</p>
+<p>A group can also be selected by a sensor template's <strong>Apply to group</strong> action. That applies the template to the members of one group in one write, so inspect that selection before confirming.</p>
+</li>
+</ol>
+</Steps>
+
+## Create a dashboard view
+
+<Steps>
+
+1. From **Objects → Units**, choose the view menu's **Views**. For a new view, enter a name such as `Vans daily`. When starting on one unit, choose **Every unit** as its target to enter the shared editor.
+2. Under **Shown on**, select a group, **Every unit**, or **Individual units**. On a unit page, **Only [unit name]** keeps the view on that unit.
+3. Add and arrange only the cards whose intended units supply data. Choose the period and save. A group selects where the view applies; it neither supplies sensor readings nor automatically creates cards.
+
+   The view's **Shown on** controls and save behaviour below are verified against the reference implementation; the deployed demo did not provide a verified new-view capture. No shared dashboard view was created during capture.
+
+4. Open an included unit and check for the view and its cards. Check an excluded unit too. On a unit's own page, saving without a target can remove that view from all units; heed that warning.
+
+</Steps>
+
+## Check it worked
+
+1. Filter to each of the two groups and confirm the same known van appears in both. Clear the filter and confirm all accessible units return.
+2. Report on a small known period and compare its unit rows with group membership. Verify alert selections before enabling notifications.
+3. Check the intended view tab appears on an included unit but not an excluded one. Check the cards and period are correct rather than merely the view name.
+
+## If it did not work
+
+- **Symptom:** A unit is missing from a second group.
+  **Cause:** Membership is stored separately in each group.
+  **Action:** Open that group's editor and select the unit. Do not recreate a group to copy memberships.
+- **Symptom:** Group or view editing is unavailable.
+  **Cause:** Shared fleet settings are read-only for your role.
+  **Action:** Ask an **Owner** to review the configuration instead of creating a misleading private dashboard.
+- **Symptom:** An alert or report selects unintended vehicles.
+  **Cause:** Membership changed or the wrong units/groups were selected.
+  **Action:** Check both the saved scope and current group membership. Require someone responsible for the live alert and report to verify them.
+- **Symptom:** A view appears on the wrong units or has disappeared.
+  **Cause:** Its **Shown on** target differs from what you intended, or a unit-specific view had no target.
+  **Action:** Inspect the shared view's target and recreate a removed unit view if necessary. Grouping cannot add missing sensor data; check sensor setup separately.
+
+## Next step
+
+When grouped dashboards need derived readings, [set up ignition, fuel and temperature sensors](/devices/set-up-ignition-fuel-and-temperature-sensors/). No existing shared group, view or alert was saved during capture; report generation and alert assignment were inspected but not executed.

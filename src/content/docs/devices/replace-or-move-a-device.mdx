@@ -1,0 +1,94 @@
+---
+title: Replace a device or move it to another vehicle
+description: Replace a device without losing a vehicle's history, or move it without mixing two vehicles' records.
+roles: [Integrator, Dispatcher]
+lastChecked: '2026-12-24'
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import history from '../../../assets/articles/replace-or-move-a-device/replacement-before-history.png';
+import unitDeviceId from '../../../assets/articles/replace-or-move-a-device/unit-device-id.png';
+import availableDevice from '../../../assets/articles/replace-or-move-a-device/available-device-and-read-only-id.png';
+
+## What you need
+
+- **Owner** rights to change units. Check the vehicle, unit name and exact device identifier.
+- A supported device protocol and safe physical installation procedure.
+- A separate, restorable unit record for each vehicle. An installation may [lock unit device type and identifier changes](https://github.com/assettrackhq/routly/blob/a3791e065ea88c8854b0d26d3bd3a41de4893572/apps/server/src/domain/fleet/locked.ts#L1-L22). This source-backed possibility does not establish a particular demo account's stored setting.
+
+First distinguish the tasks:
+
+- **Replace a device in the same vehicle:** change **Device ID** on the vehicle's **existing unit**. The reference backend moves that ID's positions, trips, alarms, clips, sensor data and SIM usage to the same unit. That preserves the vehicle's existing sensor configuration and history.
+- **Move a camera to another vehicle:** use the old unit for the old vehicle and a registered or new unit for the receiving vehicle. Do not merely reassign the old unit to the new vehicle; that would mix the vehicles' histories.
+- **Remove a sold vehicle:** use the unit's Remove action, which moves it to Trash. Its retained history is not part of a replacement exercise.
+
+<Aside type="caution" title="Take the device out of service before moving it">
+Park the vehicle safely. A duplicate device ID is refused; never invent an ID to bypass it. Changing configuration does not move a physical SIM or certify that the replacement has connected.
+</Aside>
+
+These screenshots show demo records, not a physical replacement. The supplied test unit, **VOV_Truck_2**, was not found in the deployed **Demo fleet · Miami**. The inspected offline unit **Van 12** exposes its ID as **Copy** or read-only **Terminal ID**, and no replacement ID was changed. Its before/after history comparison could not be performed. The backend history behaviour below is from the reference implementation, not a demo or hardware result.
+
+## Replace a device in the same vehicle
+
+<Steps>
+
+1. Open **Objects → Units** and select the vehicle. Check its **Device ID**, current history, alarms and available clips. Use a controlled test vehicle when possible.
+
+   <Screenshot src={history} alt="Van 12 General dashboard showing Distance 4.5 km, Driving time 8m and the current stored values." caption="Current-summary baseline only: Van 12's existing summary and stored values were left unchanged. This is not a before/after history pair; no ID change or after-history was observed." />
+
+2. In **Objects → Units**, use the unit's side panel. If the installation leaves the ID unlocked, select **Device ID** (shown as **Terminal ID** for this camera protocol) and enter the replacement's exact ID, including leading zeroes. The reference implementation keeps the change on the existing unit; a duplicate ID is refused. Change **Device type** only if the replacement really uses a different protocol. The inspected demo unit exposed a read-only identifier instead of an input, so no edit was submitted.
+
+   <Screenshot src={unitDeviceId} alt="Van 12 Settings with JC450 model, four camera channels, and Device ID 8617020822 displayed beside a Copy icon rather than an editing control." caption="Van 12's own Settings shows device ID 8617020822 as Copy, not an editable field. No replacement identifier was entered." />
+
+   <Screenshot src={availableDevice} alt="Objects Units showing an unclaimed dialling-in camera with a Claim it action and the selected offline Van 12, whose Terminal ID 8617020822 is read-only." caption="The Units panel also shows Van 12's terminal ID as read-only. The unrelated dialling-in terminal was not claimed or assigned to this vehicle." />
+
+3. Confirm that the unit name and receiving device changed as intended. The [server rekey transaction](https://github.com/assettrackhq/routly/blob/a3791e065ea88c8854b0d26d3bd3a41de4893572/apps/server/src/domain/fleet/rekey.ts#L108-L173) brings the existing unit's associated positions, trips, alarms, clips, sensor data and SIM usage across the ID change; this was not demonstrated in the public demo. Verify recent data against the real replacement's connection time, position and signals. A closing old connection is not proof that the new device has connected.
+
+</Steps>
+
+## Move a camera to another vehicle
+
+<Steps>
+
+1. Record the camera ID, type and channel settings. Park and disconnect it safely.
+2. On the original unit, clear or change its device assignment only while the camera is out of service. Assign the camera's exact ID to the receiving vehicle's registered unit, or create a new unit for it. A unit on a locked plan may require help from an Owner.
+3. Preserve both vehicle identities and unit IDs. Check the earlier journeys on each unit and inspect new incoming data. Fit a separate replacement camera to the original vehicle by changing that original unit's ID, not by moving the receiving vehicle's record back.
+
+</Steps>
+
+## Remove a sold vehicle
+
+<Steps>
+
+1. On **Objects → Units**, select the vehicle and check its name and Device ID. Choose **Remove** and confirm. Do not use removal to replace a camera in the same vehicle.
+2. To reverse a recent mistaken removal, open **Settings → Trash**, find its **Vehicle** row and choose **Restore**. Check the row's **Kept until** date.
+
+   The reference implementation moves a removed Vehicle record to Trash, with a retained-until deadline and Restore action. No isolated record was removed in the demo to demonstrate this operation.
+
+3. Restore before the record expires. The shipped server's default retention is **30 days**; an installation can configure a different policy. Restoration cannot merge a different newly created vehicle's history.
+
+</Steps>
+
+## Check it worked
+
+- **Replacement:** the same vehicle and unit retain earlier trips, alarms, sensor history, available clips and SIM usage. New telemetry comes from the replacement's ID.
+- **Move:** the old and receiving vehicles keep separate unit records. The moved camera reports to the receiving vehicle; no new camera data remains attached to the old vehicle.
+- **Removal:** the unit no longer appears in active units. A restorable Vehicle row has the expected **Kept until** date and is restored when chosen.
+- **Hardware:** verify the real device's connection, timestamp, signals and latest position. These checks were not possible against the demo alone.
+
+## If it did not work
+
+- **Symptom:** Device ID or Device type is read-only.
+  **Cause:** A locked plan, device state or insufficient Owner permission.
+  **Action:** Stop and ask an Owner to check the unit and plan. Do not recreate an operational vehicle to evade the restriction.
+- **Symptom:** The ID is refused or data arrives on the wrong vehicle.
+  **Cause:** The ID is invalid for its protocol, already belongs to another unit, or was left attached to the old unit after a move.
+  **Action:** Compare the exact device label, identifier, protocol and both unit records. Withdraw the unsafe configuration and ask an Owner to assess any mixed history.
+- **Symptom:** Restore is unavailable.
+  **Cause:** The retention period elapsed or the record cannot be restored safely.
+  **Action:** Check the Trash dates, retain the record's details and seek recovery support. Do not claim that a fresh unit restores deleted history.
+
+## Next step
+
+Once installation and connection checks pass, [set up ignition, fuel and temperature sensors](/devices/set-up-ignition-fuel-and-temperature-sensors/) using the replacement device's actual documentation.
