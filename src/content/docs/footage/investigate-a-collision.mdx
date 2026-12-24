@@ -1,0 +1,73 @@
+---
+title: Investigate a collision
+description: Preserve every camera view promptly, then compare the clip, route, speed and sensor context without overstating what the evidence shows.
+lastChecked: 2026-12-24
+roles: [Dispatcher]
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import tasksBoard from '../../../assets/articles/investigate-a-collision/tasks-board.png';
+import playbackCamerasAndSensors from '../../../assets/articles/investigate-a-collision/playback-cameras-and-sensors.png';
+import eventContext from '../../../assets/articles/investigate-a-collision/event-context.png';
+
+Use the **first ten minutes** to preserve footage and establish the limits of the available evidence, not to conclude what happened. Start with **Tasks** if an alarm exists; otherwise use **Monitoring → Playback** to find the vehicle around its reported time and address. Preserve the requested time window on **every** configured camera before looking only at the obvious view; configured channels differ between installations. An SD card can overwrite its oldest recording while a cloud clip can be deleted on its retention date. A camera offline, a refused request or unavailable footage is not evidence that a collision did not happen.
+
+## What you need
+
+- A Routly dispatcher account with access to the events and clips. Use the [footage-locking guide](/footage/keep-and-lock-footage/) for the exact hold controls and permissions.
+- The vehicle, its recording zones and the approximate time and place supplied by the driver or another reporter. Do not edit event assignments to make an out-of-zone event fit your search.
+- The vehicle's configured camera channels and their actual views, from your approved equipment records.
+- Time to wait for an offline camera. Make the request promptly; do not postpone it while you find a witness or decide whether the report will become a claim.
+
+## Steps
+
+1. Write the reported **date, approximate time, address and vehicle** in the incident record. Ask which direction the vehicle was travelling and whether the report concerns an alarm or unreported collision. Keep those reports separate from what you later see.
+
+   <Screenshot src={tasksBoard} alt="The Tasks board filtered to Pedestrian, showing three sample vehicles, statuses, times and addresses" caption="Start from an existing task when an alarm exists, then open its evidence card." />
+
+2. **Preserve every camera view first:** submit a request for every relevant camera before the dashcam's SD window can be overwritten. Include the credible surrounding time window, but do not change the vehicle or incident report to fit a request. If an alarm exists, open **Tasks**, select the card and use **Full screen** to see its footage and evidence together. If the clock is uncertain, keep the request within the allowed lookback but include the credible surrounding window. **Select all** chooses every configured channel, not every surrounding vehicle.
+
+   If there is **no alarm**, open **Monitoring → Playback**, select the vehicle and use **Date range** to choose its day. Use the suggested periods or the calendar's **From** and **To** fields for the rough-time window, then inspect the track against the reported address. Select **Request**, including every configured camera. For the form's incident type, window and submission procedure, follow [Watch live video and pull SD-card footage](/footage/watch-live-video-and-pull-sd-card-footage/). Playback can search a time and map track; it is not an open-ended global address search.
+
+3. **Lock the relevant cloud clips** by following [Keep and lock footage](/footage/keep-and-lock-footage/). Record the camera and incident reference in your handover notes. Locking preserves cloud clips; it does not preserve overwritten card recordings. A request protects nothing that has not yet reached the server: leave **Queued** or **Coming soon** requests waiting while the camera is offline. Camera operators can refuse or stop a request, and storage, network and policy limits apply.
+
+4. Open the event's cloud footage beside its **map, speed graph and sensors**. Compare the reported time, position and movement with the video before deciding which moments matter. Record gaps as gaps; do not fill them from what you expected to happen.
+
+   <Screenshot src={playbackCamerasAndSensors} alt="Monitoring Playback in light theme, showing Units, Date range, camera choices, selected sensor panels and the Request footage button" caption="Playback groups period, cameras and sensors for recovery. Camera choice alone does not retrieve missing footage." />
+
+5. Focus the player, then activate **1×** until it shows **1/2×** (half speed); the event player cycles through 1×, 2× and 1/2×. Pause and focus the playback timeline, then use **Left Arrow** and **Right Arrow** to step by 2 seconds. Hold **Shift** with either arrow for a 10-second step. Record the actual time window you inspect; do not call these timeline steps frame-accurate measurements.
+
+
+6. Review the forward, road-facing, cabin, rear and any other available views. Note what each camera can and cannot see: blind spots, glare, rain on the lens, obstructions and edited or unavailable periods. Other cameras add context but are not automatically footage of the collision itself.
+
+7. Compare the different information sources. On an event card, **Weather** can show temperature, precipitation and an ice-risk indication when available. Treat it as contextual data, not proof of the road surface or visibility at the event time. **Weather not known** means it is unavailable; do not fill that gap from an assumption. Do not assume Playback has a weather panel.
+
+8. Choose up to **five configured sensor panels** with the **Sensors** section’s **+ Sensor** control. Compare each sensor's own unit and value range with speed and position. Sensor selection does not determine the clips included in a package. Use [Share a clip safely](/footage/share-a-clip-safely/) for any separate sensor-sharing decision.
+
+   <Screenshot src={eventContext} alt="An event's Sensors section in light theme, with Speed selected and a marker on the time ruler" caption="Compare the clip with selected sensor evidence. Available panels and values depend on the unit's configuration." />
+
+9. **Record what is known and what remains uncertain:** the video's displayed time, the reported time, the vehicle's recorded speed and the selected sensor ranges are not independent proofs of one another. Record gaps instead of filling them. Displayed times are formatted in the selected viewer timezone, while a package records machine-readable UTC values; device, camera and processing times can differ. A displayed speed comes from recorded vehicle telemetry, not an independent check of the video. Sensor availability and readings also depend on the unit configuration. Record discrepancies and missing timestamps; do not infer a cause or legal responsibility from one reading.
+
+## Check it worked
+
+- Every configured camera is accounted for: its relevant clip is on hold, or its request remains waiting, was refused, stopped, unavailable or attached to footage with no usable view.
+- Your observation list identifies the camera, vehicle, displayed timezone, reported address and time window, and clearly distinguishes observation from interpretation.
+- Any gaps in your inspection are recorded. The available evidence may not establish an exact frame, calibrated speed or independent weather measurement.
+- You compared the available angles with the route, speed and selected sensor ranges, without claiming that five panels means five attached clips or exact synchronisation to each video frame.
+- Cloud clips are held independently of their original SD recordings. An offline request is still waiting; **Pending thumbnail** next to an available cloud clip means only its thumbnail is still arriving.
+
+## If it did not work
+
+- There is no task for the reported collision. **Cause:** the reporter has an address and rough time but no alarm, or the alarm is outside its recording zone. **Action:** use **Monitoring → Playback** and the unit history, day and track to locate that vehicle. Check its permitted zones with an owner rather than reassigning somebody else's event.
+
+- A camera is offline or its request stays queued. **Cause:** the camera has not received or completed the pull; refusal and other limits can also stop progress. **Action:** leave the request to wait for the camera to reconnect, follow the [Status guide](/footage/watch-live-video-and-pull-sd-card-footage/#check-the-request-status), and record any missing evidence. Do not repeatedly submit duplicate requests.
+
+- The clip shows activity but not the collision. **Cause:** the wrong time or channel, an obstructed angle or gaps in the recording. **Action:** review the other requested cameras and the surrounding reported window. State the limitation; a moving clip is not proof of a clear view.
+
+- A sensor seems inconsistent with speed or movement. **Cause:** it is a different signal, has a different sampling or value range, or is unavailable. **Action:** record the sensor name and shown unit, the vehicle speed and the uncertainty separately. Do not convert a relative graph reading into an unsupported collision measurement.
+
+- An incident package is missing a camera you requested. **Cause:** a request can still be pending or have failed, and footage that is not yet available is not added to the archive; pending footage does not itself disable **Download package**. **Action:** let its evidence request finish and refresh the event before using the [evidence-package workflow](/footage/prepare-an-evidence-package/). Compare the report and ZIP with all requested channels, and disclose any material not included. Never treat an incomplete set of clips as proof that every channel was recoverable.
+
+## Next step
+
+[Prepare an evidence package for an insurer or the police](/footage/prepare-an-evidence-package/) when the reachable clips have arrived, with the driver's statement and other material kept separately where Routly has no upload facility.

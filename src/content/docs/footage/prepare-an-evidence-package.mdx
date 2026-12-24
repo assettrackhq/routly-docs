@@ -1,0 +1,77 @@
+---
+title: Prepare an evidence package for an insurer or the police
+description: Download an incident's clips, checksums and recorded context, then preserve and share the material responsibly with statements and witness details.
+lastChecked: 2026-12-24
+roles: [Dispatcher]
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import packageDownload from '../../../assets/articles/prepare-an-evidence-package/package-download.png';
+import retainedClip from '../../../assets/articles/prepare-an-evidence-package/retained-clip.png';
+import accessHistory from '../../../assets/articles/prepare-an-evidence-package/access-history.png';
+
+Routly can package one event's available footage with its recorded context. This is a preservation and handover workflow, not a guarantee of legal admissibility or a complete account of the collision. The recipient, police and your organisation's privacy and records procedures determine what else is needed.
+
+## What you need
+
+- A Routly dispatcher account with access to the event and **Media download** permission. Only an owner can read **Log → Audit**; ask the owner to verify access history when that is required.
+- The event, vehicle and incident window checked using [Investigate a collision](/footage/investigate-a-collision/).
+- Requests submitted for every configured camera before its SD window is overwritten. Reachable relevant clips should be held; wait for an offline camera where its request remains active.
+- The insurer's or police force's case reference, requested format, delivery route and deadline. Ask the recipient which material it actually needs.
+- The driver's contemporaneous statement, original photographs, witness names and contact details collected separately. Routly's incident package does not upload these external documents or witness accounts for you.
+- A controlled place to keep the downloaded ZIP and handover notes. Do not put personal information in a public link or an uncontrolled shared folder.
+
+## Steps
+
+1. Confirm the requested evidence against the incident's actual **vehicle, occurred time, position and camera channels**. Task or request timestamps alone do not prove when the impact occurred; both scheduling and failure history are included in a request's record. Describe unresolved clock or speed discrepancies rather than editing the narrative to hide them.
+
+2. Open **Tasks**, select the correct event and use **Full screen**. Use **Download package** beside its footage; the visible downward-arrow icon has **Download package** as its tooltip. If you need a queued or coming clip, let its request finish and refresh the event first. A pending request does not by itself disable the download link. The package includes only clip files Routly can still find on disk when it assembles the ZIP; it does not promise recovery of every camera.
+
+   <Screenshot src={packageDownload} alt="A full-screen Pedestrian task with a downward-arrow Download package action in its top-right toolbar" caption="The task toolbar provides the incident package download. In this demo it is shown as an arrow icon." />
+
+3. Keep the downloaded `incident-<event-id>.zip` unchanged as your preserved copy. It contains `report.json` and the clip files whose disk files Routly could still find when it assembled the ZIP. A clip whose disk file has gone is left out of the archive, rather than stopping the ZIP part-way through. There are no `excluded` or `exclusions` records for this. Reconcile your requested cameras against the report's `files[].status`, `files[].hashSkipped`, its `trail` of recorded handling and requests, and the actual files in `files/`. Record any omission explicitly in your handover note; do not claim that the package represents every camera or recovers lost footage.
+
+4. Inspect `report.json` before sharing. Its `event` identifies the incident; `install` and `unit` describe the source; `files` records clip IDs, filenames, sizes and statuses, and `track`, `thread` and `trail` contain nearby telemetry, comments and recorded handling. A truncated track or invalid position is explicitly recorded. For a present clip within the install's hashing limit, `files[].sha256` is the SHA-256 of its complete file. A clip above that limit instead has `sha256: null` and `hashSkipped: "larger than this install hashes"`; where Routly cannot find an in-limit clip's disk file, `hashSkipped` is `"file is not on this disk"`. Hash skipping does not provide a partial hash. Inspect `status` and `hashSkipped` together: an unhashed large file can still be included in the ZIP.
+
+5. On a trusted computer, match each populated `files[].sha256` to the corresponding clip file in the ZIP, using its `id`, `fileName` and the names under `files/`; duplicate base filenames are prefixed with the clip ID in the ZIP. Verify those complete-file hashes using your approved checksum tool. For a null hash, carry the `status` and exact `hashSkipped` reason into the handover rather than claiming full-file coverage. To verify `report.json` itself, compute SHA-256 over Routly's canonical representation of `manifest`: object keys are sorted, and `files[].sha256` and `hashSkipped` remain part of the hash. Compare that result with `digest`. Keep the report beside the preserved ZIP.
+
+   <Screenshot src={retainedClip} alt="A Video library card for Truck 4 with a Harsh braking clip, one camera and a lock marker" caption="Use the explicit lock marker rather than assuming that a cloud clip is preserved." />
+
+6. Confirm the material's retention and handling status. Generating the package puts its non-gone clips on hold with the incident-package reason. See [Keep and lock footage](/footage/keep-and-lock-footage/) and your organisation's retention setting; do not assume a dispute will conclude before ordinary event, telemetry and handling-record retention expires. Retain the exported ZIP securely for as long as your authorised retention and preservation process requires.
+
+7. Ask a Routly **owner** to open **Log → Audit**. Filter by the relevant action and inspect clip views and downloads, link creation and private-link downloads on that link. A public-link open is an event on the public link, not a named-user record. **Incident ZIP downloaded** and hold actions are separate entries. Reading Audit is owner-only; ordinary package downloading does not grant it. Its configured retention is separate from clip retention.
+
+   <Screenshot src={accessHistory} alt="The owner Audit page in light theme with search, filters and columns for Time, User, Action, Target and Details" caption="Audit access is owner-only. Filter the recorded activity; separate audit retention applies." />
+
+8. Prepare the insurer or police handover without altering the preserved ZIP. Include the verified package and a concise index. Add the driver's statement, original photographs, witness details, recipient reference and a list of extra files in your controlled handover copy. The player is for viewing a video or shared link, not a claims-document folder. Do not label product-generated hashes as verification of somebody else's statement.
+
+9. Share the smallest appropriate set. If a secure file-transfer method is required, use the recipient-approved channel rather than a Routly public link. If a clip link is appropriate, follow [Share a clip safely](/footage/share-a-clip-safely/): choose only the relevant periods and cameras, include map and sensors only when necessary, use the shortest appropriate expiry, and communicate the one-time password separately. Revoke the link when access is no longer needed.
+
+10. Give the recipient an honest limitations note. Identify missing, pending, refused or camera-conflicting footage; distinguish all requested channels from clips actually recovered. Explain that an incident is a recorded report, a pulled request may have an approximate scheduled start, and the checksums detect changes to included files. They do not independently establish time accuracy, fault or legal admissibility.
+
+## Check it worked
+
+- The preserved ZIP opens and its `report.json` matches the intended event, includes its available clips and exposes the requested time and handling context.
+- Available SHA-256 checks pass, and you have listed any that are absent or failed rather than sending the package without a warning.
+- The event's relevant cloud clips show a hold, and an authorised person has separated the package and any extra evidence from uncontrolled folders.
+- The reader knows which cameras were requested but unavailable and what you added separately.
+- The recipient confirms it can read the clip format, report and checksum manifest; an owner can cite the relevant access events through **Log → Audit** where available.
+- You are complying with your organisation's policies and the [Information Commissioner's Office guidance on data protection and sharing information](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/data-sharing/) or the appropriate authority in your jurisdiction. This link is practical privacy guidance, not legal advice.
+
+## If it did not work
+
+- An incident package does not contain all the footage you requested. **Cause:** a request can still be pending or have failed, or a clip's disk file can be gone when the ZIP is assembled. Pending footage does not, by itself, disable **Download package**. **Action:** finish the evidence waits and refresh the event before downloading. Reconcile the requested cameras with the report's `files[].status`, `hashSkipped` and handling `trail`, plus the actual ZIP files. Record every missing clip in the handover; the report does not supply an `excluded` or `exclusions` list.
+
+- Routly refuses an oversized incident package. **Cause:** the complete ZIP, including `report.json` and every available disk file, is over Routly's 4 GB limit. The server returns HTTP 413, `this incident is over 4 GB: download its files one by one`; it does not stop adding entries and return a partial ZIP. **Action:** download individual clips through [Find an incident and get the clip](/footage/find-an-incident-and-get-the-clip/#download-a-copy). List every requested clip that is not included in the handover, with its request, status or `hashSkipped` explanation where applicable. Preserve the individual clips and their available full-file hashes, and clearly record that this is a separate, incomplete handover rather than one complete Routly ZIP.
+
+- A checksum fails. **Cause:** the copy may be incomplete, changed or named incorrectly for the manifest paths. **Action:** do not send it. Compare against the untouched ZIP, download again and record the discrepancy. Keep the failed copy only if your preservation procedure requires it.
+
+- Somebody cannot find footage access history. **Cause:** Audit is owner-only, the filter or period is wrong, or an old entry has passed its separate retention period. **Action:** ask an owner to search the event ID, relevant clip IDs and appropriate dates. Do not broaden ordinary staff access to obtain one report.
+
+- You need to include a statement, photographs or witnesses. **Cause:** Routly does not attach those external records to the incident ZIP. **Action:** add them to the separately controlled handover copy with an index; do not invent product comments in place of a signed or contemporaneous statement.
+
+- The recipient objects to a public or expiring link. **Cause:** link access is controlled by Routly's share settings, not an insurer's retention schedule. **Action:** use the approved secure transfer route or create only the necessary new link by following the sharing workflow, then revoke it when it is no longer needed.
+
+## Next step
+
+[Keep and lock footage](/footage/keep-and-lock-footage/) explains holds and deletion limits for the source clips while a dispute or authorised records-retention process continues.
