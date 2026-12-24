@@ -1,0 +1,65 @@
+---
+title: 'Start the day: a ten-minute fleet check'
+description: 'Run one morning checklist for open tasks, departures, offline units, camera health and failed footage requests.'
+roles:
+  - Everyone
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import TasksBoard from '../../../assets/articles/fleet-routines/start-the-day-fleet-check/tasks-board.webp';
+import CamerasToCheck from '../../../assets/articles/fleet-routines/start-the-day-fleet-check/cameras-to-check.webp';
+import FailedFootageRequests from '../../../assets/articles/fleet-routines/start-the-day-fleet-check/failed-footage-requests.webp';
+
+Use this one-screen checklist to decide what needs attention first. It does not replace investigating an event, repairing a device or contacting a driver.
+
+## Task
+Decide what needs attention first from open tasks, expected departures, offline units, camera health and failed footage requests.
+
+## The ten-minute check
+
+1. [Open tasks](https://demo.routly.app/events?range=today) — **Action needed**, then **In review**, with **Only mine** **off**.
+2. [Expected departures](https://demo.routly.app/) — compare your operation's list with each named unit's **Trips** for **Today**.
+3. [Offline units](https://demo.routly.app/) — choose **Offline** in the Units **Settings** menu and inspect the unit chronology.
+4. [Camera health](https://demo.routly.app/) — choose **Cameras** in that menu and read the **Needs attention** reasons.
+5. [Failed footage requests](https://demo.routly.app/log/video-requests) — scan **Type**, **Status**, the error details and the requesting user; this page offers a unit search rather than a status filter.
+
+## What you need
+
+- A fleet account. Responding to a task or fetching a recording needs the relevant rights.
+- Today's expected departures from your own operation. Wialon has no fleet-wide **Not departed** filter.
+- Ten uninterrupted minutes. Record anything that needs a longer investigation rather than trying to finish it here.
+
+## Details of the morning check
+
+1. **Start with [Tasks](https://demo.routly.app/events?range=today).** Select **Today**, **All types**, **All units**, **All states** and **Not stopped**. Make sure the **Only mine** chip is **off**. Review **Action needed** first, then **In review**, before opening individual cards. The units and period apply across the task screens; **Only mine** does not apply to reports.
+
+   <Screenshot src={TasksBoard} alt="Tasks in Cards view, with the New, In review and Action needed columns; task state is separate from footage-request state." caption="Begin with open work, not only tasks assigned to you." />
+
+2. **Check departures against today's trips.** In [Monitoring](https://demo.routly.app/), select a vehicle you expect to have left. Open its own **Trips** view and its trips for **Today**. A trip's **Begin** and **End**, and its **Start** and **End of movement**, separately record when the trace began and when the vehicle moved. A stationary map marker alone does not establish that a vehicle has not departed.
+
+3. **Check which units are offline.** In [Monitoring](https://demo.routly.app/), open the Units pane's **Settings** (the three-dot menu) and select **Offline**. Open each listed unit to inspect its chronology. An offline card can say no telemetry reaches the server, or that the device is reporting without coordinates. The unit's trip log can also report missing tracking data for a period, so record the affected unit and period before handing it over.
+
+4. **Find cameras that need attention.** In Units' **Settings** menu, choose **Cameras**; the pane is then titled **Needs attention**, with a count. Each unit line reports the camera-health reason, including offline, full storage, a covered lens or a lost channel. Select the unit, then open its camera to inspect or fetch recordings. An orange camera dot is a health signal, not proof that a person failed to do something.
+
+   <Screenshot src={CamerasToCheck} alt="Needs attention · 6 in Units, with unit names and camera-health reasons." caption="Read the health reason, then inspect the unit and its media." />
+
+5. **Finish with failed footage requests.** Open [**Log → Video requests**](https://demo.routly.app/log/video-requests). Scan **Type** for **From SD card** and **Status** for **Failed** (the table heading). Read the unit, request type and error, together with any supplied interval and camera channels, then match the failed request to a unit still needed for the day. This screen shows card footage, live recordings, event uploads and photos, and has a unit search; it does not offer a status filter on the current demo. Honour your approval boundary for any retry.
+
+   <Screenshot src={FailedFootageRequests} alt="Video requests including a failed Pickup 9 SD-card request, its SD-card error, failed status and requesting user." caption="Different request types share this list; failed pulls show the reported error." />
+
+## Check it worked
+
+You have reviewed all open tasks, compared each expected departure with the named unit's trips, and checked the Units filtered by **Offline** and **Cameras**. You also checked **Video requests** and recorded any failed request's unit, request type, error and any supplied interval.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Your own queue looks complete, but the fleet has more work. | **Only mine** is on, or the tasks are narrowed by type, unit or review state. | Turn **Only mine** **off** and clear the other task filters; then check **New**, **In review** and **Action needed**. |
+| A vehicle has no trips although somebody reports that it departed. | The tracking data may be incomplete for the selected period. | Record the unit and affected period; do not infer departure from the map. Pass the tracking gap to the person who investigates transmission or device problems. |
+| You cannot see camera health in **Units**. | Camera access or a camera entitlement is missing. | Ask an integrator to check unit and media access. Do not infer camera health from a missing filtered list. |
+| A failed request has no video. | The request reports an error and no finished footage. | Read the unit, request type and error, plus any interval or camera channels supplied, then use the camera retrieval process within your approval boundary. |
+
+## Next step
+
+Give each remaining task an owner and a next action. Use [Review and close tasks](/fleet-routines/review-and-close-tasks/) to assign the work, retain the evidence and close the review without losing its history.

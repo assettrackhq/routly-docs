@@ -1,0 +1,65 @@
+---
+title: "Review and close tasks"
+description: "Take ownership of tasks, check the event and footage, record the decision, and close only with evidence in Routly."
+roles:
+  - Dispatcher
+lastChecked: 2026-12-24
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import TaskTable from '../../../assets/articles/fleet-routines/review-and-close-tasks/task-table.webp';
+import TaskBoard from '../../../assets/articles/fleet-routines/review-and-close-tasks/task-board.webp';
+import TaskReview from '../../../assets/articles/fleet-routines/review-and-close-tasks/task-review.webp';
+import AlertSettings from '../../../assets/articles/fleet-routines/review-and-close-tasks/alert-settings.webp';
+
+A task is one unit's event, incident, live recording or media request that needs a decision. Work towards a decision with evidence attached, not just a cleared queue.
+
+## Task
+Give a task an owner, record the evidence and decision, resolve it, or reopen it when new information changes that decision.
+
+## What you need
+- **Respond to tasks** access to assign, change state and comment; **Dispatcher** has these by default. Reading the ribbon and playing footage do not by themselves give you those controls. See [Roles and access](/fleet-and-access/roles-and-access/).
+- Your fleet's access and privacy policy; an event is the starting point for an investigation, not proof of fault.
+- Enough access to play the footage held for the event. A camera request and a separate retrieval can be needed; opening a task does not promise that footage is ready.
+
+## Start from the event, not the verdict
+Work through the steps in order. Treat the harsh-cornering example in the screenshots as a question about content, not an allegation about the driver.
+
+1. Open [Tasks](https://demo.routly.app/events?view=list) for the **List**. In **View options**, leave **Only mine** off while you triage the shared work. Leave the **State** filter clear to keep all four review-state groups. Every row identifies the task and, when assigned, its assignee; wider row layouts add the unit, address, event date and time, and comment count. The event pane also shows **State**, **Level**, **When**, trip, speed and camera details where those facts are available. Task rows alone are the triage view; open the event for the full investigation.
+2. Select **Board** in **View options**. The columns are **New**, **In review**, **Action needed**, and **Done**. Turn **Only mine** on to list your assigned tasks rather than everybody's; it sets the assignee filter. The assignee on a task is its current owner. Choose **Assign**, or **Reassign** when it already has an owner, or select the assignee on a row. Choose **Nobody** to clear ownership. Assignment also records an activity entry.
+3. Use the task's **Activity** tab to read its history before adding another handover. In **Comments**, give the evidence and the next decision: which event and unit you checked, which clip you watched, what you and the driver agreed, and who acts next. Write your note, then select **Add comment**. **Activity** retains comments, assignments and state changes. Use an **@mention** to direct a genuine request to a person, not as a substitute for assigning the task.
+4. Watch the available event clip before judging what happened. Check its unit, event time, trip, speed, place and camera. Accompanying footage can play with synchronised tracking. The available evidence may show a manoeuvre without establishing intent or blame. If footage is still arriving or has failed, say that explicitly; do not describe unseen footage as checked.
+5. Read the existing comments and distinguish a confirmed decision from an open question. **Action needed** can hold work waiting for a repair, footage, driver conversation or manager review; when the task is in your queue, take the next action instead of simply clearing the list. Record the agreed follow-up and its owner in the task comment or your site's incident record. A comment does not by itself change task ownership or state.
+6. When the evidence and decision are recorded, choose **Resolve** to move the task to **Done**. **Reopen** takes a done task back to **In review**, instead of restoring its former one of the other open states. A newly created task starts at **New**.
+
+<Screenshot src={TaskTable} alt="The New section of the Tasks list with event names, units and addresses." caption="The list groups work by review state; wider layouts show more fields on each row." />
+
+<Screenshot src={TaskBoard} alt="The Tasks board's New, In review and Action needed columns, with unit, event and assignee details; Done is outside this crop." caption="Four review states make a shared queue visible; ownership is separate from the state." />
+
+<Screenshot src={TaskReview} alt="A harsh-cornering event with its unit, state, level, time, speed and the footage and comments sections." caption="Check the event and its available evidence, then record the agreed action." />
+
+## If an alarm is false
+Do not close a false alarm silently or erase the event. Read the reason card, event and available media; record a short, factual explanation in **Comments**, identify anything you corrected outside the event, and then resolve the task. **Done** resolves this particular occurrence. It does not change the install's alert, retrain a detector or promise that another alarm will not occur.
+
+If repeated alarms need a setting change, give the unit, event type, supporting evidence and proposed change to the person authorised to change install-wide alerts. Jobs and scheduling write alone do not authorise that change.
+
+You **Mute** only your own **alarms and mail** under **Settings → Notifications**; the board continues to show the events. A mute can last for an hour, until noon or until you remove it, and can cover everything, a unit, a type or a unit and type together. Use that for your own focused work. Choosing **I'll respond myself** also stops your own response-needed alerts for it, **for one hour by default**; it does not suppress other people's alerts. To change the alert for everybody, edit the authorised install alert separately. Never describe either action as resolving the task or repairing a camera.
+
+<Screenshot src={AlertSettings} alt="Personal notification controls for the browser, event level and types, units and quiet times." caption="Personal notifications affect what reaches you, not the shared task board or install alert." />
+
+## Check it worked
+- The unit, evidence and agreed next step are in **Comments**; **Activity** shows the assignment and state transition.
+- **Only mine** finds a task assigned to you; choosing **Nobody** removes it from that personal filter rather than deleting the task.
+- **Done** contains the resolved task. After **Reopen**, find it in **In review** and verify its assignee and evidence are still correct.
+- Your mute changes only your notification list, and no false-alarm claim rests on an unwatched clip.
+
+## If it did not work
+| Symptom | Cause | Action |
+|---|---|---|
+| **Assign**, **Resolve**, **Comments** or **Reopen** is unavailable. | Reading messages or playing footage does not necessarily permit writing task responses. | Ask an authorised person for the correct access or to perform the requested action. |
+| A task disappears when **Only mine** is on. | Its assignee changed, was cleared to **Nobody**, or you are viewing a different unit filter. | Turn the filter off, check **Activity**, and reassign the task if necessary. |
+| You find a resolved task in **In review**. | **Reopen** returns it to **In review**. | Resume the investigation there rather than looking for a clone in the original group. |
+| A driver is blamed from a weekly number or event title. | A count or event is only a pointer to investigate. | Review the event, trip and clip with the driver; record any agreed action without declaring fault from the number alone. |
+
+## Next step
+For the shared weekly picture, use [Weekly fleet review with dashboards](/fleet-routines/weekly-fleet-review-with-dashboards/). Follow the same event-first approach for [event-card investigations](/agent-workflows/investigate-event-card/).
