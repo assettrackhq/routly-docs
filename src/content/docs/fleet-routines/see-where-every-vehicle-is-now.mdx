@@ -18,7 +18,7 @@ Use **Monitoring → Map → Live** to scan the demo fleet, including **Van 3 (A
 - An account able to monitor the fleet. The **Dispatcher** job uses **Operator** in this product build; see [Roles and access](/fleet-and-access/roles-and-access/) for its exact permissions. Every role can view the fleet.
 - Vehicles reporting positions. Cleared state/search filters let you scan all available demo units, including offline and long-disconnected ones.
 
-1. **Scan the fleet.** Open **Monitoring → Map → Live**. The **Units** pane lists each vehicle's name, registration, speed when moving, and reported address where available. The map displays individual vehicle positions and repeats place names; a stacked numbered marker contains more than one vehicle. Grey long-disconnected vehicles still carry a last reported position. In the demo, **All states** includes **36** units. **Live** combines this map with an optional camera wall.
+1. **Scan the fleet.** Open **Monitoring → Map → Live**. The **Units** pane lists each vehicle's name, registration, speed when moving, and reported address where available. The map displays individual vehicle positions and repeats place names; a stacked numbered marker contains more than one vehicle. Grey long-disconnected vehicles still carry a last reported position. **Live** combines this map with an optional camera wall.
 
 <Screenshot src={liveFleet} alt="Live fleet map beside the Units list, with vehicle positions, labels, speeds and reported addresses" caption="The demo Live fleet beside its Units list. Search and state filtering have different effects." />
 
@@ -46,7 +46,7 @@ At the observed **Moving** selection, the browser carries the live screen and mo
 2. The text search finds **Van 3 (ABC 123)**; changing to a broader query restores more list rows without itself filtering the map.
 3. The card carries the vehicle's last connection time and its current configured position chips; it is not treated as current when its position is old.
 4. A copied console URL reopens the relevant Map selection or Live screen for a user able to access that demo fleet.
-5. Choosing **All states** restores the whole unit list and map before concluding that a vehicle is missing.
+5. Choose **All states** to restore the map and close **Find a unit** to clear its text query. Both filters are reset before concluding that a vehicle is missing.
 
 ## If it did not work
 
