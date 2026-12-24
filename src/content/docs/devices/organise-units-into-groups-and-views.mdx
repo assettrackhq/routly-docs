@@ -25,27 +25,26 @@ Groups and views have different jobs:
 ## Create and use a group
 
 <Steps>
-
-1. Open **Objects → Units → Unit groups**. Choose **New group**, name it and select its members. Save the group.
-
-   To put a unit into multiple groups, select it in each group's editor. Removing a group does not remove its units, but do check reports, alerts and views that refer to the group first.
-
-   <Screenshot src={members} alt="The Miami depot group editor with selected vehicles, including Van 3, and Cancel." caption="The real demo Miami depot group contains Van 3. The filter below demonstrates that the same van also belongs to Vans. Nothing was saved in this editor." />
-
-2. Type a group name in the **Objects → Units** search field and select its **Group** suggestion. Check the resulting filter chip and the listed units. Clear the chip to return to all units.
-
-   Combine this filter with text search to narrow down within its members. A filter does not edit membership or create a dashboard.
-
-   <Screenshot src={filter} alt="The unit list filtered by Vans with its group chip and member Van 3." caption="Filter to Vans. Van 3 is a member here as well as in Miami depot, demonstrating overlapping membership." />
-
-3. In **Reports**, open the report to inspect and choose its **Units** control. Select the group's checkbox and close the picker. Inspect the resulting unit rows and period before saving or scheduling a separate report.
-
-   <Screenshot src={report} alt="The demo report's Units picker with the Vans group selected." caption="The real demo Trips report can select groups in its Units scope. Scope changes were inspected, not claimed as a new saved or scheduled report." />
-
-4. In **Settings → Alerts**, open an alert's **Units** control. Keep **All units**, or select **Selected** and choose a group. Save the alert only after checking its summary and current members. Changing shared membership subsequently changes that alert's unit set.
-
-   A group can also be selected by a sensor template's **Apply to group** action. That applies the template to the members of one group in one write, so inspect that selection before confirming.
-
+<ol>
+<li>
+<p>Open <strong>Objects → Units → Unit groups</strong>. Choose <strong>New group</strong>, name it and select its members. Save the group.</p>
+<p>To put a unit into multiple groups, select it in each group's editor. Removing a group does not remove its units, but do check reports, alerts and views that refer to the group first.</p>
+<Screenshot src={members} alt="The Miami depot group editor with selected vehicles, including Van 3, and Cancel." caption="The real demo Miami depot group contains Van 3. The filter below demonstrates that the same van also belongs to Vans. Nothing was saved in this editor." />
+</li>
+<li>
+<p>Type a group name in the <strong>Objects → Units</strong> search field and select its <strong>Group</strong> suggestion. Check the resulting filter chip and the listed units. Clear the chip to return to all units.</p>
+<p>Combine this filter with text search to narrow down within its members. A filter does not edit membership or create a dashboard.</p>
+<Screenshot src={filter} alt="The unit list filtered by Vans with its group chip and member Van 3." caption="Filter to Vans. Van 3 is a member here as well as in Miami depot, demonstrating overlapping membership." />
+</li>
+<li>
+<p>In <strong>Reports</strong>, open the report to inspect and choose its <strong>Units</strong> control. Select the group's checkbox and close the picker. Inspect the resulting unit rows and period before saving or scheduling a separate report.</p>
+<Screenshot src={report} alt="The demo report's Units picker with the Vans group selected." caption="The real demo Trips report can select groups in its Units scope. Scope changes were inspected, not claimed as a new saved or scheduled report." />
+</li>
+<li>
+<p>In <strong>Settings → Alerts</strong>, open an alert's <strong>Units</strong> control. Keep <strong>All units</strong>, or select <strong>Selected</strong> and choose a group. Save the alert only after checking its summary and current members. Changing shared membership subsequently changes that alert's unit set.</p>
+<p>A group can also be selected by a sensor template's <strong>Apply to group</strong> action. That applies the template to the members of one group in one write, so inspect that selection before confirming.</p>
+</li>
+</ol>
 </Steps>
 
 ## Create a dashboard view
