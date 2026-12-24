@@ -1,7 +1,7 @@
 ---
 title: Share a clip safely
 description: Create a password-protected link to one clip, limit how long it lasts, check who opened it and stop it at any time.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Dispatcher
 ---
@@ -35,7 +35,7 @@ Give an insurer or the police one clip through a password-protected link that yo
 
    <Screenshot src={shareDialog} alt="The Share dialog for a two-camera clip with only Road ticked, Cabin, Map and Sensors clear, and Expires set to In a day." caption="The Share dialog for a two-camera clip set to share only Road, with a one-day expiry." />
 
-4. Choose when the link stops working in **Expires**. The list offers **In a day**, **In a week**, **As long as allowed (30 days)** and **On a date and time…**. Choose **On a date and time…** to pick a moment from now up to 30 days ahead. The line under the list shows when the link stops working. A link cannot last longer than 30 days and cannot be extended later.
+4. Choose when the link stops working in **Expires**. The dialog starts from the owner's **Shared links last** setting. The list offers **In a day**, **In a week**, **As long as allowed (30 days)** and **On a date and time…**; another configured period, such as 3 days, is also offered as **In 3 days**. Choose **On a date and time…** to pick a moment from now up to 30 days ahead. The line under the list shows when the link stops working. A link cannot last longer than 30 days and cannot be extended later.
 5. Click **Make the link**. The dialog changes to **The link is ready**, with a **Link** field and a **Password** field. Routly generates the password for you; there is no field to choose your own. Use the copy button beside each field to copy the link or the password.
 
    <Screenshot src={linkReady} alt="The link is ready dialog showing a link, a generated password, copy buttons and the expiry date." caption="The password is shown only once, so copy it before you click Done." />
@@ -71,7 +71,7 @@ If the recipient needs a file rather than a link, use **Download** in the open c
 
 An Owner can change two settings under **View options** in **Video**:
 
-- **Shared links last** lists **A day**, **3 days**, **7 days**, **14 days** and **30 days** (7 days by default). Check **Expires** each time you make a link, because the dialog starts at **In a week** whatever is set here.
+- **Shared links last** lists **A day**, **3 days**, **7 days**, **14 days** and **30 days** (7 days by default). The **Share** dialog starts from this setting; check **Expires** each time you make a link.
 - **Who may share** lists **Owner**, **Operator** and **Viewer**. **Owner** is always ticked and **Viewer** is unavailable; clear **Operator** to stop operators making new links. A Viewer can watch clips but cannot make a share link.
 
 ## Check it worked

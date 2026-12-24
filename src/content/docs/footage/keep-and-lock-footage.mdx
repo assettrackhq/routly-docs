@@ -1,7 +1,7 @@
 ---
 title: Keep footage longer and lock a clip
 description: Change how long Routly keeps new cloud clips, and lock a clip so retention keeps it past that period.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Dispatcher
   - Integrator
@@ -39,15 +39,17 @@ Locking stops retention only. An **Owner** can still delete a locked clip with *
 ### Change how long new clips are kept
 
 <Aside type="caution" title="A shorter period also removes history">
-**Keep video for** also sets how long Routly keeps positions, connection logs and the record of past alerts. Unlike clips, these do not keep an earlier removal date: if you choose a shorter period, everything older than it is deleted at the next clean-up, and trips and reports for those days can no longer be built. This cannot be undone. Export any report you need first; see [Trips and reports](/fleet-and-access/trips-and-reports/).
+**Keep video for** also sets how long Routly keeps routes, sensor readings, device logs, unprocessed device messages, alert history and API requests. If you choose a shorter period, nothing is saved until you confirm. History from before the date shown is then deleted at the next clean-up, usually within minutes, and cannot be restored. Trips stay in lists and reports, but without their route and addresses. Existing cloud clips keep their removal dates. Export any route or sensor detail you need first; see [Trips and reports](/fleet-and-access/trips-and-reports/).
 </Aside>
 
 1. Select **Settings** and open **General**. Under **Time and retention**, find **Keep video for**.
 2. Select the period shown in **Keep video for**. The list offers **A week**, **A month**, **Three months** and **A year**.
 
-   <Screenshot src={retentionSetting} alt="The Time and retention section of Settings, with Keep video for set to A month and the list open showing A week, A month, Three months and A year." caption="Choose a period under Keep video for. The change is saved as soon as you select it." />
+3. Select the period you want. A longer period is saved at once and **Saved.** appears. A shorter period opens **Delete history from before …?**, which names the cut-off date and explains what will be deleted. Select **Cancel** to keep the current period.
 
-3. Select the period you want. The list closes, the row shows your choice and **Saved.** appears. New clips use that period; clips already in **Video** keep their existing removal date.
+   <Screenshot src={retentionSetting} alt="The Delete history from before confirmation dialog, explaining that routes, sensor readings, device logs, unprocessed device messages, alert history and API requests will be deleted, while trips stay without routes and addresses. The actions are Cancel and Keep less and delete." caption="A shorter retention period is not saved until you confirm. Trips stay in lists and reports, but lose their route and addresses." />
+
+4. To accept a shorter period, select **Keep less and delete**. The row shows your choice and **Saved.** appears. New clips use that period; clips already in **Video** keep their existing removal date.
 
 ### Lock a clip
 
@@ -68,7 +70,7 @@ Locking stops retention only. An **Owner** can still delete a locked clip with *
 
 ## Check it worked
 
-- In **Settings** > **General**, **Keep video for** shows the period you chose after you reopen the page; **Saved.** appeared when you selected it.
+- In **Settings** > **General**, **Keep video for** shows the period you chose after you reopen the page. For a shorter period, **Saved.** appeared only after you selected **Keep less and delete**.
 - In **Video**, the clip shows the padlock chip beside its camera chips. The tooltip names who locked it and says **retention keeps it**.
 - Open the clip and select **Activity**. It shows a line beginning **Locked by** with your name and **retention keeps it**; a note recorded with the lock follows after a dot. Before locking, each camera file has a **will be removed by retention · in Xd** line instead.
 

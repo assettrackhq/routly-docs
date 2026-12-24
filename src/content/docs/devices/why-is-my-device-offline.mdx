@@ -1,7 +1,7 @@
 ---
 title: Why is my device offline?
 description: Work out why a camera or tracker has stopped reporting in Routly, and get it back online.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Integrator
   - Dispatcher
@@ -103,7 +103,7 @@ Work through these checks in order and stop when the device reports again. The s
     />
 
 4. **Device ID.** Check that the ID in the unit matches the ID the device sends. In the editable unit panel, the row is labelled **Terminal ID** for a JT/T 808 camera, **Device ID (DSNO)** for a Streamax N9M camera, or **IMEI** for a Teltonika tracker; a read-only row and the list column are labelled **Device ID**. Spaces and dashes are ignored. JT/T 808 drops leading zeros, so `0012345678` and `12345678` are the same ID; Streamax N9M IDs are uppercase. If they differ, correct the ID in Routly or on the device. If **A camera is dialling in** is shown, compare its **Device ID** with the unit's: that is the ID the device is sending.
-5. **Protocol.** Check **Device type** in the unit panel. The choices are **JT/T 808 camera (BSJ, Jimi, Streamax…)**, **Streamax N9M camera (AD Plus…)** and **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to the protocol the device speaks; the warning clears, and the unit's default sensors and alarms follow that protocol. Set the device to the port for that protocol. If Routly refuses the new type because the existing ID does not fit it, change the ID first if the current type accepts the new ID; otherwise remove the unit and add it again with the correct type and ID. Both camera types carry video; a tracker has no camera channels.
+5. **Protocol.** Check **Device type** in the unit panel. The choices are **JT/T 808 camera (BSJ, Jimi, Streamax…)**, **Streamax N9M camera (AD Plus…)** and **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to the protocol the device speaks. If the existing ID does not fit the new type, **Change to …** opens; enter the ID that fits the new type and select **Save**. Routly saves the type and ID together, the warning clears, and the unit's default sensors and alarms follow that protocol. Set the device to the port for that protocol. Both camera types carry video; a tracker has no camera channels.
 
 ### Trackers
 
@@ -113,7 +113,7 @@ Teltonika trackers use the same order. They have no camera channels, so ignore *
 2. **SIM.** Confirm the SIM is active and has data. In **Objects** > **Units**, read **Data this month** and **Data total**. If the SIM is out of data or the totals do not rise when the tracker sends, top up or replace the SIM, then watch **Last seen** update.
 3. **Server address.** In the unit panel on **Objects** > **Units**, read **Where it dials** while the tracker has never been heard. Set the tracker to send to the **Host** and **Port** shown for **Teltonika tracker**. If it worked before, compare the tracker's configured server address and port with the installation record.
 4. **Device ID.** Check that **IMEI** matches the tracker's IMEI. Spaces and dashes are ignored. If they differ, correct the ID in Routly or on the tracker. If **A camera is dialling in** is shown, compare its **Device ID** with the unit's.
-5. **Protocol.** Check that **Device type** is **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to **Teltonika tracker**. If Routly refuses the new type because the existing ID does not fit it, change the ID first if the current type accepts the new IMEI; otherwise remove the unit and add it again with **Teltonika tracker** and the IMEI. The **Connection log** uses **Camera hung up** when the tracker ends a connection too.
+5. **Protocol.** Check that **Device type** is **Teltonika tracker**. If the panel says **This device speaks ... not ... as it was added**, change **Device type** to **Teltonika tracker**. If the existing ID does not fit, **Change to …** opens; enter the tracker's IMEI and select **Save** to save the new type and IMEI together. The **Connection log** uses **Camera hung up** when the tracker ends a connection too.
 
 ## Check it worked
 
@@ -129,7 +129,7 @@ In **Connection log**, a new **Connected** line is at the top with no **Disconne
 | Newest **Disconnected** line says **Gateway restarted** | The connection service restarted and closed all sessions. | No device change is needed. Wait for the next **Connected** line; if none starts, check power, SIM and server address. |
 | Newest **Disconnected** line says **Error** | The connection closed with another error. | Read **Details** for the error, then check power, SIM and server address. |
 | **Last seen** stays **never** and **Camera** stays **No data** | The device has never dialled in. | Confirm **Where it dials** **Host** and **Port**, the **Device ID**, and **Device type**; check power and SIM. |
-| Panel says **This device speaks ... not ... as it was added** | **Device type** does not match the protocol the device speaks. | Change **Device type** to the protocol it speaks; the warning clears. If Routly refuses the new type because the existing ID does not fit it, follow the ID and type change order in **Protocol** above. |
+| Panel says **This device speaks ... not ... as it was added** | **Device type** does not match the protocol the device speaks. | Change **Device type** to the protocol it speaks. If the existing ID does not fit the new type, follow the combined type-and-ID step in **Protocol** above; the warning clears after both are saved. |
 | **Camera** reads **No video on ...**, **Card missing or failing** or **Lens covered** while the unit is not **Offline** | A camera health fault while the unit is connected. | Check that channel's video signal and cable, the SD card, or the lens obstruction. These reasons do not make the unit offline. |
 | **Command failed** with **Not connected** | The device had no connection when the command was sent. | Bring the device online first; a queued command waits until it connects and expires if it does not. |
 | **Command failed** with **No answer** | The device was connected but did not answer in time. | Check power and signal, then send the command again. |

@@ -1,7 +1,7 @@
 ---
 title: Connect your first camera
 description: Add a JT/T 808 or Streamax N9M camera to Routly, point it at the Host and Port shown, and check that it is online.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Integrator
 ---
@@ -102,7 +102,7 @@ On the unit page, the **Camera** row under **General** starts with **Online** wh
 | A message says the device already belongs to a unit | Another unit already uses that Terminal ID or Device ID (DSNO) | Open the existing unit under **Units**, or remove the old unit before adding the camera again |
 | **Where it dials** stays visible and **Last seen** shows **never** | The camera cannot reach the **Host** or **Port**, has no data connection, or is not powered | Check the camera's power and SIM, enter the **Host** and **Port** exactly as shown for the chosen device type, and apply the settings on the camera |
 | **Host** shows **Not set** | The camera host is not set for your account | Ask the company that set up your Routly account to set it |
-| **This device speaks JT/T 808, not Streamax N9M as it was added** | The camera is sending a different protocol from the **Device type** you chose | Open the unit under **Objects** > **Units** and change **Device type** in the unit panel to the protocol the camera speaks; the warning clears. If Routly refuses the new type because the existing ID does not fit it, change the ID first only if the current type accepts it; otherwise remove the unit and add it again with the correct **Device type** and ID |
+| **This device speaks JT/T 808, not Streamax N9M as it was added** | The camera is sending a different protocol from the **Device type** you chose | Open the unit under **Objects** > **Units** and change **Device type** to the protocol the camera speaks. If the existing ID does not fit the new type, **Change to …** asks for the ID that fits it. Enter that ID and select **Save**; Routly saves the type and ID together, and the warning clears |
 | The unit shows **Offline** | The camera has no open session and has not been heard for 10 minutes | Check the camera's power and connection, then follow [Why is my device offline?](/devices/why-is-my-device-offline/) |
 
 ## Next step
