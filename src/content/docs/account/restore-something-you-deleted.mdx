@@ -1,0 +1,80 @@
+---
+title: Restore something you deleted
+description: Find a deleted unit, clip, zone, alert, dashboard, report or person in Trash and restore it before its recovery period ends.
+lastChecked: 2026-12-24
+roles:
+  - Everyone
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import trashEmpty from '../../../assets/articles/restore-something-you-deleted/trash-empty.png';
+import unitList from '../../../assets/articles/restore-something-you-deleted/unit-list.png';
+import dashboardList from '../../../assets/articles/restore-something-you-deleted/dashboard-list.png';
+
+Recover a record that was moved to **Trash**, before its recovery deadline. **Trash** holds its name, kind, who deleted it, when it was deleted and **Kept until**. Restoration puts the saved record back; it does not revive footage, history or sign-in sessions that have already been removed.
+
+## What you need
+
+- A signed-in account to open **Settings** > **Trash**. Restore rights then follow the record: restoring a report or dashboard needs Owner or Operator rights; a unit, zone or person needs an Owner. An Operator cannot restore a clip.
+- The record's name or another distinctive part of it. Anyone who is signed in can search the kinds their role allows them to restore; the list is filtered accordingly.
+- Enough time before **Kept until**. The usual recovery period is 30 days from deletion, but that column is authoritative for the installation and record.
+- An Owner if you need to use **Delete forever**. No other role can confirm permanent deletion.
+
+## Steps
+
+1. **Find the record.** Open **Settings** > **Trash**. If there are many entries, enter part of its name in **Search trash**. Check **Kind**, **Deleted** and **Kept until** so you do not restore an older item with the same name. **Deleted by** is also shown when there is room.
+
+   <Screenshot src={trashEmpty} alt="The empty Trash state with a bin icon and the message Nothing deleted." caption="The demo supplies no deleted records. Search trash is documented from the product source; only the complete empty state is shown here." />
+
+2. **Restore one item.** Select **Restore** beside it. Wait for the confirmation that it is restored and for its row to disappear from **Trash**. For example, a restored **Unit** should appear among your units again.
+
+   <Screenshot src={unitList} alt="The demo Units list showing named units and their groups." caption="After restoring a Unit, check the normal Units list. The demo list shows existing records, not a completed restoration." />
+
+   If restore reports **something now holds its place**, another record now conflicts with an identity that the deleted row needs. Check the record identified by the conflict and rename, move or remove the conflicting newer record only after you know which one is correct. Then try **Restore** again; do not choose **Delete forever** simply to clear a conflict.
+
+3. **Check its original place and connections.** For a **Dashboard** or **Report**, open its normal collection and view its contents. A restored **Zone** should calculate its saved visits again; a restored **Unit** should recalculate derived fleet data from the history still stored. These rebuilding operations can take time.
+
+   <Screenshot src={dashboardList} alt="The demo dashboard area with fleet information and monitoring options." caption="Check a restored Dashboard and its saved content in its original place; the demo only shows existing content." />
+
+   Restoring the top-level record does not replace a different item that you separately deleted. For example, restore a saved report as well when another card still needs it. Its most recent content is what comes back.
+
+4. **Allow for what does not return.** Use these checks for each record type:
+
+   | Kind | What to know after restoration |
+   | --- | --- |
+   | **Unit** | The unit returns. Derived fleet data is recalculated from whatever history remains. History or footage already removed by retention does not return, and subsequent telemetry is not rewritten into the past. |
+   | **Clip** | The row and its share links return, and an unexpired link can work again. If its footage has already been removed by retention or permanent deletion, the media cannot be recovered. Each separately stored part can have its own Trash row. |
+   | **Zone** | Its saved definition and group links return. Visits are recalculated from the underlying data still retained. |
+   | **Alert** | The definition returns and previous saved firings are reconnected. Inspect any separate delivery choices without assuming that restoration changed them. |
+   | **Dashboard** | The saved screen and its share links return. A share link can still be expired; nothing extends an expiry while the record is deleted. |
+   | **Report** | Its saved report definition returns so it can be viewed or run again. Run it afresh for a current answer. |
+   | **Person** | Their role and two-step setting return. They must sign in again: previous sessions, an outstanding password reset and browser push subscriptions do not return. Access keys revoked when the person was removed stay revoked. |
+
+5. **Only an Owner deletes permanently.** If you really cannot restore a record, select **Delete forever** beside it, read **Delete [name] for good?**, and select **Delete forever** in that confirmation. The warning says **It cannot be restored after this.** A deletion performed by **Delete forever** or after the recovery deadline cannot be undone in **Trash**. Do not use this as a way to resolve a name conflict or to free space without checking what will go.
+
+## Check it worked
+
+- **Trash** no longer lists the restored row, and the normal list for that kind shows it.
+- For a dashboard or report, open its saved content; for a zone or unit, let its recalculation finish before judging its historical figures.
+- Open a restored clip's media. If the file has gone, its title returning does not make it playable.
+- If you restored a person, ask them to sign in with their password, followed by their two-step code if they use two-step verification. Old sessions and revoked access credentials are not reinstated.
+- If you deleted something permanently, its record and any dependent data it removed cannot be restored through **Trash**.
+
+:::note[Demo limitation]
+The demo shows **Trash** only as **Nothing deleted**, so there is no real deleted row, **Restore** button, confirmation or permanent-deletion dialog to capture. No restoration or deletion was attempted in the demo.
+:::
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The item is not in **Trash**. | It has passed **Kept until**, an Owner chose **Delete forever**, it was never a restorable record, or the search is too narrow. | Clear the search and check the normal location. After retention or permanent deletion, create the record afresh or restore an external copy you hold; deleted footage cannot be recreated in **Trash**. |
+| **Restore** succeeds but the item is not in its usual screen. | It is rebuilding derived content, is outside your selection or needs a page refresh. | Refresh the page and clear filters. Allow time for unit or zone recalculation, then search again by name. |
+| Restore reports **something now holds its place**. | Another live or deleted record conflicts with the identity the saved row needs. | Inspect the conflicting record, and resolve that conflict deliberately before trying **Restore** again. |
+| A restored clip cannot play. | Restoration brings back its record and links, not footage already removed by retention or permanent deletion. | Use another remaining copy if you have one. An expired share link must be made again. |
+| A restored person cannot use an old access credential. | Their old sessions do not return, and keys revoked on removal stay revoked. | Ask them to sign in normally and use only access methods that are still active. An Owner should check their role and status under **Users**. |
+| A shared link still does not work after restoration. | Restoring does not extend its expiry. | Check the link's expiry. Create another link when the old one has expired. |
+| **Delete forever** is not available. | Only an Owner can permanently delete from **Trash**. | Leave the item for its recovery period to expire, or ask an Owner to confirm permanent deletion. |
+
+## Next step
+
+Check the personal and fleet-wide choices that affect restored records and times in [Set units, time zone and appearance](/account/set-units-time-zone-and-appearance/), or review [Roles and access](/fleet-and-access/roles-and-access/).

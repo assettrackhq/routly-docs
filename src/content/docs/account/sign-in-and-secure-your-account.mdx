@@ -1,0 +1,79 @@
+---
+title: Sign in and secure your account
+description: Accept an invitation, sign in, protect your account with two-step verification and passkeys, and recover access safely.
+lastChecked: 2026-12-24
+roles:
+  - Everyone
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import joinForm from '../../../assets/articles/sign-in-and-secure-your-account/invitation-form.png';
+import twoStepPanel from '../../../assets/articles/sign-in-and-secure-your-account/two-step-panel.png';
+import passwordPanel from '../../../assets/articles/sign-in-and-secure-your-account/password-panel.png';
+
+Get into your own account, then set up the sign-in checks your organisation needs. These choices belong to you; an Owner cannot turn your two-step verification on or off or manage your passkeys for you.
+
+## What you need
+
+- **New account:** the invitation link from an Owner. It works once and expires seven days after it is issued or replaced. Choose a password of at least 12 characters.
+- **Existing account:** your email address and password. If **Sign in with a passkey** is available, a passkey registered for this console can replace that step.
+- **Two-step verification:** your password and an authenticator app. Keep an unused backup code somewhere separate from your phone.
+- **Passkeys:** **Passkeys** under **Settings** > **Account**, which is available only when the installation and browser support them.
+- **Forgotten password:** access to your sign-in email on an installation that sends mail. Otherwise, an Owner or the person operating your Routly service must arrange help. There is no Owner control to remove your two-step requirement.
+
+## Steps
+
+1. **Accept a first invitation.** Open the link, enter your **Name** and **New password**, and select **Join**. Select **Sign in** on the **You're in** screen and enter the invited email address and your new password. An invitation is single-use: do not reopen an old link after joining.
+
+   <Screenshot src={joinForm} alt="The Join the console form with Name and New password fields and a Join button." caption="An invitation takes you to Join the console. The example token does not create an account in the demo." />
+
+2. **Sign in.** Open the console's sign-in address. Enter **Email** and **Password**, then select **Sign in**. If you see **Sign in with a passkey** and already registered one, select it and follow your browser's prompt instead.
+
+   If two-step verification is on, enter the current six-digit code under **Code from your authenticator** and select **Check the code**. You can enter one unused backup code instead. A backup code works once. Select **Sign out** in your account menu before leaving a shared device. The demo automatically signs you into its sample fleet; it does not exercise this sign-in flow.
+
+   <Screenshot src={twoStepPanel} alt="The Two-factor authentication panel in Account settings." caption="Two-factor authentication is the product's label for two-step verification. The demo status is an example, not evidence of a setup or sign-in." />
+
+3. **Set up two-step verification.** Open **Settings** > **Account** > **Two-factor authentication** and select **Turn on**. In **Set up two-factor authentication**, enter **Current password**, select **Next**, and add **Secret** to your authenticator app. The **Link** is an alternative for an app that accepts a setup link. Do not pass the secret, link or codes to another person.
+
+   Select **Next**, enter the app's six-digit **Code**, and select **Turn on**. When **Your backup codes** opens, select **Copy all** and store the eight one-use codes safely. Select **Done** only after storing them: this is the only time Routly displays them.
+
+   Complete setup within 10 minutes. Leaving before confirming with **Turn on** leaves two-step verification off.
+
+4. **Change your password if needed.** In **Settings** > **Account**, select **Change password**. Enter **Current password**, **New password** and **Confirm password**, then select **Change password**. This ends your other sessions; your passkeys keep working. Do not use a password you use elsewhere.
+
+   <Screenshot src={passwordPanel} alt="The empty Change password dialog with fields for Current password, New password and Confirm password." caption="The demo password panel is for inspection only; no password was changed." />
+
+5. **Register a passkey when offered.** In **Settings** > **Account**, find **Passkeys** and select **Add passkey**. Give this sign-in method a **Name**, enter your **Current password** and, if two-step verification is on, your **Authenticator code**, then select **Continue**. The browser then asks you to create the passkey. Check that it appears under **Passkeys**. If a sign-in method may have been taken, remove it or change your password. Removing a passkey ends your other sessions.
+
+6. **Recover a forgotten password.** Select **Forgot your password?**, enter **Email**, and select **Send the link**. If the response says no mail could be sent, do not repeat the request. Check the email before keeping your new password for another account.
+
+   Open the latest **Choose a new password** email within 30 minutes. The link works once. Enter **New password** (at least 12 characters), select **Set the password**, and return to **Sign in**. This ends every session and removes all your passkeys, but leaves your two-step setting in place. Register new passkeys after you have recovered access and check your backup codes.
+
+7. **If your phone and all backup codes are gone.** Contact the person who operates your Routly installation or service and ask for account-recovery help. Give them your account email address, never a password or authenticator secret. An Owner cannot turn off your second step, and existing backup codes cannot be regenerated or displayed again. The current self-service routes do not provide another way to prove your identity, so do not keep guessing codes.
+
+## Check it worked
+
+- A new invitation no longer works after **Join**, and **Sign in** opens the console after you submit your email and password.
+- With two-step verification on, **Settings** > **Account** shows **Status** as **On**. A fresh sign-in asks for **Code from your authenticator**. Try one backup code and remember that it cannot be used again.
+- A successful passkey registration adds a row under **Passkeys**; **Sign in with a passkey**, where offered, opens the console without your password.
+- A password reset opens the console with the new password. Your old sessions and passkeys no longer work.
+
+:::note[What the demo does not show]
+The demo shows a two-step status but not turning it on, backup codes or **Passkeys**. This installation does not show a passkey section. It does not send recovery email or exercise a second-step sign-in. Its sign-in and forgotten-password addresses redirect to the sample fleet, so no sign-in or recovery form is shown in these screenshots. The invitation form uses a non-working example link; no account was created.
+:::
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| An invitation says **this link has expired**. | The link was issued or replaced more than seven days ago. | Ask an Owner for a new link. A replacement link retires the earlier one. |
+| An invitation says **This invite was already used.** or **Somebody already signs in with that address.** | The invitation was accepted, or that email already has an account. | Sign in normally. If needed, use **Forgot your password?** rather than accepting the invitation again. |
+| A password reset link reports **This link is expired or has already been used.** | The link was used, is over 30 minutes old, or a newer request replaced it. | Open the latest email, or request one new link. |
+| **Forgot your password?** says **This install sends no mail — ask an owner to set a new password.** | The installation cannot send account links. | Ask an Owner to contact the person operating your Routly service. An Owner cannot remove your second-step requirement through **Users**. |
+| **Two-step verification** has no **Passkeys** section, or the browser refuses the passkey. | The installation or browser does not support this passkey site, or the passkey was refused or already registered elsewhere for your account. | Sign in with your password and second step. Try a supported browser; an Owner cannot add your passkey for you. |
+| The current six-digit code is refused. | The app has a different secret, a new code has replaced it, or its clock is wrong. | Wait for the next code, check the authenticator clock, and try once. Otherwise use one unused backup code. |
+| A backup code is refused or you have no phone and no codes. | Each code is single-use; the authenticator and codes cannot be recovered through **Users**. | Count the remaining copies you hold. With none left, contact the service operator as in step 7; only you can turn off two-step verification from a signed-in session. |
+| After a password reset, a passkey no longer opens your account. | Resetting the password removed every passkey as a safety measure. | Sign in with the new password and your two-step code, then register a new passkey. |
+
+## Next step
+
+Choose how your distances, fuel, temperatures and console appearance look in [Set units, time zone and appearance](/account/set-units-time-zone-and-appearance/).

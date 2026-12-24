@@ -1,0 +1,79 @@
+---
+title: Set units, time zone and appearance
+description: Choose your own measurement units and console appearance, and understand or change the fleet-wide time zone used by reports and alert schedules.
+lastChecked: 2026-12-24
+roles:
+  - Everyone
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import measurement from '../../../assets/articles/set-units-time-zone-and-appearance/measurement.png';
+import appearance from '../../../assets/articles/set-units-time-zone-and-appearance/appearance.png';
+import general from '../../../assets/articles/set-units-time-zone-and-appearance/general.png';
+
+Make Routly comfortable to read without changing anyone else's preferences. Your units and appearance are personal. **Time zone** is different: it is a setting for the whole organisation, and only an Owner can change it.
+
+## What you need
+
+- Any signed-in role to change your own **Measurement** and **Appearance** settings.
+- An Owner account to change the organisation's **Time zone** under **Settings** > **General**.
+- The affected report period or alert schedule if you are checking a time-zone change's consequences.
+
+## Steps
+
+1. **Choose your measurements.** Open **Settings** > **Measurement**. Select each field and choose the unit you want:
+
+   | Field | Choices |
+   | --- | --- |
+   | **Speed** | Kilometres per hour (**km/h**), Miles per hour (**mph**) |
+   | **Distance** | Kilometres (**km**), Miles (**miles**) |
+   | **Volume** | Litres, US gallons |
+   | **Temperature** | Celsius (**°C**), Fahrenheit (**°F**) |
+
+   Every selection saves to your own account. It changes how values are displayed wherever that measurement type is shown, including downloads you generate; it does not change the recorded telemetry. Dispatchers and other standard console roles use the same controls for their own accounts. You cannot choose different units for another person.
+
+   <Screenshot src={measurement} alt="Measurement settings with Speed set to Kilometres per hour, Distance to Kilometres, Volume to Litres and Temperature to Celsius." caption="The sample account uses kilometres, litres and Celsius. Each selection belongs to the signed-in person." />
+
+2. **Choose your appearance.** Open **Settings** > **Appearance**. Under **Interface**, use **Theme** to choose **Light**, **Dark** or **System**, and **Accent** to choose your accent colour. **Motion** offers **System** and **Reduced**; **Thousands separator** controls how large numbers are grouped.
+
+   Under **Charts**, choose the chart **Style** (**Plain** or **Hatch**) and a colour **Palette**. The sample chart shows the choices before you leave the page. These are personal display preferences; **Accent** does not change the organisation's identity or its name.
+
+   <Screenshot src={appearance} alt="Interface appearance settings showing Theme, Accent, Motion and Thousands separator with their current values." caption="These interface choices belong to the signed-in person, not the whole fleet." />
+
+3. **An Owner checks the time and retention.** Open **Settings** > **General** > **Time and retention** and choose **Time zone**. The console saves that selection for the organisation, so it affects everyone. Wait for the change to be saved before using it to judge an alert or report. Other roles can inspect **General** but cannot make this change; ask an Owner if it is wrong.
+
+   **Keep video for** is separate from the time-zone setting and unrelated to your personal **Measurement** selections.
+
+   <Screenshot src={general} alt="General settings showing Time zone as New York UTC-05:00 and Keep video for as A month." caption="An Owner can change this one organisation-wide time zone. It is not a personal preference." />
+
+## Which time zone applies
+
+Changing this setting affects how times are interpreted, not the moments that were recorded:
+
+- Server-calculated day boundaries in reports and dashboards use the organisation's **General** time zone when it is set. If it is unset, those calculations use the requesting browser's time zone, or UTC if that is unavailable. The console may still display individual dates and times using your browser's local time.
+- Alert schedule filters use the organisation's **General** time zone. They do not follow each recipient's personal time zone or the location of a vehicle. When no organisation zone has been set, schedules use UTC. An Owner should check schedules near midnight after changing the zone.
+- An alert scheduled from an explicit UTC instant, such as a start or end date, still uses that instant. This setting does not alter timestamps already recorded in device readings.
+
+## Check it worked
+
+- Revisit **Measurement**: your four selections remain there, and open fleet readings use the corresponding units.
+- Revisit **Appearance**: your theme, accent and chart options remain selected. Switching between **Light** and **Dark** should change the console without changing those units.
+- As an Owner, confirm **General** > **Time zone**. Run a report that crosses midnight locally and check its day grouping; the Owner should also check the next firing of a scheduled alert.
+
+:::note[Demo limitation]
+The demo lets you inspect these settings and their current values. It does not provide evidence of a completed report run or a live alert schedule.
+:::
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| Only your units are right; a colleague sees different ones. | Measurement belongs to each person, not to the fleet. | Ask that person to choose their own units in **Settings** > **Measurement**. |
+| Mile or gallon figures do not match the numbers you calculated from kilometres or litres. | Speed and distance change independently, and **US gallons** are not imperial gallons. | Check **Speed**, **Distance** and **Volume** separately; use the appropriate US-gallon conversion. |
+| You cannot change **Time zone** in **General**. | The organisation's time is an Owner-only setting. | Ask an Owner to make the change. Any role can change their own **Measurement** and **Appearance**. |
+| A report and the console's individual timestamps follow different zones. | With an organisation zone set, report day grouping follows the organisation; individual on-screen dates can still use the browser zone. | Ask an Owner to check **General** > **Time zone** before comparing report days with timestamps. |
+| An alert schedule around midnight fires at the wrong time after a zone change. | Schedule filtering follows the shared organisation zone, not the recipient's browser or the vehicle's location. | Ask an Owner to verify **General** and the alert's schedule. Without an organisation zone, the schedule uses UTC. |
+| Accent, dark theme or a chart seems unchanged for someone else. | These are personal appearance options. | Let each person choose their own **Appearance** preferences. An Owner cannot set those choices for the whole fleet. |
+
+## Next step
+
+Recover a deleted record while it is still available in [Restore something you deleted](/account/restore-something-you-deleted/).
