@@ -1,0 +1,74 @@
+---
+title: "Replay a vehicle's day on the map"
+description: Check a vehicle's trips, stops, tasks and footage on a map, or compare several vehicles on a shared timeline.
+roles:
+  - Dispatcher
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import chronologyDay from '../../../assets/articles/replay-a-vehicles-day-on-the-map/chronology-day.png';
+import tripOpen from '../../../assets/articles/replay-a-vehicles-day-on-the-map/trip-open.png';
+import unitPlayer from '../../../assets/articles/replay-a-vehicles-day-on-the-map/unit-player.png';
+import playbackTimeline from '../../../assets/articles/replay-a-vehicles-day-on-the-map/playback-timeline.png';
+
+Reconstruct a vehicle's reported day and answer arrival, departure, idling, driver or out-of-hours questions. Positions, timestamps and recorded events are evidence; a drawn route is not a recording of every turn.
+
+## What you need
+
+- A **Dispatcher** doing this work needs an **Operator** account, as described in [Roles and access](/fleet-and-access/roles-and-access/). Every role can monitor the fleet; Owners and Operators can also annotate trips.
+- **Owner** or **Operator** to classify a trip or write notes. A **Viewer** can read these but cannot write them. Viewers cannot read driver identities.
+- Footage permission only if video is needed. No camera request is necessary for the route review itself.
+
+**Two different players exist:** a vehicle's **Chronology → Map** plays at **1×**, **10×**, **60×** or **300×**. **Monitoring → Map → Playback** compares several vehicles at up to **60×**. Do not attribute 300× to the fleet-wide player.
+
+1. **Choose the vehicle and day.** Open **Monitoring → Map**, find the vehicle by name, plate or identifier and select it. Click the vehicle's name to open its unit screen, then open **Chronology → List**. By default the list includes all recorded activity for the period. To isolate trips, focus **Search places, tasks, people**, type `Trips`, and choose **Trips** in the **Show** group. A selection in the **Live** camera wall does not replace this unit navigation. In **Date range**, choose the day or set a custom period for a shift or overnight check. List, map and calendar follow the organisation's time zone. The demo distances and durations are observations, not expected totals.
+
+<Screenshot src={chronologyDay} alt="The demo Van 3 activity list shows a search, two trips with purpose and route figures, and a parking interval" caption="A demo day's chronology is the starting point; it includes both trips and parking." />
+
+2. **Read the chronology as recorded activity.** Chronology interleaves detected **trips** and **parking** with **tasks**. Focus **Search places, tasks, people** and type **Trips**, **Parking** or **Tasks** to choose that **Show** filter; remove its chip to restore all activity. Task types, people and free-text searches over places, tasks and people can narrow the list further. For **Zone visits**, use **Objects → Zones → Visits** for the relevant zone and day; a visit records the zone entry, not automatically an arrival at an address inside it. The period totals do not replace individual start and end times.
+
+3. **Answer the operational question.** Select the trip whose recorded **start** or **end** answers the arrival or departure question. A missing or unresolved address is not evidence of arrival: use the recorded time and position as well. **Idle / Parking** means ignition off, while the unit summary's idling is ignition on at zero speed and is included in driving. A driver name is shown only when recorded. For out-of-hours use, set the exact custom period first; a journey in that window is not by itself proof of private use.
+
+<Screenshot src={tripOpen} alt="An expanded Van 3 trip with start and end, distance, speed and duration, its Private purpose and the notes field" caption="An opened trip carries its recorded facts, its trip purpose and its notes." />
+
+   **Trip purpose** offers **Business** and **Private**. The selected demo trip is already **Private**. These choices describe the whole journey and are not inferred from its time of day. **Notes** attach to that trip. People permitted to open the trip can read this information; Owners and Operators can write it. Do not put sensitive personal information in notes.
+
+4. **Replay at the required speed.** Open **Chronology → Map** and use **Play**, **Pause** or the scrubber. Timeline marks are tasks; the full period is initially shown even when the chronology shows one day. Choose a narrower scope under the timeline only for a defined section, and clear that scope before reviewing the entire period. Speeds **1× → 10× → 60× → 300× → 1×** compress the available observations; they never create missing positions.
+
+<Screenshot src={unitPlayer} alt="The Chronology route player with a timeline and 1×, 10×, 60× and 300× speed choices" caption="The unit Chronology player, unlike fleet Playback, offers 300×." />
+
+5. **Compare vehicles on one clock.** Return to **Monitoring → Map → Playback**. Open **Units**, select every required unit, choose a common day or period and press **Play**. Play, pause or move the timeline cursor to compare the same instant; **Live** returns to the current time. Use **Show in real time** for a live-synced comparison, or pause it to inspect a recorded window. The fleet player runs at **60×**, with no speed selector or 300× option. **Video**, **Gallery** and **Sensors** are independent optional detail panes; a vehicle need not have a trip merely because its route layer is enabled.
+
+<Screenshot src={playbackTimeline} alt="Fleet Playback with two selected units, a common paused time and shared activity timelines for Van 3 and Car 7" caption="Two selected units share one fleet Playback clock; this is not the unit Chronology player." />
+
+6. **Take camera evidence from the moment.** In fleet **Playback**, focus the camera-equipped unit and pause on the relevant moment. Use **Photo** or **Watch** for current camera evidence, or the download icon labelled **Request footage**. Verify **From** and the channel in **Request footage**: **Scheduled** requests that recorded moment rather than now. A camera-equipped chronology trip can also offer **Play only** or **Request**. A request can be queued when the camera is offline and is not proof that footage already exists. **Play only** does not save a clip. Follow [Find an incident and get the clip](/footage/find-an-incident-and-get-the-clip/) and keep sensitive footage within [Share a clip safely](/footage/share-a-clip-safely/).
+
+## Why trips can look wrong
+
+Trip detection uses configured thresholds, not every brief movement. A trip must satisfy **Minimum moving speed**, **Minimum moving time**, **Minimum trip time** and **Minimum trip distance**; movement must also begin within the limit on a reporting gap. An ignition sensor starts a trip with movement; without one, speed detection takes over. **Minimum parking time** determines when an interval is parked. An Owner can confirm the unit's actual settings: they can account for a short movement missing or several movements reading as one trip.
+
+A long position outage can terminate one trip and begin another on the next bursts. Trips can therefore split, merge or disappear, and observed straight-line segments can reflect sparse reported positions. Late positions can trigger recalculation after the vehicle reconnects; short-lived anomalies can disappear on the next replay. Read [Why is my device offline?](/devices/why-is-my-device-offline/) for coverage and held-position causes.
+
+**Keep video for** limits video and the positive position track together. Once that retention expires, the route can disappear while trip totals, parking and event evidence remain; video retention does not independently delete the trip report. Read [Keep and lock footage](/footage/keep-and-lock-footage/) and [Trips and reports](/fleet-and-access/trips-and-reports/) for the retention and report distinction.
+
+## Check it worked
+
+- The selected vehicle, organisation-local day, custom period and timeline scope are stated.
+- Arrival and departure cite the recorded trip start/end. Idling is not confused with parking. Driver and address omissions remain omissions rather than invented facts.
+- Business or Private applies to the whole selected trip and notes remain attached to it.
+- A comparison uses the same fleet-wide period/clock; a playback speed above 60× belongs only to the vehicle **Chronology** player.
+- A footage request is checked in **Video requests** and is not treated as completed merely because it was queued.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| A short movement does not appear as a trip, or several movements become one trip. | The configured movement, distance, radius, parking or minimum-duration thresholds decide which intervals become trips. | Check the next chronology after pending recalculation and ask an Owner for the vehicle's trip-detection settings. Do not infer continuous activity from a merged interval. |
+| A trip is split or missing immediately after an outage, then changes later. | A position gap can close a trip. Late cached positions can cause a later replay and recalculation. | Wait a few minutes and compare again. [Why is my device offline?](/devices/why-is-my-device-offline/) explains connection and position evidence. |
+| A straight route has gaps, or a trip remains without its drawn route. | Routly joins observed positions; GNSS/network gaps can be long. Map positions can expire while the trip record remains. | Use the actual timestamps and report data, not the line's implied turns or completeness. Check retention before assuming device failure. |
+| **Business**, **Private** or Notes cannot be written, or no driver is shown. | Viewers can read trip purposes and notes but not write them or read driver identities. A driver can also be unrecorded. | Ask an Owner or Operator to annotate it. Treat a missing driver as an absent association, not identification by inference. |
+| No scene clip is readily available, or a remote request waits. | The camera may be offline, footage may have expired, or gaps/tagging can prevent a direct download. Requests are polled at intervals; **At** or **When back online** can wait. | Check **Video requests**. Do not claim retained footage until it has been retrieved and checked. Follow [Find an incident and get the clip](/footage/find-an-incident-and-get-the-clip/). |
+
+## Next step
+
+To turn a checked period into a shared operational record, follow [Trips and reports](/fleet-and-access/trips-and-reports/). For a current fleet check, use [See where every vehicle is now](/fleet-routines/see-where-every-vehicle-is-now/).

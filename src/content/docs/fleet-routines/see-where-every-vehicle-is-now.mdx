@@ -1,0 +1,62 @@
+---
+title: See where every vehicle is now
+description: Scan the live fleet map, narrow by vehicle state, find a unit, and share a live link to the same filtered fleet.
+roles:
+  - Dispatcher
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import liveFleet from '../../../assets/articles/see-where-every-vehicle-is-now/live-fleet.png';
+import liveFilter from '../../../assets/articles/see-where-every-vehicle-is-now/live-filter.png';
+import liveSearch from '../../../assets/articles/see-where-every-vehicle-is-now/live-search.png';
+import liveUnit from '../../../assets/articles/see-where-every-vehicle-is-now/live-unit.png';
+
+Use **Monitoring → Map → Live** to scan the demo fleet, including **Van 3 (ABC 123)**. Search, state filtering and vehicle selection do different jobs, so use them together rather than treating the monitor as one undifferentiated map.
+
+## What you need
+
+- An account able to monitor the fleet. The **Dispatcher** job uses **Operator** in this product build; see [Roles and access](/fleet-and-access/roles-and-access/) for its exact permissions. Every role can view the fleet.
+- Vehicles reporting positions. Cleared state/search filters let you scan all available demo units, including offline and long-disconnected ones.
+
+1. **Scan the fleet.** Open **Monitoring → Map → Live**. The **Units** pane lists each vehicle's name, registration, speed when moving, and reported address where available. The map displays individual vehicle positions and repeats place names; a stacked numbered marker contains more than one vehicle. Grey long-disconnected vehicles still carry a last reported position. In the demo, **All states** includes **36** units. **Live** combines this map with an optional camera wall.
+
+<Screenshot src={liveFleet} alt="Live fleet map beside the Units list, with vehicle positions, labels, speeds and reported addresses" caption="The demo Live fleet beside its Units list. Search and state filtering have different effects." />
+
+2. **Narrow the list and map by state.** Choose **… → Settings** in **Units**. Select **All states**, **Moving**, **Stopped**, **Parked**, **Offline** or **Cameras · N need attention**. Unlike text search, this status filter changes both the list and the map. **Moving** and idling describe different things: a state filter does not explain how much idling a trip contains. **Parked** is ignition off, while a low reported speed alone is not a trip-idling total. **Offline** can be a coverage gap and a grey position can be old. The **Cameras · N need attention** feed reports camera health, not another vehicle-position state.
+
+<Screenshot src={liveFilter} alt="The Units state menu with Moving selected and the live map narrowed to matching vehicles" caption="The demo state filter narrows both Units and the map." />
+
+3. **Find a vehicle.** Click the magnifying glass beside **Units** and search for `Van 3`, its registration `ABC 123` or its identifier. Its row reports current speed and address when moving. This **Find a unit** search narrows only the list, not the map. To reduce both, also select the required state in step 2. The current Live map has no status group selector beyond this state menu.
+
+<Screenshot src={liveSearch} alt="The Find unit field containing Van 3 and its matching ABC 123 vehicle row, speed and address" caption="The demo text search finds Van 3 without changing the map." />
+
+4. **Read the selected vehicle's evidence.** Return to **Map** and select the vehicle's row or map marker. Read the last connection time and reported position chips on the vehicle card. These chips can include speed, heading, odometer and activity information, according to the card's current configuration. Use the last-report evidence on the card: an old grey position is not a live observation, and an unresolved address is not a confirmed location name. Open the vehicle name for its full unit screen. The demo's place names are descriptive labels, not an operational depot claim.
+
+<Screenshot src={liveUnit} alt="Van 3's selected vehicle card showing its last reported position, address, speed and activity information" caption="A selected demo vehicle exposes its reported time and position as well as a moving speed." />
+
+5. **Share the useful URL.** Click the browser's address bar and copy the URL after choosing the required vehicle on **Map**, or the required vehicles and state on **Live**. On **Map**, a vehicle selection is carried by the `unit` parameter; on **Live**, a vehicle added to the camera wall is carried in the URL along with the selected state. Share these console links only with an authorised Routly user: they are not public view-only camera links. Map unit and Live camera-wall links preserve different selections; search text is not part of the shared link.
+
+At the observed **Moving** selection, the browser carries the live screen and moving-state filter. Return to **All states** before scanning the whole fleet again; repeat the list search to find a particular unit.
+
+**Saved-view limitation:** **Monitoring → Map → Live** has no demonstrated named saved state-filter view or **Share view** control. Browser-URL sharing is the supported workflow described here. Its **Layout / Save layout** controls concern the optional camera wall, not fleet-map filters or a publicly shared board. Recipient access, restored browser-local state and an unshared list search can affect what another person sees.
+
+## Check it worked
+
+1. The chosen state is shown in **Units** and its vehicles match on the map.
+2. The text search finds **Van 3 (ABC 123)**; changing to a broader query restores more list rows without itself filtering the map.
+3. The card carries the vehicle's last connection time and its current configured position chips; it is not treated as current when its position is old.
+4. A copied console URL reopens the relevant Map selection or Live screen for a user able to access that demo fleet.
+5. Choosing **All states** restores the whole unit list and map before concluding that a vehicle is missing.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| A vehicle is missing from the map. | A state filter is active, or the vehicle has no reported position in the current fleet data. Text search alone does not filter the map. | Choose **All states**, clear the search and check last position/time. Read [Why is my device offline?](/devices/why-is-my-device-offline/) for connection and reporting-state diagnosis. |
+| A vehicle appears **Offline** but has video, or the totals cannot simply be added. | Telemetry, camera connectivity and vehicle state are separate. GNSS coordinates can also outlive a camera connection. Summaries of time moving and idling belong to the period being reviewed, not a live-state arithmetic identity. | Check the reported time rather than treating camera online as current vehicle evidence. Follow [Find an incident and get the clip](/footage/find-an-incident-and-get-the-clip/) for camera evidence. |
+| **Van 12 (PQR 678)** or another vehicle is grey or **Offline**. | A map keeps a last reported position old after a vehicle stops reporting. Connectivity and power differ from an unresolved address. | Do not treat the grey marker as the vehicle now. Restore GNSS/network and tracker power before concluding that it is fault-free; resolve fleet access if the unit itself is absent. |
+| The copied link opens fewer vehicles or an unexpected layout. | The recipient may have different access, and browser-local state is not automatically a shared named layout. Map-search text is a list convenience, not a shared fleet-filter model. | Ask the recipient to repeat **Live**, the state selection and **Find a unit** if needed. Do not use a camera-wall layout to save a map filter. |
+
+## Next step
+
+[Replay a vehicle’s day on the map](/fleet-routines/replay-a-vehicles-day-on-the-map/) to turn the live check into an arrival, departure, idling or out-of-hours review. Use [Trips and reports](/fleet-and-access/trips-and-reports/) to keep the checked journey evidence in a report.
