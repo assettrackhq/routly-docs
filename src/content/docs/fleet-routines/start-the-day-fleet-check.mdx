@@ -31,7 +31,7 @@ Decide what needs attention first from open tasks, expected departures, offline 
 
 ## Details of the morning check
 
-1. **Start with [Tasks](https://demo.routly.app/events?range=today).** Select **Today**, **All types**, **All units**, **All states** and **Not stopped**. Make sure the **Only mine** chip is **off**. Review **Action needed** first, then **In review**, before opening individual cards. The units and period apply across the task screens; **Only mine** does not apply to reports.
+1. **Start with [Tasks](https://demo.routly.app/events?range=today).** Select **Today** and clear every type, unit and review-state restriction. Make sure the **Only mine** switch is **off**, leaving no assignee restriction. Review **Action needed** first, then **In review**, before opening individual cards. The units and period apply across the task screens; **Only mine** does not apply to reports.
 
    <Screenshot src={TasksBoard} alt="Tasks in Cards view, with the New, In review and Action needed columns; task state is separate from footage-request state." caption="Begin with open work, not only tasks assigned to you." />
 
@@ -39,7 +39,7 @@ Decide what needs attention first from open tasks, expected departures, offline 
 
 3. **Check which units are offline.** In [Monitoring](https://demo.routly.app/), open the Units pane's **Settings** (the three-dot menu) and select **Offline**. Open each listed unit to inspect its chronology. An offline card can say no telemetry reaches the server, or that the device is reporting without coordinates. The unit's trip log can also report missing tracking data for a period, so record the affected unit and period before handing it over.
 
-4. **Find cameras that need attention.** In Units' **Settings** menu, choose **Cameras**; the pane is then titled **Needs attention**, with a count. Each unit line reports the camera-health reason, including offline, full storage, a covered lens or a lost channel. Select the unit, then open its camera to inspect or fetch recordings. An orange camera dot is a health signal, not proof that a person failed to do something.
+4. **Find cameras that need attention.** In Units' **Settings** menu, choose **Cameras**; the pane is then titled **Needs attention**, with a count. Each unit line reports the camera-health reason, including offline, **Card missing or failing**, **Lens covered** or no video on a channel. Select the unit, then open its camera to inspect or fetch recordings. An orange camera dot is a health signal, not proof that a person failed to do something.
 
    <Screenshot src={CamerasToCheck} alt="Needs attention · 6 in Units, with unit names and camera-health reasons." caption="Read the health reason, then inspect the unit and its media." />
 
