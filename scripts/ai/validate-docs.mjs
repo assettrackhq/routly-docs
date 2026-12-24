@@ -14,9 +14,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   EXCLUDED_PROGRAMME_SLUGS,
   EXPECTED_SIDEBAR_GROUPS,
-  PROGRAMME_GROUPS,
-  PROGRAMME_SLUGS,
+  ALL_PROGRAMME_SLUGS,
+  NAVIGATION_PROGRAMME_GROUPS,
   REFERENCE_TOOLS,
+  USER_HELP_PROGRAMME_LABELS,
   referenceRegistryErrors,
 } from './reference-registry.mjs'
 
@@ -318,7 +319,7 @@ export async function validateDocs(root, { full = false } = {}) {
     if (!sidebarCounts.has(slug)) {
       // Planned programme pages arrive in the menu with the final integration change; default mode defers
       // their sidebar entry so content pull requests can pass before navigation exists.
-      if (full || !PROGRAMME_SLUGS.includes(slug)) {
+      if (full || !ALL_PROGRAMME_SLUGS.includes(slug)) {
         errors.push(`${article.relPath} is not listed in src/sidebar.mjs`)
       }
     }
@@ -462,12 +463,12 @@ export async function validateDocs(root, { full = false } = {}) {
       if (path.endsWith('/')) {
         const slug = rest.slice(0, -1)
         if (articles.has(slug) && !articles.get(slug).isIndex) return
-        if (PROGRAMME_SLUGS.includes(slug)) return
+        if (ALL_PROGRAMME_SLUGS.includes(slug)) return
         errors.push(`${relPath}:${line}: link ${raw} does not resolve to an existing article or a file under public/`)
         return
       }
       if (isFile(join(treeRoot, 'public', rest))) return
-      if ((articles.has(rest) && !articles.get(rest).isIndex) || PROGRAMME_SLUGS.includes(rest)) {
+      if ((articles.has(rest) && !articles.get(rest).isIndex) || ALL_PROGRAMME_SLUGS.includes(rest)) {
         errors.push(`${relPath}:${line}: link ${raw} points at an article slug and must end with /`)
         return
       }
@@ -548,7 +549,7 @@ export async function validateDocs(root, { full = false } = {}) {
 
   // Full mode: the programme is complete and navigation is 1:1 across sidebar, home and README.
   const excluded = new Set(EXCLUDED_PROGRAMME_SLUGS)
-  for (const slug of PROGRAMME_SLUGS) {
+  for (const slug of ALL_PROGRAMME_SLUGS) {
     if (excluded.has(slug)) continue
     const article = articles.get(slug)
     if (!article || article.isIndex) {
@@ -561,13 +562,21 @@ export async function validateDocs(root, { full = false } = {}) {
   if (sidebarLabels.join('\n') !== EXPECTED_SIDEBAR_GROUPS.join('\n')) {
     errors.push(`full: sidebar groups must be ${EXPECTED_SIDEBAR_GROUPS.join(', ')} in order; found ${sidebarLabels.join(', ')}`)
   }
-  for (const expected of PROGRAMME_GROUPS) {
+  for (const expected of NAVIGATION_PROGRAMME_GROUPS) {
     const group = sidebar.groups.find((candidate) => candidate?.label === expected.label)
     if (!group) {
       errors.push(`full: sidebar group "${expected.label}" is missing`)
       continue
     }
-    const actual = (group.items ?? []).map((item) => item?.slug).filter(Boolean)
+    const actual = (group.items ?? [])
+      .map((item) => item?.slug)
+      .filter((slug) => ALL_PROGRAMME_SLUGS.includes(slug))
+    for (const item of group.items ?? []) {
+      const expectedLabel = USER_HELP_PROGRAMME_LABELS[item?.slug]
+      if (expectedLabel && item.label !== expectedLabel) {
+        errors.push(`full: sidebar label for ${item.slug} must be "${expectedLabel}"; found "${item.label}"`)
+      }
+    }
     if (actual.join('\n') !== expected.slugs.join('\n')) {
       const missing = expected.slugs.filter((slug) => !actual.includes(slug))
       const extra = actual.filter((slug) => !expected.slugs.includes(slug))

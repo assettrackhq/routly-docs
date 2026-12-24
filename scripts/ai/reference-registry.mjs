@@ -69,6 +69,90 @@ export const PROGRAMME_GROUPS = [
 
 export const PROGRAMME_SLUGS = PROGRAMME_GROUPS.flatMap((group) => group.slugs)
 
+/** The 23 cloud-console help articles, grouped and ordered for their places in the finished menu. */
+export const USER_HELP_PROGRAMME_GROUPS = [
+  {
+    label: 'Devices',
+    slugs: [
+      'devices/switch-to-routly',
+      'devices/move-teltonika-trackers-to-routly',
+      'devices/move-cameras-from-other-platforms',
+      'devices/import-units-and-zones',
+      'devices/replace-or-move-a-device',
+      'devices/organise-units-into-groups-and-views',
+      'devices/send-a-command-to-a-device',
+      'devices/set-up-ignition-fuel-and-temperature-sensors',
+    ],
+  },
+  {
+    label: 'Footage',
+    slugs: ['footage/investigate-a-collision', 'footage/prepare-an-evidence-package'],
+  },
+  {
+    label: 'Fleet routines',
+    slugs: [
+      'fleet-routines/replay-a-vehicles-day-on-the-map',
+      'fleet-routines/see-where-every-vehicle-is-now',
+      'fleet-routines/start-the-day-fleet-check',
+      'fleet-routines/review-and-close-tasks',
+      'fleet-routines/weekly-fleet-review-with-dashboards',
+    ],
+  },
+  {
+    label: 'Alerts and zones',
+    slugs: [
+      'alerts-and-zones/create-an-alert',
+      'alerts-and-zones/draw-a-zone-and-see-visits',
+      'alerts-and-zones/choose-what-notifies-you',
+    ],
+  },
+  {
+    label: 'Drivers',
+    slugs: ['drivers/add-drivers-and-assign-them-to-vehicles', 'drivers/find-out-who-was-driving'],
+  },
+  {
+    label: 'Account',
+    slugs: [
+      'account/sign-in-and-secure-your-account',
+      'account/set-units-time-zone-and-appearance',
+      'account/restore-something-you-deleted',
+    ],
+  },
+]
+
+export const USER_HELP_PROGRAMME_SLUGS = USER_HELP_PROGRAMME_GROUPS.flatMap((group) => group.slugs)
+
+/** Every planned article. The original MCP programme remains a separate, checked 36-page programme. */
+export const ALL_PROGRAMME_SLUGS = [...PROGRAMME_SLUGS, ...USER_HELP_PROGRAMME_SLUGS]
+
+/** Labels for the new cloud-console articles, in the same order as USER_HELP_PROGRAMME_GROUPS. */
+export const USER_HELP_PROGRAMME_LABELS = {
+  'devices/switch-to-routly': 'Switch to Routly from another provider',
+  'devices/move-teltonika-trackers-to-routly': 'Move Teltonika trackers to Routly',
+  'devices/move-cameras-from-other-platforms':
+    'Move cameras from Howen VSS, Streamax Ceiba, Tracksolid Pro, Wialon or Traccar',
+  'devices/import-units-and-zones': 'Import your units and zones from a file',
+  'devices/replace-or-move-a-device': 'Replace a device or move it to another vehicle',
+  'devices/organise-units-into-groups-and-views': 'Organise units into groups and views',
+  'devices/send-a-command-to-a-device': 'Send a command to a device',
+  'devices/set-up-ignition-fuel-and-temperature-sensors': 'Set up ignition, fuel and temperature sensors',
+  'footage/investigate-a-collision': 'Investigate a collision',
+  'footage/prepare-an-evidence-package': 'Prepare an evidence package for an insurer or the police',
+  'fleet-routines/replay-a-vehicles-day-on-the-map': "Replay a vehicle's day on the map",
+  'fleet-routines/see-where-every-vehicle-is-now': 'See where every vehicle is now',
+  'fleet-routines/start-the-day-fleet-check': 'Start the day: a ten-minute fleet check',
+  'fleet-routines/review-and-close-tasks': 'Review and close tasks',
+  'fleet-routines/weekly-fleet-review-with-dashboards': 'Weekly fleet review with dashboards',
+  'alerts-and-zones/create-an-alert': 'Create an alert',
+  'alerts-and-zones/draw-a-zone-and-see-visits': 'Draw a zone and see who visited it',
+  'alerts-and-zones/choose-what-notifies-you': 'Choose what notifies you',
+  'drivers/add-drivers-and-assign-them-to-vehicles': 'Add drivers and assign them to vehicles',
+  'drivers/find-out-who-was-driving': 'Find out who was driving',
+  'account/sign-in-and-secure-your-account': 'Sign in and secure your account',
+  'account/set-units-time-zone-and-appearance': 'Set units, time zone and appearance',
+  'account/restore-something-you-deleted': 'Restore something you deleted',
+}
+
 /** Programme pages deliberately left out of the final navigation (none at present). */
 export const EXCLUDED_PROGRAMME_SLUGS = []
 
@@ -77,12 +161,24 @@ export const EXPECTED_SIDEBAR_GROUPS = [
   'Devices',
   'Footage',
   'Fleet and access',
+  'Fleet routines',
+  'Alerts and zones',
+  'Drivers',
+  'Account',
   'Agents and API',
   'MCP tool reference',
   'Agent workflows',
   'Reports and dashboards',
   'Programmatic integrations',
 ]
+
+/** Planned pages per final menu group; legacy articles are intentionally outside this programme list. */
+export const NAVIGATION_PROGRAMME_GROUPS = EXPECTED_SIDEBAR_GROUPS.map((label) => ({
+  label,
+  slugs: [...PROGRAMME_GROUPS, ...USER_HELP_PROGRAMME_GROUPS]
+    .filter((group) => group.label === label)
+    .flatMap((group) => group.slugs),
+})).filter((group) => group.slugs.length > 0)
 
 /** Reference page slug -> every MCP tool that page must document under its own heading. */
 export const REFERENCE_TOOLS = {
@@ -154,14 +250,34 @@ export const TOOL_NAMES = Object.values(REFERENCE_TOOLS).flat()
 /** Consistency problems in the registry itself; empty when the registry is sound. */
 export function referenceRegistryErrors() {
   const errors = []
-  const slugs = PROGRAMME_SLUGS
+  const slugs = ALL_PROGRAMME_SLUGS
+  const originalSlugs = PROGRAMME_GROUPS.flatMap((group) => group.slugs)
   if (new Set(slugs).size !== slugs.length) errors.push('registry: programme slugs are not unique')
-  if (slugs.length !== 36) errors.push(`registry: expected 36 programme slugs, found ${slugs.length}`)
+  if (originalSlugs.length !== 36) errors.push(`registry: expected 36 original programme slugs, found ${originalSlugs.length}`)
+  if (USER_HELP_PROGRAMME_SLUGS.length !== 23) {
+    errors.push(`registry: expected 23 user-help programme slugs, found ${USER_HELP_PROGRAMME_SLUGS.length}`)
+  }
+  if (slugs.length !== 59) errors.push(`registry: expected 59 programme slugs, found ${slugs.length}`)
   if (new Set(EXCLUDED_PROGRAMME_SLUGS).size !== EXCLUDED_PROGRAMME_SLUGS.length) {
     errors.push('registry: excluded programme slugs are not unique')
   }
   for (const slug of EXCLUDED_PROGRAMME_SLUGS) {
     if (!slugs.includes(slug)) errors.push(`registry: excluded slug ${slug} is not a programme slug`)
+  }
+
+  const navigationSlugs = NAVIGATION_PROGRAMME_GROUPS.flatMap((group) => group.slugs)
+  if (navigationSlugs.length !== slugs.length || new Set(navigationSlugs).size !== slugs.length) {
+    errors.push('registry: navigation programme must contain every planned slug exactly once')
+  }
+  for (const slug of slugs) {
+    if (!navigationSlugs.includes(slug)) errors.push(`registry: navigation programme is missing ${slug}`)
+  }
+  for (const [slug, label] of Object.entries(USER_HELP_PROGRAMME_LABELS)) {
+    if (!USER_HELP_PROGRAMME_SLUGS.includes(slug)) errors.push(`registry: label ${slug} is not a user-help slug`)
+    if (!label.trim()) errors.push(`registry: user-help label for ${slug} is empty`)
+  }
+  if (Object.keys(USER_HELP_PROGRAMME_LABELS).length !== USER_HELP_PROGRAMME_SLUGS.length) {
+    errors.push('registry: every user-help slug must have exactly one sidebar label')
   }
 
   const referenceGroup = PROGRAMME_GROUPS.find((group) => group.label === 'MCP tool reference')
