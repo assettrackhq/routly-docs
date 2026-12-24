@@ -1,7 +1,7 @@
 ---
 title: Trips and reports
 description: Build a trip report for a period in Routly, read each column, save the report to run again, export it and open a trip on the map.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Dispatcher
 ---
@@ -120,7 +120,7 @@ Open the **Settings** menu at the right of the controls and choose a format. The
 | The table says **Nothing in this period** | No trips match the selected units and date range, or the trips were shorter than 120 seconds or 0.3 km. | Widen **Date range**, select **All** under **Units**, and check that the unit has reported and has trips in **Monitoring** > **Timeline**. |
 | The **Reports** list says **No reports yet** | No report has been saved in the account. | Ask an **Owner** or **Operator** to create and save one; everyone can then open it. |
 | There is no **New report**, **Edit report**, **Duplicate** or **Delete** in the menu | Your role is **Viewer**, which can run and export reports but not save them. | Ask an **Owner** or **Operator** to change the report or your role. |
-| Older days are empty although the unit was driving | Trips are built from positions, and positions older than **Keep video for** are deleted. | Export the reports you need before that date. An **Owner** can choose a longer period; see [Keep footage longer and lock a clip](/footage/keep-and-lock-footage/). |
+| An older trip has no route or addresses | Positions older than **Keep video for** are deleted at the next cleanup. Stored trips remain in lists and reports, and their distances remain available in reports; the position-derived route and addresses are removed. | An **Owner** can choose a longer period before cleanup if routes and addresses are still needed; see [Keep footage longer and lock a clip](/footage/keep-and-lock-footage/). |
 | A saved report opens with **All** units and **Last 7 days**, not the period I used before | Reports keep their name and layout, not units or dates. | Choose **Units** and **Date range** again each time you open the report. |
 | A trip is missing, or one journey shows as two trips | The trip fell under **Minimum trip time** or **Minimum trip distance**, a stop lasted longer than **Minimum parking time**, or a gap in messages lasted longer than **Longest gap between messages**. | Ask an **Owner** to change **Trip detection** on the unit's **Settings** tab for that unit. |
 | **Idling** is 0 for a stop, or higher than expected | Idling needs speed below 5 km/h for at least 5 minutes; a move of up to 60 seconds does not split it, and slow crawling below 5 km/h counts as idle. | Check the speed history in the trip's **Sensors** chart. An **Owner** can change **Minimum idling time** in **Trip detection**. |
