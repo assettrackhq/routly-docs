@@ -43,8 +43,8 @@ This example creates **Left yard**, a depot boundary you can use for overnight e
 
 <Screenshot src={zoneGroup} alt="The Yards zone group with its member list and two zones selected" caption="A zone group is a reusable set of places. Deleting the group leaves its zones intact." />
 
-2. To reuse existing places instead of redrawing them, choose **Import KML**, select a `.kml`, `.xml` or `.gz` file and preview its geometry. WGS84 points or polygons, hex colours and line widths are supported. Each feature needs a name or description. Import accepts only a well-formed, valid-sized file; it does not treat a CSV as centre points or address text as coordinates.
-3. Existing zones are replaced by the imported set; a repeated import replaces that set again, so an update cannot leave duplicate place names behind.
+2. To reuse existing places instead of redrawing them, choose **Import KML**, select a `.kml` or `.kmz` file and review its feature rows. Polygon and **LineString** features are supported; point-only placemarks are ignored. Supported styles provide zone colours. A missing name becomes **Zone N**. If an import contains lines, enter their required **Width** in metres before importing.
+3. Importing **adds new zones** and retains the existing ones. Each feature is posted independently: a feature the server refuses shows its reason on that row while the remaining features continue. Repeating an import is not an atomic replacement, update or de-duplication operation.
 
 ### Delete a zone safely
 
@@ -67,7 +67,7 @@ An active unit has **Inside now** instead of a departure time until it leaves.
 - **No visits appear, but a vehicle is on the map.** The date, unit, recent position, boundary or **Applies to** scope excludes it. Inspect the current position, widen the historical range and test the specific unit's group membership.
 - **A unit on a nearby road triggers the yard.** The drawn area reaches the road or the console uses a road-snapped position. Adjust the boundary, test a narrower polygon and treat the accuracy circle as evidence rather than an exact track.
 - **The editor will not save a shape.** A circle needs its centre and radius, a polygon at least three points and a line at least two. Close a polygon by double-clicking and avoid intersecting edges or a same-direction hole. An inside ring must not be wholly contained by another hole.
-- **KML is rejected.** The file is malformed, unsupported or too large, its geometry is invalid, or a feature has no usable name. Check the XML in a validator, export WGS84 points or polygons again and preview before replacing the zones.
+- **The file or one of its features fails to import.** Check that the KML is well formed, a KMZ uses supported compression and its polygons or lines have valid geometry. Point-only placemarks are ignored; a missing name is not a rejection. For a refused feature, read the import row's reason. Its refusal does not undo the other added zones or replace zones that existed before the import.
 
 ### Next step
 
