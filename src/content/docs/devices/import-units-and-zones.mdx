@@ -61,13 +61,11 @@ Unit import carries the identifiers and settings listed below. It does **not** i
 
 6. **Prepare the zone file.** Use the old provider's verified KML/KMZ export where possible. KML does not reliably preserve the alert rules or group assignment your old provider attached to a territory. Keep the original file as a backup.
 
-   If a Routly Draw script is used to prepare the file, it processes **LineString and Polygon** layers; attributes are stripped, secondary inner polygons are dropped, and incompatible layers cause the tool to exit without writing the output alias. Do not mistake the converted geometry for a complete migration of old-provider zone behaviour.
-
 7. **Select Import KML on the Zones page.** Open **Zones → Import KML** and choose a **.kml** or **.kmz** file. Review the names and geometry types in the preview before selecting **Import …**. If a file contains lines, enter their **Width, m**; a line in KML has no width of its own, and import cannot proceed without a positive width.
 
    <Screenshot src={importKml} alt="Routly Import KML preview showing the geometry to be imported and the import button before any zone is added" />
 
-   Each accepted zone is added separately, so one refusal does not cancel the other zones. A refusal remains beside its row. Available area is bounded by the shared provider allowance used by existing zones, tracked routes and other shapes. Reduce unnecessary geometry rather than retrying an over-area shape. Then use each saved zone's owner and group controls to apply the agreed access.
+   Each accepted zone is added separately, so one refusal does not cancel the other zones. A refusal remains beside its row. Then use each saved zone's owner and group controls to apply the agreed access.
 
 8. **Check the imported zones on the map and in each group.** Review geometry, width, description, owner/groups and alert settings. KML tags are not guaranteed to become Routly alert metadata.
 
@@ -86,7 +84,7 @@ Unit import carries the identifiers and settings listed below. It does **not** i
 | A row is refused | The identifier/device type is invalid, identifiers repeat, or channels are outside the supported range | Correct that row, check the list again and apply only accepted New/Changes rows |
 | An existing unit changed unexpectedly | The identifier matched and the preview showed **Changes …** for the supplied fields | Review the change, restore intended settings or correct the identifier before another import; blank cells are not erasures |
 | A line geometry cannot be imported | Its KML coordinates are invalid or no positive width was supplied | Fix its coordinate list and enter **Width, m** before importing |
-| A zone is refused | Its geometry is invalid or exceeds the available provider area | Correct or reduce the geometry; the preview's refusal is not a successful partial migration |
+| A zone is refused | The importer rejected its geometry or supplied data | Correct that zone using the refusal shown beside its row; a refused zone is not a successful migration |
 
 ## Next step
 

@@ -59,7 +59,7 @@ Routly accepts a device connection on this installation's endpoint, but that is 
    - [FMM130 parameters](https://wiki.teltonika-gps.com/view/FMM130_Parameter_list)
    - [FMU130 parameters](https://wiki.teltonika-gps.com/view/FMU130_Parameter_list)
 
-   The **setparam** syntax is `setparam ID:value;ID:value`, with optional further ID/value pairs. Teltonika's [FMB920](https://wiki.teltonika-gps.com/view/FMB920_SMS_GPRS_Commands), [FMC130](https://wiki.teltonika-gps.com/view/FMC130_SMS_GPRS_Commands), [FMM130](https://wiki.teltonika-gps.com/view/FMM130_SMS_GPRS_Commands) and [FMU130](https://wiki.teltonika-gps.com/view/FMU130_SMS_GPRS_Commands) SMS/GPRS command references define the login, space, password, space and command prefix. If login and password are unset, the official prefix is **two spaces** before `setparam`; configured credentials replace that prefix as documented. Check the model's reference before composing a command. SMS delivery alone is not an acceptance test: read the response and then verify the data arrival on both services.
+   The **setparam** syntax is `setparam ID:value;ID:value`, with optional further ID/value pairs. Teltonika's [FMB920](https://wiki.teltonika-gps.com/view/FMB920_SMS/GPRS_Commands), [FMC130](https://wiki.teltonika-gps.com/view/FMC130_SMS/GPRS_Commands), [FMM130](https://wiki.teltonika-gps.com/view/FMM130_SMS/GPRS_Commands) and [FMU130](https://wiki.teltonika-gps.com/view/FMU130_SMS/GPRS_Commands) SMS/GPRS command references define the login, space, password, space and command prefix. If login and password are unset, the official prefix is **two spaces** before `setparam`; configured credentials replace that prefix as documented. Check the model's reference before composing a command. SMS delivery alone is not an acceptance test: read the response and then verify the data arrival on both services.
 
    For `2010`, choose the value documented for your firmware. For FMB/FMC/FMM Configurator documentation, **Disable** turns off the second server, **Backup** uses it if the main server is unavailable and **Duplicate** sends to both. Duplicate does not insert an IMEI or register a unit automatically: the intended Routly unit must already exist, and the two servers do not share unit records. For a single-server pilot, leave the second server disabled. FMU130 firmware can differ: verify the exposed fields in its parameter list and Configurator rather than assuming the same page layout or mode support.
 
@@ -76,7 +76,7 @@ Routly accepts a device connection on this installation's endpoint, but that is 
 
 7. **Test one vehicle for a few days.** Confirm the IMEI lands in the intended unit and that positions and required event answers remain current. Do not wait on an inconclusive banner alone: someone must look at the data and compare the two services. Select the unit in **Units**, then use its panel's **More → Open unit page** when you need detailed records.
 
-   <Screenshot src={commandChannel} alt="Routly New unit Device type choices showing Teltonika tracker and its IMEI requirement before registration" />
+   <Screenshot src={commandChannel} alt="Routly New unit form after selecting Teltonika tracker, with its IMEI identity field before registration" />
 
    The demo form verifies the control names and identifier rule only. New units are not saved for these captures, and no screenshot proves an SMS change or a physical tracker connection.
 
