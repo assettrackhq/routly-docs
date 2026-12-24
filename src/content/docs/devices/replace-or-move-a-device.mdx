@@ -8,6 +8,8 @@ lastChecked: '2026-12-24'
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Screenshot from '../../../components/Screenshot.astro';
 import history from '../../../assets/articles/replace-or-move-a-device/replacement-before-history.png';
+import unitDeviceId from '../../../assets/articles/replace-or-move-a-device/unit-device-id.png';
+import availableDevice from '../../../assets/articles/replace-or-move-a-device/available-device-and-read-only-id.png';
 
 ## What you need
 
@@ -25,7 +27,7 @@ First distinguish the tasks:
 Park the vehicle safely. A duplicate device ID is refused; never invent an ID to bypass it. Changing configuration does not move a physical SIM or certify that the replacement has connected.
 </Aside>
 
-The screenshots show ordinary demo records and forms, not a physical replacement. The issue's proposed replacement fixture was absent from this deployed demo, so a safe before/after history demonstration on an equipped test unit was unavailable. Its backend history guarantee below is from the reference implementation, not a demo or hardware result.
+These screenshots show demo records, not a physical replacement. The supplied test unit, **VOV_Truck_2**, was not found in the deployed **Demo fleet · Miami**. The inspected offline unit **Van 12** exposes its ID as **Copy** or read-only **Terminal ID**, and no replacement ID was changed. Its before/after history comparison could not be performed. The backend history behaviour below is from the reference implementation, not a demo or hardware result.
 
 ## Replace a device in the same vehicle
 
@@ -35,11 +37,13 @@ The screenshots show ordinary demo records and forms, not a physical replacement
 
    <Screenshot src={history} alt="The demo Van 12 General dashboard showing its identity, status and stored values." caption="Before changing anything, identify the existing unit and check its history. This demo vehicle was left unchanged." />
 
-2. On the unit's **Settings** tab, select the **Device ID** field. Enter the replacement's exact ID, including leading zeroes, then commit the edit. Change **Device type** only if the replacement really uses a different protocol; if the current ID does not fit, the console asks for the new ID.
+2. In **Objects → Units**, use the unit's side panel. If the installation leaves the ID unlocked, select **Device ID** (shown as **Terminal ID** for this camera protocol) and enter the replacement's exact ID, including leading zeroes. The reference implementation keeps the change on the existing unit; a duplicate ID is refused. Change **Device type** only if the replacement really uses a different protocol. The inspected demo unit exposed a read-only identifier instead of an input, so no edit was submitted.
 
-   The reference implementation performs this ID change on the existing unit and brings across its associated positions, trips, alarms, clips, sensor data and SIM usage. The public demo did not support a verified edit or before/after history comparison, so this step is source-backed rather than demonstrated in a screenshot.
+   <Screenshot src={unitDeviceId} alt="Van 12 Settings with JC450 model, four camera channels, and Device ID 8617020822 displayed beside a Copy icon rather than an editing control." caption="Van 12's own Settings shows device ID 8617020822 as Copy, not an editable field. No replacement identifier was entered." />
 
-3. Confirm that the unit name and receiving device changed as intended. Verify recent data against the real replacement's connection time, position and signals. A closing old connection is not proof that the new device has connected.
+   <Screenshot src={availableDevice} alt="Objects Units showing an unclaimed dialling-in camera with a Claim it action and the selected offline Van 12, whose Terminal ID 8617020822 is read-only." caption="The Units panel also shows Van 12's terminal ID as read-only. The unrelated dialling-in terminal was not claimed or assigned to this vehicle." />
+
+3. Confirm that the unit name and receiving device changed as intended. The reference implementation brings the existing unit's associated positions, trips, alarms, clips, sensor data and SIM usage across the ID change; this was not demonstrated in the public demo. Verify recent data against the real replacement's connection time, position and signals. A closing old connection is not proof that the new device has connected.
 
 </Steps>
 
