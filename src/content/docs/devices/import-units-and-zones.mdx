@@ -1,0 +1,91 @@
+---
+title: Import your units and zones from a file
+description: Prepare spreadsheet rows, review every import status before applying, and add geographic zones from KML or KMZ.
+roles: [Everyone]
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import importCsv from '../../../assets/articles/import-units-and-zones/import-csv.png';
+import pastedRows from '../../../assets/articles/import-units-and-zones/pasted-rows.png';
+import checkTheList from '../../../assets/articles/import-units-and-zones/check-the-list.png';
+import importKml from '../../../assets/articles/import-units-and-zones/import-kml.png';
+
+Add a list of units to Routly, or import geographic zones from a KML/KMZ file. **Check the list** and resolve every refused row before applying unit changes; a preview is not permission to assume that all rows are usable.
+
+Unit import carries the identifiers and settings listed below. It does **not** import historical positions, reports, clips or driver scores from the old provider.
+
+## What you need
+
+- A CSV, TSV or plain-text file with a header row, or rows pasted from a spreadsheet. The same importer reads both.
+- An **ident** or **IMEI** column, and any optional name, plate, channels, group, model or device-type values.
+- A KML or KMZ file containing the zone geometry, or a verified export from your old provider.
+- A Routly account with the demo role **Manager**. In your own tenant, use the access your operator has assigned to you.
+- If another coordinator manages company-wide zones, agreement on their owner/group assignment before you rely on zone alerts.
+
+## Import the list and check it
+
+1. **Prepare the spreadsheet rows.** The first line names the columns; the importer recognises these headings, not fixed column positions:
+
+   | Value | Accepted header names | What to enter |
+   | --- | --- | --- |
+   | **ident / IMEI** (required) | `ident`, `imei`, `deviceid`, `terminalid`, `id` | The exact identifier the device presents; preserve every digit |
+   | Name | `name`, `unit`, `vehicle` | An optional display name; a new unit otherwise uses its plate or identifier |
+   | Plate | `plate`, `registration`, `reg`, `numberplate` | An optional registration plate |
+   | Camera channels | `channels`, `camerachannels` | Optional whole number of channels, within the device's supported range |
+   | Unit group | `group`, `unitgroup` | Optional group name; a new name creates a group, which the preview names |
+   | Model | `model` | Optional free-text model recorded against the unit, not a guarantee of hardware configuration |
+   | Device type | `protocol`, `type`, `devicetype`, `device` | Optional supported device type: `teltonika`, `jt808` or `n9m`; include it when the identifier is ambiguous |
+
+   Unrecognised header columns are ignored. A blank cell leaves that setting unchanged on an existing unit: it does not erase the setting. Do not truncate an IMEI or invent a mapping. For example, using deliberately fictitious values:
+
+   ```csv
+   imei,name,plate,protocol
+   350000000000001,Depot test tracker,TEST 01,teltonika
+   ```
+
+2. **Open the unit importer.** In **Units**, select **Import list** beside **New unit**. To read a file, choose **Choose a CSV file**; CSV, TSV and plain-text files are accepted.
+
+   <Screenshot src={importCsv} alt="Routly Import units from a list dialog with the required header guidance and Choose a CSV file button" />
+
+3. **Or paste spreadsheet rows.** Put the header row first, followed by one unit per row, in the **Paste rows from a spreadsheet, headers first** box. Comma- and tab-separated cells are supported. The same **ident** and optional fields apply to a file and pasted rows.
+
+   <Screenshot src={pastedRows} alt="Routly import editor containing a header row and fictitious spreadsheet rows with identifier, name, plate and device type" />
+
+4. **Select Check the list before importing.** The importer checks each row in a dry run and shows **new**, **changed**, **unchanged** and **refused** counts. Read each row's **New**, **Changes …**, **Unchanged** or **Refused: …** status. An **On air** badge means the identifier is already contacting Routly; it is not proof that its type and settings are correct.
+
+   <Screenshot src={checkTheList} alt="Routly Check the list preview showing new, changed, unchanged and refused row outcomes before the import button" />
+
+   A **Changes …** row updates the named fields of the matching identifier; it is not an additional unit. A **refused** row is not applied. Empty identifiers, unsupported device types and duplicate rows can be refused, so correct the source rows and check again. **New groups: …** calls out group names that applying would create.
+
+5. **Import the accepted changes.** Select the **Import …** button and inspect the result. Imported identities still need the correct device type and connection before live data can be assigned reliably. Importing an identity does not redirect its hardware or register a tracker IMEI with a vendor on your behalf.
+
+6. **Prepare the zone file.** Use the old provider's verified KML/KMZ export where possible. KML does not reliably preserve the alert rules or group assignment your old provider attached to a territory. Keep the original file as a backup.
+
+7. **Select Import KML on the Zones page.** Open **Zones → Import KML** and choose a **.kml** or **.kmz** file. Review the names and geometry types in the preview before selecting **Import …**. If a file contains lines, enter their **Width, m**; a line in KML has no width of its own, and import cannot proceed without a positive width.
+
+   <Screenshot src={importKml} alt="Routly Import KML preview showing the geometry to be imported and the import button before any zone is added" />
+
+   Each accepted zone is added separately, so one refusal does not cancel the other zones. A refusal remains beside its row. Then use each saved zone's owner and group controls to apply the agreed access.
+
+8. **Check the imported zones on the map and in each group.** Review geometry, width, description, owner/groups and alert settings. KML tags are not guaranteed to become Routly alert metadata.
+
+## Check it worked
+
+- Valid units appear in **Units** with the intended identifiers, names, plates and device types; you checked every change and refused row.
+- New or changed group assignments are intentional, and any new groups named in the preview were expected.
+- Each KML/KMZ zone appears with the intended geometry and agreed owner/group assignment; line geometries have the intended width.
+- Newly imported hardware has subsequently been configured and tested; administrative creation alone is not online tracking.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The whole list is rejected | The first row has no **ident** or **IMEI** column, or has no data rows beneath the header | Add the recognised identifier header and at least one data row |
+| A row is refused | The identifier/device type is invalid, identifiers repeat, or channels are outside the supported range | Correct that row, check the list again and apply only accepted New/Changes rows |
+| An existing unit changed unexpectedly | The identifier matched and the preview showed **Changes …** for the supplied fields | Review the change, restore intended settings or correct the identifier before another import; blank cells are not erasures |
+| A line geometry cannot be imported | Its KML coordinates are invalid or no positive width was supplied | Fix its coordinate list and enter **Width, m** before importing |
+| A zone is refused | The importer rejected its geometry or supplied data | Correct that zone using the refusal shown beside its row; a refused zone is not a successful migration |
+
+## Next step
+
+Return to [Switch to Routly from another provider](/devices/switch-to-routly/) and choose the one tracker or camera guide that matches your next pilot.

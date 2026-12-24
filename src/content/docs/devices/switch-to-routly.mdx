@@ -1,0 +1,86 @@
+---
+title: Switch to Routly from another provider
+description: Choose which equipment to keep, export your old records and move your fleet to Routly in tested stages.
+roles: [Integrator]
+lastChecked: 2026-12-24
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import unitsOnline from '../../../assets/articles/switch-to-routly/units-online.png';
+import reportDates from '../../../assets/articles/switch-to-routly/report-dates.png';
+import parallelTest from '../../../assets/articles/switch-to-routly/parallel-test.png';
+import checkATrip from '../../../assets/articles/switch-to-routly/check-a-trip.png';
+
+Move one vehicle first, then the rest of the fleet. Keep the old service available until Routly has passed its checks.
+
+**Old trips, reports, positions, clips, snapshots, driver scores and historical events do not migrate.** Export what you need before changing a device or closing the old contract. Routly records new activity after a device connects; your next Routly report will not contain old-platform history.
+
+:::caution[One SIM or two]
+Changing the existing tracker or SIM usually means no more fresh positions reach the old platform. A second SIM does not automatically let a single-server tracker send to both platforms. Use a supported dual-server retranslation route or let the old system retain its history while Routly proves live tracking.
+:::
+
+## What you need
+
+- Access to the old platform's exports and its device settings.
+- A list of units, tracker models, identifiers and camera channels.
+- Permission to change device routes and to test one vehicle for a few days.
+- A Routly account with the demo role **Manager** for adding and editing units. In your own tenant, use the access your operator has assigned to you.
+
+## Choose the equipment and move the fleet
+
+1. **Decide what to keep or replace.** Keep compatible equipment to avoid refitting every vehicle. Replace equipment when its platform route or firmware cannot use a Routly endpoint and a supported migration route is unavailable. Do not infer whole-model compatibility from one successful variant.
+
+   | Your equipment or starting point | The one guide to read next |
+   | --- | --- |
+   | Teltonika trackers already reporting elsewhere | [Move Teltonika trackers to Routly](/devices/move-teltonika-trackers-to-routly/) |
+   | JT/T808 trackers or cameras on Wilink Meitrack or CMSV6 xMoobi | [Move trackers and cameras from CMSV6](/devices/move-from-cmsv6/) |
+   | Cameras on Howen VSS, Streamax Ceiba, Tracksolid Pro, Wialon or Traccar | [Move cameras from other platforms](/devices/move-cameras-from-other-platforms/) |
+   | A few other trackers that you will configure directly | [Connect a tracker](/devices/connect-a-teltonika-tracker/) |
+   | Replacement equipment, or a list to add all at once | [Import your units and zones from a file](/devices/import-units-and-zones/) |
+
+   The public [Routly migration overview](https://routly.app/migrate/) lists supported vendor routes and their current trade-offs. Check the exact model route before promising a conversion.
+
+Routly's migration overview lists **Samsara**, **Lytx**, **Motive**, **Verizon Connect** and **Netradyne** as cameras to replace rather than repoint. Check the [current vendor routes](https://routly.app/migrate/) when you plan replacements and any overlap with the old service.
+
+2. **Save the old records first.** Download the trips and reports you need, and claim the important video clips and snapshots to your local storage while the old account still works. Use each old vendor's own export route; Routly does not reconstruct an export later.
+
+   <Screenshot src={reportDates} alt="Routly Reports with Last 7 days selected and the date range controls used to choose an acceptance-check window" />
+
+   The screenshot shows the comparable Routly reporting window, not an import of old-provider records. Allow for the old provider's export retention limit if it has one.
+
+3. **Choose one low-risk vehicle.** Pick a tracker or camera whose identifier, model and current route you know. Choose a vehicle that can make ordinary trips and, for a camera, produce the video and event types your team uses.
+
+4. **Add its Routly unit before redirecting anything.** Use the identifier that the hardware actually sends — usually its IMEI for a Teltonika tracker, and the exact MDVR serial or identifier a camera presents. Add a short name and, where used, its registration plate and camera channels. On the newly created, not-yet-heard unit, **Where it dials** gives the installation host and applicable port; a pending identifier belongs in the new-unit form.
+
+   <Screenshot src={unitsOnline} alt="The Routly Units demo list shows a unit's name, registration plate, incoming identifier and groups." />
+
+5. **Run one vehicle in parallel for a few days.** Redirect only that device's output, or use its documented retranslation route. Compare the same journey, unit identity, online/offline state and event times in both systems. Test the camera's required streams, storage state, video recall and clip claims as separate checks.
+
+   <Screenshot src={parallelTest} alt="Demo unit details for reviewing the pilot unit's plate, device type, identifier, model, groups and channel labels" />
+
+   The public demo supplies its own records; it does not prove that your hardware can reach two providers or that a real camera successfully recalled video.
+
+6. **Migrate the remaining units in batches.** Repeat the identity, route and test steps, then compare new Routly trips and expected reports with the old provider's latest available records. Keep a list of completed, pending and rolled-back units rather than cancelling by fleet name alone.
+
+   <Screenshot src={checkATrip} alt="Demo Trips report for Van 3 with the selected date range and began, ended, distance, driving, idling, top-speed and event-count columns" />
+
+7. **Cancel the old contract last.** Finish the acceptance checks and exports first. Confirm which devices still point to the old service, stop any temporary forwarding route the old arrangement depended on, and then ask the provider to close the contract. Check its notice period and final bill rather than assuming that an account cancellation ends on the same day.
+
+## Check it worked
+
+- Each planned unit has the intended identity and shows the expected online or offline state in **Units**.
+- The test vehicle's new positions, trips, required events and report period are sensible for the dates after it connected to Routly.
+- Required camera live streams, storage checks, video recall and locally claimed clips work. If video is not part of your service, record that omission rather than treating data-only retranslation as a video test.
+- Every unit is accounted for, exports are stored and the old contract's closure and final billing are confirmed.
+
+## If it did not work
+
+| Symptom | Cause | Action |
+| --- | --- | --- |
+| The unit never comes online in Routly | The identifier was created incorrectly, the device route is unsupported or the endpoint differs from the documented one | Stop the batch. Check the exact model, incoming identifier and port, then restore the saved route if the pilot cannot connect |
+| Old reports contain history but Routly does not | Historical positions, clips and scores are not transferred by redirecting equipment | Restore only the route needed to retrieve what is still available and request the vendor export before its retention or access period ends |
+| Data reaches both platforms but camera video does not | A data retranslation feed does not imply a direct MDVR video connection | Follow the camera-specific migration route and verify the stream, storage and claim flow separately |
+| A device has two routes but neither is reliable | A SIM or firmware change affected connectivity, or the second-server behaviour is not a duplicate feed | Revert to the saved working settings, check the mobile data link and use the model's documented server mode |
+
+## Next step
+
+Use [Work with trips and reports](/fleet-and-access/trips-and-reports/) to check the new records after a successful pilot.
