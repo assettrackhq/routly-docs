@@ -1,0 +1,76 @@
+---
+title: Set up ignition, fuel and temperature sensors
+description: Bind sensor readings, configure their display and calibration, then verify them on a vehicle.
+roles: [Integrator]
+lastChecked: '2026-12-24'
+---
+import Screenshot from '../../../components/Screenshot.astro';
+import sensorList from '../../../assets/articles/set-up-ignition-fuel-and-temperature-sensors/sensor-list.png';
+import readsAs from '../../../assets/articles/set-up-ignition-fuel-and-temperature-sensors/reads-as.png';
+import calibration from '../../../assets/articles/set-up-ignition-fuel-and-temperature-sensors/calibration.png';
+
+Turn an input from a tracker or attached sensor into a useful reading on a unit's dashboard. A field name or formula does not create a physical signal.
+
+## What you need
+
+- An Owner or Operator account. You also need configuration access to shared **Sensor templates**. The demo user has **No access** to those templates; no template was applied or verified here.
+- A unit whose tracker and sensors are connected according to the device manufacturer's instructions.
+- The installer's measured raw-to-value pairs, including an appropriate known temperature or known fuel volume at each calibration point.
+
+## Steps
+
+1. Open the unit. Choose **Telemetry → Sensors** to inspect readings, or **Settings** to configure the same sensors. The list shows each sensor's type and formula. From **Add sensor**, choose a supported ignition, fuel-level or temperature preset, or create a custom sensor for another measured input.
+
+   <Screenshot src={sensorList} alt="A unit's Sensors list with named sensors and their data formulas." caption="The demo ignition formula reads bit(jt808.status, 1). A formula must match the actual device's data; it is not a universal ignition expression." />
+
+2. Give the sensor a clear **Name**, **Type**, **Unit** and **Icon**. Use only a field or expression supported by the device. Open **Reads as** to map incoming values to meaningful display text; ignition's Boolean input has **On** and **Off** meanings.
+
+   In **Logic**, choose the validator and **Missing value** behaviour. **Skip** avoids treating an old reading as current; **Use value** retains the previous one. **Maximum repeat** applies when retaining a previous value. Leave **Shown** enabled for a dashboard reading and use **Preview** to inspect how a real input evaluates before saving.
+
+   <Screenshot src={readsAs} alt="The ignition sensor's Formula, Reads as, Logic and Shown controls." caption="Map the input to useful displayed meanings. The visible formula and mappings are from the demo's existing sensor and were not changed." />
+
+3. For a fuel-level or temperature sensor, open **Calibration**. Add measured **Raw** and **Value** rows, in increasing raw order. For fuel, use the actual empty and known-volume measurements; an empty tank's calibrated value can be zero only when physically verified. For temperature, compare the raw reading with a reference thermometer.
+
+   The values interpolate between measured points. Use appropriate real units and minimum/maximum limits rather than inventing endpoints. Only calibration on a fuel-level sensor creates the matching **Refuelling** and **Drainage** sensors. Give those derived sensors the correct formulas; the standard `fuel_emptied_at`, `fuel_now` and `fuel_days_are_enough` expressions need a fuel sensor plus its calibration.
+
+   <Screenshot src={calibration} alt="The demo fuel sensor editor's Calibration field with an Add control and no configured points." caption="The empty Calibration field is shown, not measured calibration data. The reference editor accepts a Raw and Value pair for each measured point; no such check was possible in the demo." />
+
+4. Save the sensor. Check that a real value appears on the **Sensors** table, not merely a sensor name. For ignition, perform an authorised engine on/off check. For fuel and temperature, compare displayed values with actual volumes or a reference thermometer.
+
+5. With permission, open **Settings → Sensors** and choose a template's **Apply to group** action. Select the one destination group, inspect its scope and confirm. For one unit, instead use that unit's **Template** selector. **Settings → Sensors** reported **No access** to the demo user, so the source-backed group operation was not exercised here.
+
+   In the apply or leave flow, choose the underlying sensor to update with **Switch to**, inspect the preview and preserve intentional local calibration. Do not apply an ignition template as though it were an entire fuel-sensor configuration.
+
+   Template-bound sensor fields are read-only. **Detach** creates a unit-specific override if that unit needs different calibration. Applying a template changes configuration, not physical wiring; do not apply it to a group until each vehicle's inputs are known.
+
+6. [Organise units into groups and views](/devices/organise-units-into-groups-and-views/) separately if you need those destinations or dashboards. On **Objects → Units**, **Commissioning** checks the unit's device, GPS position and camera-channel checklist. **Ready** does not independently verify every sensor or its physical calibration. Confirm current data and commissioning before handover.
+
+## Check it worked
+
+- The connected readings are unique and have the correct **Type**, **Formula**, **Reads as**, display limits and units.
+- **Telemetry → Sensors** displays actual supplied values. The dashboard reflects the configured meaning rather than an old value that should have been skipped.
+- At known fuel volumes or reference temperatures, readings are within the installation's stated tolerance.
+- Engine on/off tests display the intended state. Template configuration affects only the selected units and leaves deliberate overridden calibration intact.
+- The unit can be commissioned with its expected device identity and applicable position/camera checks ready. No physical sensor or template save was verified in the demo.
+
+## If it did not work
+
+- **Symptom:** A sensor name exists but its value is absent.
+  **Cause:** The tracker or probe did not supply the expected field, or its protocol or wiring is wrong.
+  **Action:** Check physical device diagnostics, the correct protocol/unit identity and a supported formula. Do not substitute a plausible constant.
+- **Symptom:** Ignition is inverted.
+  **Cause:** The ignition lead is wired differently, or its formula/state mapping is wrong.
+  **Action:** Correct the device input or invert the Boolean and its confirmed meanings. Verify with an authorised engine test, not just an expected screenshot.
+- **Symptom:** Fuel or temperature is wrong.
+  **Cause:** Calibration pairs are wrong, absent or in the wrong order.
+  **Action:** Compare measured raw readings with known volume or temperature and correct the calibration. Recheck refuelling/drainage sensor formulas too.
+- **Symptom:** Template fields cannot be edited or template application overwrites a sensor.
+  **Cause:** The reading is bound, or applying the template reconciled matching and old template rows.
+  **Action:** Review the apply/leave preview, detach only the intended sensor and verify unit-specific calibration before applying a shared template.
+- **Symptom:** A Ready unit still lacks a reading.
+  **Cause:** Device, GPS and camera checks do not establish that each sensor signal or calibration is correct.
+  **Action:** Complete the device, formula, display and measured-input checks above; escalate with device model and diagnostics.
+
+## Next step
+
+[Replace a device or move it to another vehicle](/devices/replace-or-move-a-device/) before changing hardware, then repeat the identity, input and physical calibration checks on the correct unit.

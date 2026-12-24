@@ -1,0 +1,84 @@
+---
+title: Send a command to a device
+description: Request a position, restart a device, read or change settings, or switch an output safely.
+roles: [Integrator, Dispatcher]
+lastChecked: '2026-12-24'
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Screenshot from '../../../components/Screenshot.astro';
+import prerequisites from '../../../assets/articles/send-a-command-to-a-device/unit-command-prerequisites.png';
+import identity from '../../../assets/articles/send-a-command-to-a-device/unit-protocol-and-identity.png';
+import unavailable from '../../../assets/articles/send-a-command-to-a-device/command-history-unavailable.png';
+
+A command is a message to the tracking **device**, not an instruction to the vehicle itself. Use it only for the unit and device make you intend, and leave the vehicle safely parked for any output work.
+
+## What you need
+
+- A claimed unit and a device protocol that supports the requested command. Device support varies: a visible or documented command type does not guarantee that a particular tracker accepts it.
+- The appropriate role. **Owners and Operators** can request position, reboot and read named settings. Only an **Owner** can change settings, switch an output or send a raw command.
+- For position requests, both device connectivity and GPS reception. A command cannot repair GPS reception in a building.
+- The device maker's exact setting keys, values or raw payload. Routly does not determine what a manufacturer's payload does.
+
+Check the unit's connection state and device type before choosing a command. These demo images only establish the ordinary unit navigation; they are not proof of delivery or a physical-device response.
+
+<Screenshot src={prerequisites} alt="Van 12's General tab showing Offline status and the command, telemetry and settings tabs." caption="Choose Commands on the intended unit and check its connection state first. An offline device cannot answer immediately." />
+
+<Screenshot src={identity} alt="The demo unit's device type and device ID settings." caption="Record the real device type and identifier. Check each command against that device manufacturer's documentation." />
+
+<Aside type="danger" title="Output and starter-relay warning">
+The console warns: **Whatever is wired to this output acts on it. If it is a starter relay, the engine will not start again until the output is switched back.**
+
+For a moving vehicle, it warns: **Cutting the engine on the move is dangerous: wait until the vehicle has stopped.** For an offline unit, it explains: **The command waits in the queue and runs the moment the device connects, wherever the vehicle is then.** A delayed output action can be unsafe even after the vehicle starts moving again.
+</Aside>
+
+## Send the command
+
+<Steps>
+
+1. Open the unit and select **Commands**. Confirm the device is connected unless you deliberately intend to queue a request.
+
+2. Choose a supported row and follow its form:
+   - **Request position:** asks the device for its current position.
+   - **Restart device / reboot:** asks the device to restart its firmware. Confirm the restart first.
+   - **Read settings:** enter the maker's named setting IDs. Do not guess unsupported parameter names.
+   - **Change settings:** enter the exact documented key/value pairs.
+   - **Raw command:** paste the maker's exact payload; do not add a prefix or alter its syntax unless the maker requires it.
+   - **Outputs:** select the intended output and its state, read the warning, then type the unit name in the confirmation. This is available only to an Owner. Confirm nothing unless the wiring and its effects are established.
+
+3. Choose **Send** or, where appropriate, **Queue**. Keep un-sent forms open only after reviewing them; cancel a form that should not be submitted. For an output, verify current wiring and later connectivity so an obsolete queued action cannot run unexpectedly.
+
+4. Open the command's row in **History** and inspect its state. A queued request starts as **Queued**. Other states include **Sent**, **Answered**, **Failed**, **Expired** and **Cancelled**. Use **Withdraw** for a queued request that should no longer run; withdrawal cannot stop a command already sent.
+
+</Steps>
+
+<Aside type="note" title="What could not be captured">
+This deployed demo returned malformed command-history data when Commands was opened. Selecting Commands caused its error page, so the real named forms, warning dialog, receipt history and output controls could not be established here without altering mock responses. They are documented from the reference implementation, not from that error page. No command was sent and no relay was operated.
+</Aside>
+
+<Screenshot src={unavailable} alt="The visible error displayed after opening Commands on the demo vehicle." caption="Actual demo result when opening Commands. It is not a successful command example; form and delivery evidence remains source-only." />
+
+## Check it worked
+
+1. In **History**, check **Answered** for a completed request; investigate **Failed** or **Expired** instead of blindly repeating it. A read command's response belongs to the device, not necessarily to an attached vehicle system.
+2. For position, compare the latest position and timestamp. For reboot, compare the subsequent connection state. For a settings read, inspect the actual returned values.
+3. For outputs or changed settings, follow the maker's safe installation test while parked. An acknowledgement is not proof that the vehicle's physical system changed. Demo screenshots alone cannot perform these checks.
+
+## If it did not work
+
+- **Symptom:** The Commands page cannot render or a command analysis is unavailable.
+  **Cause:** This demo returns unit data where the command-history component expects command data, causing a JavaScript error.
+  **Action:** Treat it as a demo limitation, not an operational command failure. Use the supported production console and obtain real device evidence outside this mock environment.
+- **Symptom:** A command button is unavailable.
+  **Cause:** Your role or device protocol does not permit that command.
+  **Action:** Ask an Owner to check permissions and device support; do not substitute another command.
+- **Symptom:** A request remains Queued or expires.
+  **Cause:** The device has not connected in time or the command cannot be delivered.
+  **Action:** Check connection state and history. Withdraw anything unsafe if delayed, including output changes.
+- **Symptom:** A request is Failed, or an Accepted/Answered position request leaves stale position.
+  **Cause:** The device did not acknowledge it as intended, or GPS reception is unavailable.
+  **Action:** Check the exact device response, protocol documentation, connectivity and GPS location. Do not repeat output actions blindly.
+
+## Next step
+
+To configure a sensor rather than the tracker itself, [set up ignition, fuel and temperature sensors](/devices/set-up-ignition-fuel-and-temperature-sensors/).
