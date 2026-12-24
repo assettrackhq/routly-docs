@@ -1,7 +1,7 @@
 ---
 title: Watch live video and pull footage from the SD card
 description: Watch a camera live, record the live picture into Routly, and pull a chosen time window from a camera's SD card.
-lastChecked: 2026-12-23
+lastChecked: 2026-12-24
 roles:
   - Dispatcher
 ---
@@ -57,14 +57,14 @@ Routly asks the camera what is on its SD card each time you choose a day; the li
 
 6. Follow the request in **Log** > **Video requests**:
 
-   <Screenshot src={videoRequests} alt="The top rows of the Video requests table in Log: a Ready live recording, a Downloading SD card pull at 42 per cent, a Waiting for the unit SD card pull, and Ready uploads, with cancel crosses on the two pending pulls." caption="Track every live recording, SD card pull and upload in Log > Video requests. A Ready row opens the clip." />
+   <Screenshot src={videoRequests} alt="The Status, User and action columns of the Video requests table: Ready requests, a Downloading SD card pull at 42 per cent with no cross, and a Waiting for the unit pull with a cancel cross." caption="Track every live recording, SD card pull and upload in Log > Video requests. A Ready row opens the clip. Cancel is offered while a pull is waiting, not while it is Downloading." />
 
    - **Queued**: saved and waiting to be sent to the camera.
    - **Waiting for the unit**: the camera is offline or did not answer. A when-online request waits up to 24 hours for it to connect.
    - **Downloading**: the camera has taken the order and is sending the window. It takes about as long as the window, plus a short wait. If the camera goes quiet, Routly asks it again; a request asked for now gives up after five unanswered tries and ends as **Failed** with **the camera never sent it**. A when-online request waits until its 24-hour window runs out.
    - **Ready**: the files have arrived. Select the row to open the clip in **Video**, or open the unit's **Video** > **Library**.
    - **Failed**: the details line shows why. Fix the problem shown, then select **Try again** to put the request back in the queue.
-7. A cross (**Cancel**) appears beside a request while it is **Queued**, **Waiting for the unit** or **Downloading**. It removes a **Queued** or **Waiting for the unit** request. Once it is **Downloading**, the camera is already sending the window; if you select **Cancel**, Routly keeps the request and shows **the camera is sending it**. A **Failed** request has **Try again** instead of a cross, and a **Ready** request has no cancel control.
+7. A cross (**Cancel**) appears beside a request while it is **Queued** or **Waiting for the unit**; selecting it removes the request. A **Downloading** row has no cross because the camera is already sending the window. Wait for it to finish or fail. A **Failed** request has **Try again** instead of a cross, and a **Ready** request has no cancel control.
 8. Open the finished clip in **Video**. It appears as a **History** item, with one camera clip for each camera you included; use the camera chips to switch between them.
 
 **How long it is kept:** The camera's SD card decides which days and windows are available. Routly keeps no copy of the listing; pulled files become cloud clips and are kept for 90 days by default.
@@ -103,7 +103,7 @@ Cloud clips are everything kept in **Video**. A live recording you saved is name
 | A pull stays **Waiting for the unit** | The camera is offline or has not answered; a when-online pull waits up to 24 hours. | Wait for the camera to connect. If it does not, the pull ends as **Failed**. |
 | A pull is **Failed** | The camera refused, stayed offline or cancelled the transfer; the details line gives the reason. | Fix the camera connection and select **Try again**, or make a new request. |
 | **Request footage** is disabled, or **Request** cannot be selected | Your role does not include **Pull footage** (Owner and Operator do), or no camera is ticked. | Ask an Owner or Operator to make the request, or tick a camera. |
-| **Cancel** does not remove a **Downloading** request | The camera has already taken the order and is sending the window, so Routly refuses with **the camera is sending it** even though the cross is shown. | Wait for it to finish or fail. **Cancel** removes **Queued** and **Waiting for the unit** requests; **Failed** requests show **Try again** instead. |
+| A **Downloading** request has no **Cancel** cross | The camera has already taken the order and is sending the window. Cancellation is offered only before the transfer starts. | Wait for it to finish or fail. **Cancel** removes **Queued** and **Waiting for the unit** requests; **Failed** requests show **Try again** instead. |
 | A clip is missing from **Video**, or shows **Removed** | The files reached the end of the retention period and were removed; the item stays as **Removed**. | Pull the window from the SD card again if the card still has it, or ask the Owner to increase **Keep video for** for future clips. |
 | The SD timeline has nothing to pull for a day | The camera's card holds no footage for that day or window, or the camera is offline so the card cannot be read. | Choose another day. If the button reads **Request when online**, the camera is offline and the pull waits for it to connect. |
 
